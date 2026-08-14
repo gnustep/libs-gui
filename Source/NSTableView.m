@@ -7610,6 +7610,11 @@ For a more detailed explanation, -setSortDescriptors:. */
 - (void) registerNib: (NSNib *)nib
        forIdentifier: (NSUserInterfaceItemIdentifier)identifier
 {
+  if (identifier == nil)
+    {
+      return;
+    }
+
   _viewBased = YES;
   [self _initViewBasedSupport];
   [_registeredNibs setObject: nib
