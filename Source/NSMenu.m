@@ -65,6 +65,7 @@
 
 #import "GSGuiPrivate.h"
 #import "NSDocumentFrameworkPrivate.h"
+#import "GNUstepGUI/GSDisplayServer.h"
 #import "GNUstepGUI/GSTheme.h"
 
 /*
@@ -269,13 +270,21 @@ static BOOL menuBarVisible = YES;
 {
   if (_menu.horizontal == YES)
     {
-      NSRect screenFrame = [[NSScreen mainScreen] frame];
+      NSScreen *screen = [NSScreen mainScreen];
+      NSRect screenFrame = [screen frame];
+      NSRect workArea
+	= [GSCurrentServer() workAreaForScreen: [screen screenNumber]];
+      NSRect proposedFrame;
 
-      NSRect proposedFrame = NSMakeRect(NSMinX(screenFrame),
-					NSMaxY(screenFrame) -
-					[_aWindow frame].size.height,
-					screenFrame.size.width,
-					[_aWindow frame].size.height);
+      if (!NSIsEmptyRect(workArea))
+	{
+	  screenFrame = workArea;
+	}
+      proposedFrame = NSMakeRect(NSMinX(screenFrame),
+				 NSMaxY(screenFrame) -
+				 [_aWindow frame].size.height,
+				 screenFrame.size.width,
+				 [_aWindow frame].size.height);
       proposedFrame = [[GSTheme theme] modifyRect: proposedFrame
 	   				  forMenu: self
 	   			     isHorizontal: YES];

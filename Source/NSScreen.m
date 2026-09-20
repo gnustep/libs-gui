@@ -44,6 +44,7 @@
 #import "AppKit/NSScreen.h"
 #import "AppKit/NSWindow.h"
 #import "GNUstepGUI/GSDisplayServer.h"
+#import "GNUstepGUI/GSTheme.h"
 
 @interface NSScreen (Private)
 - (id) _initWithScreenNumber: (int)screen;
@@ -349,7 +350,13 @@ static NSMutableArray *screenArray = nil;
 - (NSRect) visibleFrame
 {
   NSRect visFrame = _frame;
+  NSRect workArea = [GSCurrentServer() workAreaForScreen: _screenNumber];
   float menuHeight;
+
+  if (!NSIsEmptyRect(workArea))
+    {
+      visFrame = workArea;
+    }
 
   switch (NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil))
     {
@@ -363,8 +370,11 @@ static NSMutableArray *screenArray = nil;
           {
             menuHeight = [[[NSApp mainMenu] window] frame].size.height;
           }
-        
-        visFrame.size.height -= menuHeight;
+
+        if ([[GSTheme theme] proposedVisibility: YES forMenu: [NSApp mainMenu]])
+          {
+            visFrame.size.height -= menuHeight;
+          }
         break;
 
       case GSWindowMakerInterfaceStyle:
