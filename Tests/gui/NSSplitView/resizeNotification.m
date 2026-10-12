@@ -1,5 +1,6 @@
 /* NSSplitView posts the will- and did-resize-subviews notifications around
-   -adjustSubviews when it has subviews, with the split view as the object, and
+   -adjustSubviews and -setPosition:ofDividerAtIndex: when it has subviews,
+   with the split view as the object, and
    posts nothing when it has no subviews.  structure.m covers the subview and
    divider geometry; this covers the resize notifications.  The split view uses
    the theme and font backend, so the set is skipped when the backend is
@@ -88,6 +89,14 @@ main(int argc, char **argv)
       PASS(r->willCount == 1 && r->didCount == 1,
         "adjustSubviews posts the will and did resize notifications");
       PASS(r->willObject == sv, "the notification object is the split view");
+
+      [sv setPosition: 80 ofDividerAtIndex: 0];
+      r->willCount = 0;
+      r->didCount = 0;
+      [sv setPosition: 60 ofDividerAtIndex: 0];
+      PASS(r->willCount == 1 && r->didCount == 1,
+        "setPosition:ofDividerAtIndex: posts the will and did resize"
+        " notifications");
 
       /* A split view with no subviews posts nothing. */
       r2 = AUTORELEASE([[Recorder alloc] init]);
