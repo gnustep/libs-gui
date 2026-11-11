@@ -7519,6 +7519,24 @@ For a more detailed explanation, -setSortDescriptors:. */
 	}
 
       [self _setRenderedView: view forPath: path];
+      if (view != nil)
+	{
+	  NSTableRowView *rowView = [self rowViewAtRow: row
+				       makeIfNecessary: YES];
+
+	  if (rowView != nil)
+	    {
+	      if ([rowView superview] != self)
+		{
+		  [self addSubview: rowView];
+		  [rowView setAutoresizingMask: NSViewWidthSizable
+		    | NSViewMaxYMargin];
+		  [rowView setFrame: NSMakeRect(0, NSMinY(drawingRect),
+		    NSWidth([self frame]), [self _rowHeightForRow: row])];
+		}
+	      [rowView addSubview: view];
+	    }
+	}
     }
 
   if ([[view superview] isKindOfClass: [NSTableRowView class]])
