@@ -7286,10 +7286,25 @@ For a more detailed explanation, -setSortDescriptors:. */
     }
 }
 
+- (NSIndexPath *) _pathForView: (NSView *)view
+{
+  for (; view != nil && view != self; view = [view superview])
+    {
+      NSIndexPath *path = [_pathsToViews objectForKey: view];
+
+      if (path != nil)
+	{
+	  return path;
+	}
+    }
+  return nil;
+}
+
 - (NSInteger) columnForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path item];
+  NSIndexPath *path = [self _pathForView: view];
+
+  return path == nil ? -1 : (NSInteger)[path item];
 }
 
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes
@@ -7304,8 +7319,23 @@ For a more detailed explanation, -setSortDescriptors:. */
 
 - (NSInteger) rowForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path section];
+  NSIndexPath *path = [self _pathForView: view];
+  NSView *v;
+
+  if (path != nil)
+    {
+      return [path section];
+    }
+  for (v = view; v != nil && v != self; v = [v superview])
+    {
+      if ([v isKindOfClass: [NSTableRowView class]])
+	{
+	  NSNumber *row = [[_rowViews allKeysForObject: v] lastObject];
+
+	  return row == nil ? -1 : [row integerValue];
+	}
+    }
+  return -1;
 }
 
 - (NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier)identifier owner: (id)owner
