@@ -35,17 +35,6 @@
 #import <GNUstepGUI/GSHelpAttachment.h>
 #import "RTFProducer.h"
 
-// FIXME: Should be defined in a central place
-#define PAPERSIZE @"PaperSize"
-#define LEFTMARGIN @"LeftMargin"
-#define RIGHTMARGIN @"RightMargin"
-#define TOPMARGIN @"TopMargin"
-#define BOTTOMMARGIN NSBottomMarginDocumentAttribute
-#define HYPHENATIONFACTOR @"HyphenationFactor"
-#define VIEWSIZE @"ViewSize"
-#define VIEWZOOM @"ViewZoom"
-#define VIEWMODE @"ViewMode"
-
 #define	points2twips(a)	((int)((a) * 20.0))
 
 @interface RTFDProducer (Private)
@@ -328,7 +317,7 @@
 
       result = (NSMutableString *)[NSMutableString string];
 
-      if ((val = [docDict objectForKey: PAPERSIZE]))
+      if ((val = [docDict objectForKey: NSPaperSizeDocumentAttribute]))
         {
           NSSize size = [val sizeValue];
           [result appendFormat: @"\\paperw%d\\paperh%d",
@@ -336,31 +325,31 @@
               (short)points2twips(size.height)];
         }
 
-      if ((num = [docDict objectForKey: LEFTMARGIN]))
+      if ((num = [docDict objectForKey: NSLeftMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margl%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: RIGHTMARGIN]))
+      if ((num = [docDict objectForKey: NSRightMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margr%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: TOPMARGIN]))
+      if ((num = [docDict objectForKey: NSTopMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margt%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: BOTTOMMARGIN]))
+      if ((num = [docDict objectForKey: NSBottomMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margb%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((val = [docDict objectForKey: VIEWSIZE]))
+      if ((val = [docDict objectForKey: NSViewSizeDocumentAttribute]))
         {
           NSSize size = [val sizeValue];
           [result appendFormat: @"\\vieww%d\\viewh%d",
@@ -368,21 +357,21 @@
               (short)points2twips(size.height)];
         }
 
-      if ((num = [docDict objectForKey: VIEWZOOM]))
+      if ((num = [docDict objectForKey: NSViewZoomDocumentAttribute]))
         {
           float factor = [num floatValue];
           [result appendFormat: @"\\viewscale%d",
               (short)factor];
         }
 
-      if ((num = [docDict objectForKey: VIEWMODE]))
+      if ((num = [docDict objectForKey: NSViewModeDocumentAttribute]))
         {
           int mode = [num intValue];
           [result appendFormat: @"\\viewkind%d",
               (short)mode];
         }
 
-      if ((num = [docDict objectForKey: HYPHENATIONFACTOR]))
+      if ((num = [docDict objectForKey: NSHyphenationFactorDocumentAttribute]))
         {
           [result appendFormat: @"\\hyphauto1\\hyphfactor%d",
               (short)points2twips([num floatValue]) * 5];
@@ -540,16 +529,20 @@
       }
     else
       {
-        NSValue *paperSize = [docDict objectForKey: PAPERSIZE];
-        NSNumber *leftMargin = [docDict objectForKey: LEFTMARGIN];
-        NSNumber *rightMargin = [docDict objectForKey: RIGHTMARGIN];
+        NSValue *paperSize =
+          [docDict objectForKey: NSPaperSizeDocumentAttribute];
+        NSNumber *leftMargin =
+          [docDict objectForKey: NSLeftMarginDocumentAttribute];
+        NSNumber *rightMargin =
+          [docDict objectForKey: NSRightMarginDocumentAttribute];
 
         if (paperSize && leftMargin && rightMargin)
           {
-            CGFloat width = [paperSize sizeValue].width
-              - [leftMargin doubleValue] - [rightMargin doubleValue];
+            CGFloat rightIndent = [paperSize sizeValue].width
+              - [leftMargin doubleValue] - [rightMargin doubleValue]
+              - tailIndent;
             [result appendFormat: @"\\ri%d",
-              points2twips(width - tailIndent)];
+              points2twips(rightIndent)];
           }
       }
   }
