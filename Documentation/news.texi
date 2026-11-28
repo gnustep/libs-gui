@@ -9,6 +9,39 @@
 The currently released version of the library is @samp{@value{GNUSTEP-GUI-VERSION}}.
 @end ifclear
 
+@section Noteworthy changes in version @samp{0.33.0}
+
+This version adds a lot of new tests and bug fixes.
+
+@itemize @bullet
+@item Implement the Cassowary constraint solver and connect activated constraints to layout.
+@item Improve view/window-controller lifecycle callbacks and split/tab controller state, ownership, and archiving.
+@item Add table and collection diffable data sources, and collection drag-image components.
+@item Improve existing view-based tables and outlines, selection, row sizing.
+@item Many improvents for key value bindings.
+@item Add rule and predicate editors.
+@item Expand date-picker keyboard, stepper, calendar, and clock interaction.
+@item Add control convenience constructors, image-template state, button tint, and toolbar-group selection.
+@item Improve text layout, truncation, East Asian wrapping, lists, attachments.
+@item Improve cursor handling, gradients, ICC color spaces.
+@item Add font-asset download/install support.
+@item Add optional FFmpeg-based NSMovie/NSMovieView playback with audio, seeking, and synchronization.
+@item Movie support depends on detected media libraries, including the libav components and libao.
+@item Apply NSSound volume to samples rather than device volume.
+@item Expand data-link tracking and updating.
+@item Improve theme customization, URL services, child-window behavior, and monitor-removal handling.
+@item Improve printing and Windows printer defaults.
+@item Repair XIB and archived-control compatibility.
+@item Improve menu tracking, coordinates, scrollers, and control ownership.
+@item Harden image readers, limit ImageMagick delegate execution.
+@item Several AppKit enum values now match Apple values, including text alignment and tracking-area options.
+@item External icon/dock-manager integration is disabled by default.
+@item Add badge support on app icons.
+@item Improve documentation.
+@end itemize
+
+@ifclear ANNOUNCE-ONLY
+
 @section Noteworthy changes in version @samp{0.32.0}
 
 This version adds binding support for NSBrowser, NSOutlineView and NSTableView.
@@ -51,8 +84,6 @@ Plus the usual bunch of bug fixes.
 @item Add APPKIT_EXPORT_CLASS, APPKIT_EXPORT annotations for some GS* classes.
 @item Push modal window to top later in process.
 @end itemize
-
-@ifclear ANNOUNCE-ONLY
 
 @section Noteworthy changes in version @samp{0.31.1}
 
