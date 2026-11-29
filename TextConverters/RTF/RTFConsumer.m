@@ -828,12 +828,6 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
 #define BGCOLOUR CTXT->bgColour
 #define ULCOLOUR CTXT->ulColour
 
-#define PAPERSIZE @"PaperSize"
-#define LEFTMARGIN @"LeftMargin"
-#define RIGHTMARGIN @"RightMargin"
-#define TOPMARGIN @"TopMargin"
-#define BOTTOMMARGIN NSBottomMarginDocumentAttribute
-
 /*
   we must implement from the rtfConsumerFunctions.h file (Supporting files)
   this includes the yacc error handling and output
@@ -1028,7 +1022,7 @@ void GSRTFpaperWidth (void *ctxt, int width)
 {
   float fwidth = twips2points(width);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
-  NSValue *val = [dict objectForKey: PAPERSIZE];
+  NSValue *val = [dict objectForKey: NSPaperSizeDocumentAttribute];
   NSSize size;
 
   if (val == nil)
@@ -1040,14 +1034,15 @@ void GSRTFpaperWidth (void *ctxt, int width)
       size = [val sizeValue];
       size.width = fwidth;
     }
-  [dict setObject: [NSValue valueWithSize: size]  forKey: PAPERSIZE];
+  [dict setObject: [NSValue valueWithSize: size]
+          forKey: NSPaperSizeDocumentAttribute];
 }
 
 void GSRTFpaperHeight (void *ctxt, int height)
 {
   float fheight = twips2points(height);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
-  NSValue *val = [dict objectForKey: PAPERSIZE];
+  NSValue *val = [dict objectForKey: NSPaperSizeDocumentAttribute];
   NSSize size;
 
   if (val == nil)
@@ -1059,7 +1054,8 @@ void GSRTFpaperHeight (void *ctxt, int height)
       size = [val sizeValue];
       size.height = fheight;
     }
-  [dict setObject: [NSValue valueWithSize: size]  forKey: PAPERSIZE];
+  [dict setObject: [NSValue valueWithSize: size]
+          forKey: NSPaperSizeDocumentAttribute];
 }
 
 void GSRTFmarginLeft (void *ctxt, int margin)
@@ -1067,7 +1063,8 @@ void GSRTFmarginLeft (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: LEFTMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSLeftMarginDocumentAttribute];
 }
 
 void GSRTFmarginRight (void *ctxt, int margin)
@@ -1075,7 +1072,8 @@ void GSRTFmarginRight (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: RIGHTMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSRightMarginDocumentAttribute];
 }
 
 void GSRTFmarginTop (void *ctxt, int margin)
@@ -1083,7 +1081,8 @@ void GSRTFmarginTop (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: TOPMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSTopMarginDocumentAttribute];
 }
 
 void GSRTFmarginButtom (void *ctxt, int margin)
@@ -1091,7 +1090,8 @@ void GSRTFmarginButtom (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: BOTTOMMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSBottomMarginDocumentAttribute];
 }
 
 void GSRTFfirstLineIndent (void *ctxt, int indent)
