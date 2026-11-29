@@ -1,3 +1,15 @@
+2026-11-29 Richard Frith-Macdonald <rfm@gnu.org>
+
+	* Documentation/announce.texi:
+	* Documentation/install.texi:
+	* Documentation/news.texi:
+	* ANNOUNCE:
+	* INSTALL:
+	* NEWS:
+	* README:
+	* Version:
+	Make 0.33.0 release
+
 2026-11-20 In-Ho Yi <chajath@gmail.com>
 
 	* Source/NSWindow.m (-deminiaturize:): Post

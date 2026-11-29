@@ -298,7 +298,7 @@ runtime may disagree on what is the offset of an ivar
 in a class's RAM. This manifested in a crash at application
 startup due to misalignment of _gcontext inside NSThread. See
 the
-@uref{http://lists.gnu.org/archive/html/discuss-gnustep/2017-12/msg00129.html, mailing list discussion}
+@uref{https://lists.gnu.org/archive/html/discuss-gnustep/2017-12/msg00129.html, mailing list discussion}
 for more information.
 
 It also contains the following changes:
