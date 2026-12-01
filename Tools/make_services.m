@@ -1062,34 +1062,75 @@ validateEntry(id svcs, NSString *path, BOOL checkLive)
 	  if (checkLive && newService)
 	    {
 	      ENTER_POOL
+	      static NSMutableDictionary	*checked = nil;
+	      NSMutableDictionary		*mapNameToApp;
 	      NSString	*p = [newService objectForKey: @"NSPortName"];
 	      NSString	*h = [newService objectForKey: @"NSHost"];
-	      id	app = nil;
+	      NSString	*live;
 
 	      if (nil == h) h = @"";
 
-	      NS_DURING
+	      if (nil == checked)
 		{
-		  NSDate	*limit;
+		  checked = [[NSMutableDictionary alloc] init];
+		}
+	      mapNameToApp = [checked objectForKey: h];
+	      if (nil == mapNameToApp)
+		{
+		  mapNameToApp = [NSMutableDictionary dictionary];
+		  [checked setObject: mapNameToApp forKey: h];
+		}
+	      live = [mapNameToApp objectForKey: p];
+	      if (nil == live)
+		{
+		  id	app;
 
-		  limit = [NSDate dateWithTimeIntervalSinceNow: 2.0];
-		  app = [NSConnection
-		    rootProxyForConnectionWithRegisteredName: p  
-							host: h];
-		  while (nil == app && [limit timeIntervalSinceNow] > 0.1)
+		  NS_DURING
 		    {
-		      [NSThread sleepForTimeInterval: 0.1];
-		      app = [NSConnection
-			rootProxyForConnectionWithRegisteredName: p  
-							    host: h];
+		      NSDate		*limit;
+		      NSPortNameServer  *s;
+
+		      s = [NSPortNameServer systemDefaultPortNameServer];
+		      if (nil == [s portForName: p onHost: h])
+			{
+			  /* If the port is not a registered name, there is
+			   * no point trying to contact (and waiting for
+			   * the server.
+			   */
+			  app = nil;
+			}
+		      else
+			{
+			  limit = [NSDate dateWithTimeIntervalSinceNow: 2.0];
+			  app = [NSConnection
+			    rootProxyForConnectionWithRegisteredName: p  
+								host: h];
+			  while (nil == app
+			    && [limit timeIntervalSinceNow] > 0.1)
+			    {
+			      [NSThread sleepForTimeInterval: 0.1];
+			      app = [NSConnection
+				rootProxyForConnectionWithRegisteredName: p  
+								    host: h];
+			    }
+			}
 		    }
+		  NS_HANDLER
+		    {
+		      app = nil;
+		    }
+		  NS_ENDHANDLER
+		  if (nil == app)
+		    {
+		      live = @"NO";
+		    }
+		  else
+		    {
+		      live = @"YES";
+		    }
+		  [mapNameToApp setObject: live forKey: p];
 		}
-	      NS_HANDLER
-		{
-		  app = nil;
-		}
-	      NS_ENDHANDLER
-	      if (nil == app)
+	      if ([live boolValue] == NO)
 		{
 		  newService = nil;
 		  if (verbose > 1)
