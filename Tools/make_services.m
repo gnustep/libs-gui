@@ -1063,72 +1063,55 @@ validateEntry(id svcs, NSString *path, BOOL checkLive)
 	    {
 	      ENTER_POOL
 	      static NSMutableDictionary	*checked = nil;
-	      NSMutableDictionary		*mapNameToApp;
 	      NSString	*p = [newService objectForKey: @"NSPortName"];
 	      NSString	*h = [newService objectForKey: @"NSHost"];
+	      NSString	*k;
 	      NSString	*live;
 
 	      if (nil == h) h = @"";
 
+	      k = [NSString stringWithFormat: @"%@:%@", h, p];
 	      if (nil == checked)
 		{
 		  checked = [[NSMutableDictionary alloc] init];
 		}
-	      mapNameToApp = [checked objectForKey: h];
-	      if (nil == mapNameToApp)
-		{
-		  mapNameToApp = [NSMutableDictionary dictionary];
-		  [checked setObject: mapNameToApp forKey: h];
-		}
-	      live = [mapNameToApp objectForKey: p];
+	      live = [checked objectForKey: k];
 	      if (nil == live)
 		{
-		  id	app;
-
+		  live = @"NO";
 		  NS_DURING
 		    {
-		      NSDate		*limit;
-		      NSPortNameServer  *s;
+		      NSPortNameServer  *ns;
 
-		      s = [NSPortNameServer systemDefaultPortNameServer];
-		      if (nil == [s portForName: p onHost: h])
+		      ns = [NSPortNameServer systemDefaultPortNameServer];
+
+		      /* If the port is not a registered name, there is
+		       * no point trying to contact (and waiting for
+		       * the server.
+		       */
+		      if ([ns portForName: p onHost: h])
 			{
-			  /* If the port is not a registered name, there is
-			   * no point trying to contact (and waiting for
-			   * the server.
+			  NSConnection	*con;
+
+			  con = [NSConnection connectionWithRegisteredName: p
+								      host: h];
+			  [con setRequestTimeout: 0.2];
+			  [con setReplyTimeout: 0.2];
+			  /* Raise an exception if we can't get a proxy from
+			   * the remote server within the timeout period.
 			   */
-			  app = nil;
-			}
-		      else
-			{
-			  limit = [NSDate dateWithTimeIntervalSinceNow: 2.0];
-			  app = [NSConnection
-			    rootProxyForConnectionWithRegisteredName: p  
-								host: h];
-			  while (nil == app
-			    && [limit timeIntervalSinceNow] > 0.1)
+			  if ([con rootProxy])
 			    {
-			      [NSThread sleepForTimeInterval: 0.1];
-			      app = [NSConnection
-				rootProxyForConnectionWithRegisteredName: p  
-								    host: h];
+			      live = @"YES";
 			    }
 			}
 		    }
 		  NS_HANDLER
 		    {
-		      app = nil;
-		    }
-		  NS_ENDHANDLER
-		  if (nil == app)
-		    {
 		      live = @"NO";
 		    }
-		  else
-		    {
-		      live = @"YES";
-		    }
-		  [mapNameToApp setObject: live forKey: p];
+		  NS_ENDHANDLER
+		  [checked setObject: live forKey: k];
 		}
 	      if ([live boolValue] == NO)
 		{
