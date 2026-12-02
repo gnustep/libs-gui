@@ -1,7 +1,7 @@
 1 Announcement
 **************
 
-This is version 0.32.0 of the GNUstep GUI library (‘gnustep-gui’).
+This is version 0.33.0 of the GNUstep GUI library (‘gnustep-gui’).
 
 1.1 What is the GNUstep GUI Library?
 ====================================
@@ -32,61 +32,59 @@ Group's libjpeg library, and a back-end component from the GNUstep
 libraries.  For example, to build the Cairo backend in the GNUstep Back
 library, you will need to install Cairo.
 
-1.2 Noteworthy changes in version ‘0.32.0’
+1.2 Noteworthy changes in version ‘0.33.0’
 ==========================================
 
-This version adds binding support for NSBrowser, NSOutlineView and
-NSTableView.  Plus the usual bunch of bug fixes.
+This version adds a lot of new tests and bug fixes.
 
-   • Add support for bindings in NSBrowser.
-   • Return top level object when loading .gorm files.
-   • Add bindings support to NSOutlineView,
-   • Add support for 10.6 item-based delegate methods to NSBrowser.
-   • Add NSMenuToolbarItem.
-   • Add view based rendering to NSTableView and NSOutlineView.
-   • Add code to NSTreeController.
-   • Fix display of icons if the home is a symlink.
-   • Make some ivars in NSView protected instead of package scoped.
-   • Fix CI pipeline.
-   • Revert _updateFieldEditor: on NSTextFieldCell.
-   • GSTheme bug fix by Tom Sheffler <tom.sheffler@gmail.com>.
-   • Fix memory leaks in test code.
-   • Don't load nil filename in NSImageRep.
-   • Prevent flickering in NSClipView.
-   • Simplify ICU configuration.
-   • Move GSColorSliderCell into gui itself.
-   • Bugfix for NSMenuView.
-   • Fix single colum handling in NSCollectionView.
-   • Additional GSTheme method(s) for NSTabView.
-   • Modify NSComboBox to handle attributed strings.
-   • NSTextFieldCell: Decode placeholder string.
-   • Make white default selection highlight color for NSTableView.
-   • Implement showsresizeindicator.
-   • NSApplication: toggle menu item "Hide" title and action on user
-     click.
-   • Add NSCellHitResult typedef, introduced in OSX 10.10.
-   • Make menu visiblity themable.
-   • Fix decoding alternateContents in NSButtonCell.
-   • Font Panel autosizing fix.
-   • Implement integerValue method in NSSliderCell.
-   • NSBox: use macro to decode NSInteger into enum.
-   • Fall back to pkgconfig for resolving libtiff.
-   • GSMemoryPanel: Only call GSDebug* in debug mode.
-   • Add APPKIT_EXPORT_CLASS, APPKIT_EXPORT annotations for some GS*
-     classes.
-   • Push modal window to top later in process.
+   • Implement the Cassowary constraint solver and connect activated
+     constraints to layout.
+   • Improve view/window-controller lifecycle callbacks and split/tab
+     controller state, ownership, and archiving.
+   • Add table and collection diffable data sources, and collection
+     drag-image components.
+   • Improve existing view-based tables and outlines, selection, row
+     sizing.
+   • Many improvents for key value bindings.
+   • Add rule and predicate editors.
+   • Expand date-picker keyboard, stepper, calendar, and clock
+     interaction.
+   • Add control convenience constructors, image-template state, button
+     tint, and toolbar-group selection.
+   • Improve text layout, truncation, East Asian wrapping, lists,
+     attachments.
+   • Improve cursor handling, gradients, ICC color spaces.
+   • Add font-asset download/install support.
+   • Add optional FFmpeg-based NSMovie/NSMovieView playback with audio,
+     seeking, and synchronization.
+   • Movie support depends on detected media libraries, including the
+     libav components and libao.
+   • Apply NSSound volume to samples rather than device volume.
+   • Expand data-link tracking and updating.
+   • Improve theme customization, URL services, child-window behavior,
+     and monitor-removal handling.
+   • Improve printing and Windows printer defaults.
+   • Repair XIB and archived-control compatibility.
+   • Improve menu tracking, coordinates, scrollers, and control
+     ownership.
+   • Harden image readers, limit ImageMagick delegate execution.
+   • Several AppKit enum values now match Apple values, including text
+     alignment and tracking-area options.
+   • External icon/dock-manager integration is disabled by default.
+   • Add badge support on app icons.
+   • Improve documentation.
 
 1.3 Where can you get it? How can you compile it?
 =================================================
 
-The gnustep-gui-0.32.0.tar.gz distribution file has been placed at
+The gnustep-gui-0.33.0.tar.gz distribution file has been placed at
 <ftp://ftp.gnustep.org/pub/gnustep/core>.
 
-   It is accompanied by gnustep-gui-0.32.0.tar.gz.sig, a PGP signature
+   It is accompanied by gnustep-gui-0.33.0.tar.gz.sig, a PGP signature
 which you can validate by putting both files in the same directory and
 using:
 
-     gpg --verify gnustep-gui-0.32.0.tar.gz.sig
+     gpg --verify gnustep-gui-0.33.0.tar.gz.sig
 
    Signature has been created using the key with the following
 fingerprint:
@@ -100,12 +98,12 @@ instructions.
 ================================
 
 Please log bug reports on the GNUstep project page
-<http://savannah.gnu.org/bugs/?group=gnustep> or send bug reports to
+<https://github.com/gnustep/libs-gui> or send bug reports to
 <bug-gnustep@gnu.org>.
 
 1.5 Obtaining GNU Software
 ==========================
 
-Check out the GNUstep web site.  (<http://www.gnustep.org/>), and the
-GNU web site.  (<http://www.gnu.org/>)
+Check out the GNUstep web site.  (<https://www.gnustep.org/>), and the
+GNU web site.  (<https://www.gnu.org/>)
 

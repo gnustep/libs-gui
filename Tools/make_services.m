@@ -1062,34 +1062,58 @@ validateEntry(id svcs, NSString *path, BOOL checkLive)
 	  if (checkLive && newService)
 	    {
 	      ENTER_POOL
+	      static NSMutableDictionary	*checked = nil;
 	      NSString	*p = [newService objectForKey: @"NSPortName"];
 	      NSString	*h = [newService objectForKey: @"NSHost"];
-	      id	app = nil;
+	      NSString	*k;
+	      NSString	*live;
 
 	      if (nil == h) h = @"";
 
-	      NS_DURING
+	      k = [NSString stringWithFormat: @"%@:%@", h, p];
+	      if (nil == checked)
 		{
-		  NSDate	*limit;
-
-		  limit = [NSDate dateWithTimeIntervalSinceNow: 2.0];
-		  app = [NSConnection
-		    rootProxyForConnectionWithRegisteredName: p  
-							host: h];
-		  while (nil == app && [limit timeIntervalSinceNow] > 0.1)
+		  checked = [[NSMutableDictionary alloc] init];
+		}
+	      live = [checked objectForKey: k];
+	      if (nil == live)
+		{
+		  live = @"NO";
+		  NS_DURING
 		    {
-		      [NSThread sleepForTimeInterval: 0.1];
-		      app = [NSConnection
-			rootProxyForConnectionWithRegisteredName: p  
-							    host: h];
+		      NSPortNameServer  *ns;
+
+		      ns = [NSPortNameServer systemDefaultPortNameServer];
+
+		      /* If the port is not a registered name, there is
+		       * no point trying to contact (and waiting for
+		       * the server.
+		       */
+		      if ([ns portForName: p onHost: h])
+			{
+			  NSConnection	*con;
+
+			  con = [NSConnection connectionWithRegisteredName: p
+								      host: h];
+			  [con setRequestTimeout: 0.2];
+			  [con setReplyTimeout: 0.2];
+			  /* Raise an exception if we can't get a proxy from
+			   * the remote server within the timeout period.
+			   */
+			  if ([con rootProxy])
+			    {
+			      live = @"YES";
+			    }
+			}
 		    }
+		  NS_HANDLER
+		    {
+		      live = @"NO";
+		    }
+		  NS_ENDHANDLER
+		  [checked setObject: live forKey: k];
 		}
-	      NS_HANDLER
-		{
-		  app = nil;
-		}
-	      NS_ENDHANDLER
-	      if (nil == app)
+	      if ([live boolValue] == NO)
 		{
 		  newService = nil;
 		  if (verbose > 1)
