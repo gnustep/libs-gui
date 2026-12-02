@@ -44,7 +44,9 @@
 #import <sys/inotify.h>
 #endif
 
+#if defined(HAVE_UNISTD_H)
 #import <unistd.h>
+#endif
 #import <fcntl.h>
 
 #import "GSFastEnumeration.h"
