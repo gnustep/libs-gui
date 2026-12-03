@@ -3249,6 +3249,8 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
       rowRect = [tableView rectOfRow: startingRow];
       rowRect.origin.x = aRect.origin.x;
       rowRect.size.width = aRect.size.width;
+      /* rectOfRow: is empty when the table has no rows */
+      rowRect.size.height = rowHeight;
       
       endingRow = startingRow + ceil(aRect.size.height / rowHeight);
       
