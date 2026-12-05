@@ -3,14 +3,10 @@ include ../../config.make
 
 VERSION = 0.1
 
-# This is an app not a tool because, eventually, it will present the user
-# interface for the GUI part of the speech engine.
-APP_NAME = GSSpeechRecognitionServer
+# Background server, launched on demand by the speech API.
+SERVICE_NAME = GSSpeechRecognitionServer
 
 GSSpeechRecognitionServer_LANGUAGES = English
-GSSpeechRecognitionServer_APPLICATION_ICON = SpeechRecognizer.png
-
-GSSpeechRecognitionServer_RESOURCE_FILES = SpeechRecognizer.png
 
 GSSpeechRecognitionServer_OBJC_FILES = \
 	GSSpeechRecognitionEngine.m \
@@ -26,4 +22,10 @@ GSSpeechRecognitionServer_LIB_DIRS += -L../../Source/$(GNUSTEP_OBJ_DIR) \
 	-L/usr/local/lib -lgnustep-gui \
 	$(RECOGNIZER_BASE_LIBS)
 
-include $(GNUSTEP_MAKEFILES)/application.make
+ifeq ($(CROSS_COMPILING),yes)
+GNUSTEP_MAKE_SERVICES = :
+else
+GNUSTEP_MAKE_SERVICES = ../$(GNUSTEP_OBJ_DIR)/make_services
+endif
+
+include $(GNUSTEP_MAKEFILES)/service.make
