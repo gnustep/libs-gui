@@ -9,7 +9,16 @@ main(int argc, char **argv)
 {
   START_SET("NSSearchFieldCell cancel image")
 
-  [NSApplication sharedApplication];
+  NS_DURING
+    {
+      [NSApplication sharedApplication];
+    }
+  NS_HANDLER
+    {
+      SKIP("It looks like GNUstep backend is not yet installed")
+    }
+  NS_ENDHANDLER
+
   if (NO == GSCanDrawOffscreen())
     {
       SKIP("the installed backend does not draw offscreen")
