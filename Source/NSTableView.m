@@ -2225,6 +2225,10 @@ static void computeNewSelection
       _columnOrigins = NSZoneMalloc (NSDefaultMallocZone (), sizeof (CGFloat));
     }
   [self tile];
+  if (_autoresizesAllColumnsToFit == YES)
+    {
+      [self sizeToFit];
+    }
 }
 
 - (void) removeTableColumn: (NSTableColumn *)aColumn
@@ -2264,6 +2268,10 @@ static void computeNewSelection
       NSZoneFree (NSDefaultMallocZone (), _columnOrigins);
     }
   [self tile];
+  if (_autoresizesAllColumnsToFit == YES)
+    {
+      [self sizeToFit];
+    }
 }
 
 - (void) moveColumn: (NSInteger)columnIndex toColumn: (NSInteger)newIndex
@@ -6354,7 +6362,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 	NSLog(@"_superview_width %f", _superview_width);
       */
 
-      if (table_width - _superview_width <= 0.001
+      if (table_width + 0.001 < visible_width)
+	{
+	  [self sizeToFit];
+	}
+      else if (table_width - _superview_width <= 0.001
 	   && table_width - _superview_width >= -0.001)
 	{
 	  // the last column had been sized to fit
