@@ -166,6 +166,7 @@
       _frameCount = 0;
       _frameGeneration = 0;
       _fps = 0.0;
+      _resumeTime = AV_NOPTS_VALUE;
 
       // Flags...
       _flags.playing = NO;
@@ -320,6 +321,7 @@
     {
       NSDebugLog(@"[GSMovieView] Restarting from EOF, seeking to beginning | Timestamp: %ld", av_gettime());
 
+      _resumeTime = AV_NOPTS_VALUE;
       [self _clearVideoPackets];
       [_audioPlayer flushSubtitles];
 
@@ -414,6 +416,10 @@
   DESTROY(_subtitleTimer);
   [self setNeedsDisplay: YES];
 
+  /* Cancel both workers before waiting for audio output to finish. */
+  [_videoThread cancel];
+  [_feedThread cancel];
+
   // Stop audio playback first
   if (_audioPlayer)
     {
@@ -490,6 +496,7 @@
   _videoStreamIndex = -1;
   _audioStreamIndex = -1;
   _stream = NULL;
+  _resumeTime = AV_NOPTS_VALUE;
   _reachedEOF = NO;
   _frameGeneration++;
 
@@ -1120,11 +1127,23 @@
 	    AVPacket packet = AVPacketFromNSDictionary(dict);
 
 	    // Calculate video timing based on audio clock
-	    int64_t packetTime = av_rescale_q(packet.pts,
-					      _timeBase,
-					      (AVRational){1, 1000000});
+            int64_t packetPTS = packet.pts != AV_NOPTS_VALUE
+              ? packet.pts : packet.dts;
+            int64_t packetTime = packetPTS != AV_NOPTS_VALUE
+              ? av_rescale_q(packetPTS, _timeBase, AV_TIME_BASE_Q)
+              : [self getCurrentTimestamp];
 	    int64_t referenceTime;
 	    int64_t delay;
+
+            /* A backward seek lands on a keyframe. Decode every preroll
+             * packet to preserve reference frames, without pacing it. */
+            if (_resumeTime != AV_NOPTS_VALUE && packetTime < _resumeTime)
+              {
+                [self decodePacket: &packet];
+                RELEASE(dict);
+                RELEASE(pool);
+                continue;
+              }
 
 	    // Use audio clock as master if audio is available and started
 	    if (_audioPlayer && [_audioPlayer isAudioStarted])
@@ -1326,11 +1345,16 @@
       return;
     }
 
-  // Record last pts...
-  _lastPts = packet->pts;
-
   while (avcodec_receive_frame(_videoCodecCtx, _videoFrame) == 0)
     {
+      int64_t pts = _videoFrame->best_effort_timestamp;
+      if (pts == AV_NOPTS_VALUE)
+        pts = packet->pts;
+      if (_resumeTime != AV_NOPTS_VALUE && pts != AV_NOPTS_VALUE
+          && av_rescale_q(pts, _timeBase, AV_TIME_BASE_Q) < _resumeTime)
+        continue;
+      if (pts != AV_NOPTS_VALUE)
+        _lastPts = pts;
       [self renderFrame: _videoFrame];
     }
 }
@@ -1352,6 +1376,7 @@
     }
 
   _frameGeneration++;
+  _resumeTime = AV_NOPTS_VALUE;
 
   // Seek in the shared demuxer using AV_TIME_BASE units.  A global seek keeps
   // the audio and video streams aligned and lets libavformat use container
@@ -1441,6 +1466,7 @@
       [_audioPlayer setNeedsRestart: NO];
     }
 
+  _resumeTime = timestamp;
   _started = NO;
   _reachedEOF = NO;
   _videoClockStartTime = 0;

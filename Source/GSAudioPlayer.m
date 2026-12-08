@@ -144,6 +144,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
   // Initialize new variables for proper pause/resume handling
   _flags.reachedEOF = NO;
   _lastPosition = 0;
+  _resumeTime = AV_NOPTS_VALUE;
 
   // Initialize reusable audio buffer
   _audioBuffer = NULL;
@@ -330,6 +331,9 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 		packetTime = _lastPosition;
 	      }
 
+	    if (_resumeTime != AV_NOPTS_VALUE)
+              packetTime = MAX(packetTime, _resumeTime);
+
 	    if (!_flags.started)
 	      {
 		audioStartTime = av_gettime();
@@ -407,6 +411,19 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
   while (avcodec_receive_frame(_audioCodecCtx, _audioFrame) == 0)
     {
       AVFrame *frameToProcess = _audioFrame;
+      int64_t frameTime = _audioFrame->best_effort_timestamp;
+      int64_t skipTime = 0;
+
+      if (frameTime == AV_NOPTS_VALUE)
+        frameTime = packet->pts;
+      if (_resumeTime != AV_NOPTS_VALUE && frameTime != AV_NOPTS_VALUE)
+        {
+          frameTime = av_rescale_q(frameTime, _timeBase, AV_TIME_BASE_Q);
+          skipTime = MAX((int64_t)0, _resumeTime - frameTime);
+          if (skipTime >= av_rescale(_audioFrame->nb_samples, 1000000,
+                                    _audioCodecCtx->sample_rate))
+            continue;
+        }
 
       // Apply time stretching if rate is not 1.0
       if (_playbackRate != 1.0f && _stretchSwrCtx)
@@ -497,8 +514,16 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 	    }
 
 	  // Play the audio - this will block until the audio device is ready
-	  ao_play(_aoDev, (char *) _audioBuffer, convertedSamples * 2 * sizeof(int16_t));
-	  totalSamples += convertedSamples;
+	  int skipSamples = MIN(convertedSamples,
+            av_rescale_rnd(skipTime, _audioCodecCtx->sample_rate,
+                           1000000, AV_ROUND_UP) / _playbackRate);
+          int playedSamples = convertedSamples - skipSamples;
+          if (playedSamples > 0
+              && ![[NSThread currentThread] isCancelled])
+            ao_play(_aoDev, (char *)_audioBuffer
+                    + skipSamples * 2 * sizeof(int16_t),
+                    playedSamples * 2 * sizeof(int16_t));
+          totalSamples += playedSamples;
 	}
 
       // Unref stretched frame if we used it
@@ -582,6 +607,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 	      avcodec_flush_buffers(_audioCodecCtx);
 	    }
 	  _lastPosition = 0;
+	  _resumeTime = AV_NOPTS_VALUE;
 	}
       else
 	{
@@ -714,6 +740,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 
   // Reset the audio clock and synchronization state
   // The clock will be properly initialized when the next packet is processed
+  _resumeTime = timestamp;
   _audioClock = timestamp;
   _audioStartPTS = timestamp;
   _lastPosition = timestamp;

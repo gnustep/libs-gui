@@ -105,6 +105,7 @@
 
   int64_t _lastPosition;
   int64_t _audioStartPTS;
+  int64_t _resumeTime; /* Earliest audio timestamp after a seek. */
 }
 
 /* Embedded text subtitles. Stream dictionaries contain index, language and
