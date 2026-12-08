@@ -4651,8 +4651,10 @@ This method is deprecated, use -columnIndexesInRect:. */
 
   delta = width - (_columnOrigins[_numberOfColumns - 1]
                    + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
-  if (delta > -0.5 && delta < 0.5)
-    return;
+  if (delta > -0.01 && delta < 0.01)
+    {
+      return;
+    }
 
   columns = [NSMutableArray array];
   for (i = 0; i < _numberOfColumns; i++)
@@ -4687,7 +4689,7 @@ This method is deprecated, use -columnIndexesInRect:. */
     {
       NSMutableArray *open = [NSMutableArray arrayWithArray: columns];
 
-      while ([open count] > 0 && (delta <= -0.5 || delta >= 0.5))
+      while ([open count] > 0 && (delta <= -0.01 || delta >= 0.01))
         {
           CGFloat share = delta / [open count];
           NSEnumerator *en = [[NSArray arrayWithArray: open] objectEnumerator];
@@ -4712,7 +4714,7 @@ This method is deprecated, use -columnIndexesInRect:. */
       NSTableColumn *column;
 
       while ((column = [en nextObject]) != nil
-             && (delta <= -0.5 || delta >= 0.5))
+             && (delta <= -0.01 || delta >= 0.01))
         {
           CGFloat old = [column width];
           CGFloat new = MIN(MAX(old + delta, [column minWidth]),
@@ -5115,26 +5117,45 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (void) tile
 {
+  static BOOL fitting = NO;
   CGFloat table_width = 0;
   CGFloat table_height;
+  int pass;
 
   if (_tilingDisabled == YES)
     return;
 
-  if (_numberOfColumns > 0)
+  for (pass = 0; pass < 2; pass++)
     {
-      NSInteger i;
-      CGFloat width;
-
-      _columnOrigins[0] = _bounds.origin.x;
-      width = [[_tableColumns objectAtIndex: 0] width];
-      table_width += width;
-      for (i = 1; i < _numberOfColumns; i++)
+      table_width = 0;
+      if (_numberOfColumns > 0)
 	{
-	  _columnOrigins[i] = _columnOrigins[i - 1] + width;
-	  width = [[_tableColumns objectAtIndex: i] width];
+	  NSInteger i;
+	  CGFloat width;
+
+	  _columnOrigins[0] = _bounds.origin.x;
+	  width = [[_tableColumns objectAtIndex: 0] width];
 	  table_width += width;
+	  for (i = 1; i < _numberOfColumns; i++)
+	    {
+	      _columnOrigins[i] = _columnOrigins[i - 1] + width;
+	      width = [[_tableColumns objectAtIndex: i] width];
+	      table_width += width;
+	    }
 	}
+      if (pass == 0 && fitting == NO
+	  && _columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
+	  && _numberOfColumns > 0
+	  && [_super_view isKindOfClass: [NSClipView class]])
+	{
+	  fitting = YES;
+	  [self _resizeColumnsToFitWidth:
+	    [self convertRect: [_super_view bounds]
+		     fromView: _super_view].size.width];
+	  fitting = NO;
+	  continue;
+	}
+      break;
     }
   /* + 1 for the last grid line */
 	table_height = [self _rowsHeight] + 1;
