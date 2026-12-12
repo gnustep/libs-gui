@@ -1,3 +1,13 @@
+2026-12-12  Simon Peter <probonopd@users.noreply.github.com>
+
+	* Source/NSMenuView.m (-_trackWithEvent:startingMenuView:): Rename
+	to -_trackWithEvent:startingMenuView:finishOnMouseUp: and pass on
+	whether the next mouse up ends tracking when tracking moves into a
+	submenu or back to an ancestor menu.  A transient menu ignored one
+	more release in each submenu, so the first click on an item of a
+	context menu's submenu did nothing.
+	* Tests/gui/NSMenuView/transientSubmenuClick.m: New test.
+
 2026-11-29 Richard Frith-Macdonald <rfm@gnu.org>
 
 	* Documentation/announce.texi:
