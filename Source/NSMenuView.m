@@ -1598,6 +1598,7 @@ static float menuBarHeight = 0.0;
 
 - (BOOL) _trackWithEvent: (NSEvent*)event
         startingMenuView: (NSMenuView*)mainWindowMenuView
+         finishOnMouseUp: (BOOL)finishOnMouseUp
 {
   NSUInteger eventMask = NSPeriodicMask;
   NSDate *theDistantFuture = [NSDate distantFuture];
@@ -1678,7 +1679,8 @@ static float menuBarHeight = 0.0;
   // Ignore the first mouse up if menu is horizontal.
   if ([self isHorizontal] == YES ||
       // Or if menu is transient and style is NSWindows95InterfaceStyle.
-      ([[self menu] isTransient] && style == NSWindows95InterfaceStyle) ||
+      ([[self menu] isTransient] && style == NSWindows95InterfaceStyle
+       && !finishOnMouseUp) ||
       /* Or to mimic Mac OS X behavior for pop up menus. If the user
 	 presses the mouse button over a pop up button and then drags the mouse
 	 over the menu, the menu is closed when the user releases the mouse. On
@@ -1869,7 +1871,8 @@ static float menuBarHeight = 0.0;
                   
                   candidateMenuResult = [[candidateMenu menuRepresentation]
                                           _trackWithEvent: original
-                                          startingMenuView: mainWindowMenuView];
+                                          startingMenuView: mainWindowMenuView
+                                           finishOnMouseUp: shouldFinish];
                   return candidateMenuResult;
                 }
 
@@ -1884,7 +1887,8 @@ static float menuBarHeight = 0.0;
 
                   subMenuResult
                     = [[self attachedMenuView] _trackWithEvent: original
-                                              startingMenuView: mainWindowMenuView];
+                                              startingMenuView: mainWindowMenuView
+                                               finishOnMouseUp: shouldFinish];
                   if (subMenuResult
                     && wasTransient == [_attachedMenu isTransient])
                     {
@@ -1926,7 +1930,8 @@ static float menuBarHeight = 0.0;
 		              [self setHighlightedItemIndex: -1];
 		              return [mainWindowMenuView
                                        _trackWithEvent: original
-                                       startingMenuView: mainWindowMenuView];
+                                       startingMenuView: mainWindowMenuView
+                                        finishOnMouseUp: shouldFinish];
                             }
 		        }
                     }
@@ -2109,7 +2114,8 @@ static float menuBarHeight = 0.0;
   [_window _captureMouse: self];
   NS_DURING
     result = [self _trackWithEvent: event
-                  startingMenuView: mainWindowMenuView];
+                  startingMenuView: mainWindowMenuView
+                   finishOnMouseUp: NO];
   NS_HANDLER
     [_window _releaseMouse: self];
     [localException raise];
