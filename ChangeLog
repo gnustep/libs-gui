@@ -1,5 +1,15 @@
 2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
 
+	* Source/NSMenuView.m (-_trackWithEvent:startingMenuView:): Rename
+	to -_trackWithEvent:startingMenuView:finishOnMouseUp: and pass on
+	whether the next mouse up ends tracking when tracking moves into a
+	submenu or back to an ancestor menu.  A transient menu ignored one
+	more release in each submenu, so the first click on an item of a
+	context menu's submenu did nothing.
+	* Tests/gui/NSMenuView/transientSubmenuClick.m: New test.
+
+2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
+
 	* Source/GSDragView.m (-init): Mark the drag window as not opaque.
 	* Source/GSSlideView.m (-init): Give the slide window a transparent
 	background and mark it as not opaque.  Both windows show only an
