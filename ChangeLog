@@ -1,3 +1,13 @@
+2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
+
+	* Source/GSDragView.m (-init): Mark the drag window as not opaque.
+	* Source/GSSlideView.m (-init): Give the slide window a transparent
+	background and mark it as not opaque.  Both windows show only an
+	image on a transparent background, so a backend may give them
+	smooth edges under a compositing manager instead of cutting them
+	to the image with a shape mask, which leaves the edges jagged.
+	* Tests/gui/GSDragView/opaque.m: New test.
+
 2026-11-29 Richard Frith-Macdonald <rfm@gnu.org>
 
 	* Documentation/announce.texi:
