@@ -30,6 +30,7 @@
 #import <Foundation/NSDebug.h>
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSCell.h"
+#import "AppKit/NSColor.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSView.h"
@@ -161,6 +162,8 @@
       [slideWindow setReleasedWhenClosed: YES];
       [slideWindow setExcludedFromWindowsMenu: YES];
       [slideWindow setContentView: self];
+      [slideWindow setBackgroundColor: [NSColor clearColor]];
+      [slideWindow setOpaque: NO];
       RELEASE (self);
     }
 

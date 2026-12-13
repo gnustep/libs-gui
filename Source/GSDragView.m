@@ -152,6 +152,7 @@ static	GSDragView *sharedDragView = nil;
       
       [sharedDragWindow setContentView: self];
       [sharedDragWindow setBackgroundColor: [NSColor clearColor]];
+      [sharedDragWindow setOpaque: NO];
       // Kept alive by the window
       RELEASE(self);
     }
