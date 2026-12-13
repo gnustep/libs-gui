@@ -389,6 +389,7 @@ static	GSDragView *sharedDragView = nil;
            imagePosition: (NSPoint)iPoint
 {
   NSSize imageSize;
+  NSRect frame;
 
   if (anImage == nil)
     {
@@ -403,9 +404,10 @@ static	GSDragView *sharedDragView = nil;
   offset.width = mPoint.x - iPoint.x;
   offset.height = mPoint.y - iPoint.y;
 
-  [_window setFrame:
-    NSMakeRect (iPoint.x, iPoint.y, imageSize.width, imageSize.height)
-            display: NO];
+  frame = [_window frameRectForContentRect:
+    NSMakeRect (iPoint.x, iPoint.y, imageSize.width, imageSize.height)];
+  frame.origin = iPoint;
+  [_window setFrame: frame display: NO];
 
   // Only display the image
   [GSServerForWindow(_window) restrictWindow: [_window windowNumber]
