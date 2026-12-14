@@ -72,12 +72,11 @@
  * dimension. This pre-calculated value may not be accurate, as the view may 
  * adjust the rect for each printed page.
  * An independent concept is that multuple pages may be put on one sheet of paper.
- * This is taken care of by nup and nupScale. Here we currently only allow even 
- * values (or 1, when we don't use multiple pages). If we ever change this be 
- * sure to change [NSView beginPageInRect:atPlacement:], perhaps by moving that 
- * code to here?
- * We always end up printing two rows per page, this is fine for 2, 4, 6, 8 and 10, 
- * but starting from there it would be better to use three or four rows.
+ * This is taken care of by nup, nupScale and the grid of nupColumns by
+ * nupRows, chosen to show the pages largest, with the sheet turned against
+ * the pages where that fits them better. Only even values (or 1, when we
+ * don't use multiple pages) are allowed. Each page is placed in its cell
+ * of the sheet by -_displayPageInRect:withInfo:knowsPageRange:.
  */
 /* Local pagination variables needed while printing */
 typedef struct _page_info_t {
@@ -93,6 +92,9 @@ typedef struct _page_info_t {
   double printScale;         /* User specified scaling */
   double nupScale;           /* Scale required to fit nup pages on the sheet */
   int    nup;                /* Number of pages to print on a sheet */
+  int    nupColumns, nupRows;
+  NSSize pageSize;
+  BOOL   sheetTurned;
   double lastWidth, lastHeight; /* max. values of last printed page (scaled) */
   NSPrintingOrientation orient;
   int    pageDirection;      /* NSPrintPageDirection */
@@ -831,30 +833,54 @@ scaleRect(NSRect rect, double scale)
         info->ypages = 1;
     }
 
-  /*
-   * Calculate nup. If nup is an odd multiple of two, secretly change the
-   * page orientation to it's complement to make pages fit better.
-   */
-  if (((int)(info->nup / 2) & 0x1) == 1)
+  info->pageSize = info->paperSize;
+  info->nupColumns = 1;
+  info->nupRows = 1;
+  info->sheetTurned = NO;
+  if (info->nup > 1)
     {
-      CGFloat tmp;
+      NSSize page = info->paperSize;
+      int turn;
+      int columns;
+
       if (info->orient == NSLandscapeOrientation)
-        info->nupScale = 
-          info->paperSize.width/(2*info->paperSize.height);
+        info->sheetBounds = NSMakeRect(0, 0, page.height, page.width);
       else
-        info->nupScale = 
-          info->paperSize.height/(2*info->paperSize.width);
-      info->nupScale /= (info->nup / 2);
-      info->orient = (info->orient == NSPortraitOrientation) ? 
-        NSLandscapeOrientation : NSPortraitOrientation;
-      tmp = info->paperSize.width;
-      info->paperSize.width = info->paperSize.height;
-      info->paperSize.height = tmp;
-      [dict setObject: NSNUMBER(info->orient) forKey: NSPrintOrientation];
-    }
-  else if (info->nup > 1)
-    {
-      info->nupScale = 2.0 / (CGFloat)info->nup;
+        info->sheetBounds = NSMakeRect(0, 0, page.width, page.height);
+
+      info->nupScale = 0;
+      for (turn = 0; turn < 2; turn++)
+        {
+          NSSize sheet = turn ? NSMakeSize(page.height, page.width) : page;
+
+          for (columns = 1; columns <= info->nup; columns++)
+            {
+              int rows = info->nup / columns;
+              double scale;
+
+              if (columns * rows != info->nup)
+                {
+                  continue;
+                }
+              scale = MIN(sheet.width / columns / page.width,
+                          sheet.height / rows / page.height);
+              if (scale > info->nupScale + 1e-9)
+                {
+                  info->nupScale = scale;
+                  info->nupColumns = columns;
+                  info->nupRows = rows;
+                  info->sheetTurned = (turn == 1);
+                }
+            }
+        }
+
+      if (info->sheetTurned)
+        {
+          info->orient = (info->orient == NSPortraitOrientation) ?
+            NSLandscapeOrientation : NSPortraitOrientation;
+          info->paperSize = NSMakeSize(page.height, page.width);
+          [_print_info setOrientation: info->orient];
+        }
     }
 
   if ([[dict objectForKey: NSPrintPageDirection] isEqual: @"Columns"])
@@ -1099,11 +1125,11 @@ scaleRect(NSRect rect, double scale)
 
   /* Setup/reset for next time */
   [dict setObject: NSNUMBER(info.last) forKey: NSPrintLastPage];
-  if (((int)(info.nup / 2) & 0x1) == 1)
+  if (info.sheetTurned)
     {
       info.orient = (info.orient == NSPortraitOrientation) ? 
         NSLandscapeOrientation : NSPortraitOrientation;
-      [dict setObject: NSNUMBER(info.orient) forKey: NSPrintOrientation];
+      [_print_info setOrientation: info.orient];
     }
 }
 
@@ -1132,7 +1158,7 @@ scaleRect(NSRect rect, double scale)
       NSString *label;
       NSRect boundsForPage = info.sheetBounds;
 
-      if (knowsPageRange)
+      if (knowsPageRange && info.nup == 1)
 	{
 	  boundsForPage = pageRect;
 	}
@@ -1152,18 +1178,35 @@ scaleRect(NSRect rect, double scale)
           DPStranslate(ctxt, 0, -info.paperSize.height);
         }
       
-      if (!knowsPageRange)
-	{
-	  /* Also offset by margins */
-	  DPStranslate(ctxt, NSMinX(info.paperBounds), NSMinY(info.paperBounds));
-	}
-
       /* End page setup for multi page */
       if (info.nup != 1)
         {
           [self addToPageSetup];
           [self endPageSetup];
         }
+    }
+
+  if (info.nup != 1)
+    {
+      int column = numberOnSheet % info.nupColumns;
+      int row = numberOnSheet / info.nupColumns;
+      CGFloat cellWidth = info.paperSize.width / info.nupColumns;
+      CGFloat cellHeight = info.paperSize.height / info.nupRows;
+      CGFloat width = info.pageSize.width * info.nupScale;
+      CGFloat height = info.pageSize.height * info.nupScale;
+
+      DPSgsave(ctxt);
+      DPStranslate(ctxt,
+                   column * cellWidth + (cellWidth - width) / 2,
+                   info.paperSize.height - (row + 1) * cellHeight
+                   + (cellHeight - height) / 2);
+      DPSscale(ctxt, info.nupScale, info.nupScale);
+    }
+
+  DPSgsave(ctxt);
+  if (!knowsPageRange)
+    {
+      DPStranslate(ctxt, NSMinX(info.paperBounds), NSMinY(info.paperBounds));
     }
 
   scale = info.pageScale * info.printScale;
@@ -1221,6 +1264,11 @@ scaleRect(NSRect rect, double scale)
   DPSgsave(ctxt);
   [self drawPageBorderWithSize: info.paperBounds.size];
   [self endPage];
+  DPSgrestore(ctxt);
+  if (info.nup != 1)
+    {
+      DPSgrestore(ctxt);
+    }
 
   /* End a physical page */
   if (numberOnSheet == info.nup - 1)
