@@ -1,8 +1,8 @@
-/* A Bison parser, made by GNU Bison 3.6.2.  */
+/* A Bison parser, made by GNU Bison 3.8.2.  */
 
 /* Bison implementation for Yacc-like parsers in C
 
-   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2020 Free Software Foundation,
+   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
    Inc.
 
    This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
 
 /* As a special exception, you may create a larger work that contains
    part or all of the Bison parser skeleton and distribute that work
@@ -45,11 +45,11 @@
    define necessary library symbols; they are noted "INFRINGES ON
    USER NAME SPACE" below.  */
 
-/* Identify Bison output.  */
-#define YYBISON 1
+/* Identify Bison output, and Bison version.  */
+#define YYBISON 30802
 
-/* Bison version.  */
-#define YYBISON_VERSION "3.6.2"
+/* Bison version string.  */
+#define YYBISON_VERSION "3.8.2"
 
 /* Skeleton name.  */
 #define YYSKELETON_NAME "yacc.c"
@@ -137,160 +137,7 @@ int fieldStart = 0;
 #  endif
 # endif
 
-/* Use api.header.include to #include this header
-   instead of duplicating it here.  */
-#ifndef YY_GSRTF_RTFGRAMMAR_TAB_H_INCLUDED
-# define YY_GSRTF_RTFGRAMMAR_TAB_H_INCLUDED
-/* Debug traces.  */
-#ifndef YYDEBUG
-# define YYDEBUG 0
-#endif
-#if YYDEBUG
-extern int GSRTFdebug;
-#endif
-
-/* Token kinds.  */
-#ifndef YYTOKENTYPE
-# define YYTOKENTYPE
-  enum yytokentype
-  {
-    YYEMPTY = -2,
-    YYEOF = 0,                     /* "end of file"  */
-    YYerror = 256,                 /* error  */
-    YYUNDEF = 257,                 /* "invalid token"  */
-    RTFtext = 258,                 /* RTFtext  */
-    RTFstart = 259,                /* RTFstart  */
-    RTFansi = 260,                 /* RTFansi  */
-    RTFmac = 261,                  /* RTFmac  */
-    RTFpc = 262,                   /* RTFpc  */
-    RTFpca = 263,                  /* RTFpca  */
-    RTFignore = 264,               /* RTFignore  */
-    RTFinfo = 265,                 /* RTFinfo  */
-    RTFstylesheet = 266,           /* RTFstylesheet  */
-    RTFfootnote = 267,             /* RTFfootnote  */
-    RTFheader = 268,               /* RTFheader  */
-    RTFfooter = 269,               /* RTFfooter  */
-    RTFpict = 270,                 /* RTFpict  */
-    RTFplain = 271,                /* RTFplain  */
-    RTFparagraph = 272,            /* RTFparagraph  */
-    RTFdefaultParagraph = 273,     /* RTFdefaultParagraph  */
-    RTFrow = 274,                  /* RTFrow  */
-    RTFcell = 275,                 /* RTFcell  */
-    RTFtabulator = 276,            /* RTFtabulator  */
-    RTFemdash = 277,               /* RTFemdash  */
-    RTFendash = 278,               /* RTFendash  */
-    RTFemspace = 279,              /* RTFemspace  */
-    RTFenspace = 280,              /* RTFenspace  */
-    RTFbullet = 281,               /* RTFbullet  */
-    RTFfield = 282,                /* RTFfield  */
-    RTFfldinst = 283,              /* RTFfldinst  */
-    RTFfldalt = 284,               /* RTFfldalt  */
-    RTFfldrslt = 285,              /* RTFfldrslt  */
-    RTFflddirty = 286,             /* RTFflddirty  */
-    RTFfldedit = 287,              /* RTFfldedit  */
-    RTFfldlock = 288,              /* RTFfldlock  */
-    RTFfldpriv = 289,              /* RTFfldpriv  */
-    RTFfttruetype = 290,           /* RTFfttruetype  */
-    RTFlquote = 291,               /* RTFlquote  */
-    RTFrquote = 292,               /* RTFrquote  */
-    RTFldblquote = 293,            /* RTFldblquote  */
-    RTFrdblquote = 294,            /* RTFrdblquote  */
-    RTFred = 295,                  /* RTFred  */
-    RTFgreen = 296,                /* RTFgreen  */
-    RTFblue = 297,                 /* RTFblue  */
-    RTFcolorbg = 298,              /* RTFcolorbg  */
-    RTFcolorfg = 299,              /* RTFcolorfg  */
-    RTFunderlinecolor = 300,       /* RTFunderlinecolor  */
-    RTFcolortable = 301,           /* RTFcolortable  */
-    RTFfont = 302,                 /* RTFfont  */
-    RTFfontSize = 303,             /* RTFfontSize  */
-    RTFNeXTGraphic = 304,          /* RTFNeXTGraphic  */
-    RTFNeXTGraphicWidth = 305,     /* RTFNeXTGraphicWidth  */
-    RTFNeXTGraphicHeight = 306,    /* RTFNeXTGraphicHeight  */
-    RTFNeXTHelpLink = 307,         /* RTFNeXTHelpLink  */
-    RTFNeXTHelpMarker = 308,       /* RTFNeXTHelpMarker  */
-    RTFNeXTfilename = 309,         /* RTFNeXTfilename  */
-    RTFNeXTmarkername = 310,       /* RTFNeXTmarkername  */
-    RTFNeXTlinkFilename = 311,     /* RTFNeXTlinkFilename  */
-    RTFNeXTlinkMarkername = 312,   /* RTFNeXTlinkMarkername  */
-    RTFpaperWidth = 313,           /* RTFpaperWidth  */
-    RTFpaperHeight = 314,          /* RTFpaperHeight  */
-    RTFmarginLeft = 315,           /* RTFmarginLeft  */
-    RTFmarginRight = 316,          /* RTFmarginRight  */
-    RTFmarginTop = 317,            /* RTFmarginTop  */
-    RTFmarginButtom = 318,         /* RTFmarginButtom  */
-    RTFfirstLineIndent = 319,      /* RTFfirstLineIndent  */
-    RTFleftIndent = 320,           /* RTFleftIndent  */
-    RTFrightIndent = 321,          /* RTFrightIndent  */
-    RTFalignCenter = 322,          /* RTFalignCenter  */
-    RTFalignJustified = 323,       /* RTFalignJustified  */
-    RTFalignLeft = 324,            /* RTFalignLeft  */
-    RTFalignRight = 325,           /* RTFalignRight  */
-    RTFlineSpace = 326,            /* RTFlineSpace  */
-    RTFspaceAbove = 327,           /* RTFspaceAbove  */
-    RTFstyle = 328,                /* RTFstyle  */
-    RTFbold = 329,                 /* RTFbold  */
-    RTFitalic = 330,               /* RTFitalic  */
-    RTFunderline = 331,            /* RTFunderline  */
-    RTFunderlineDot = 332,         /* RTFunderlineDot  */
-    RTFunderlineDash = 333,        /* RTFunderlineDash  */
-    RTFunderlineDashDot = 334,     /* RTFunderlineDashDot  */
-    RTFunderlineDashDotDot = 335,  /* RTFunderlineDashDotDot  */
-    RTFunderlineDouble = 336,      /* RTFunderlineDouble  */
-    RTFunderlineStop = 337,        /* RTFunderlineStop  */
-    RTFunderlineThick = 338,       /* RTFunderlineThick  */
-    RTFunderlineThickDot = 339,    /* RTFunderlineThickDot  */
-    RTFunderlineThickDash = 340,   /* RTFunderlineThickDash  */
-    RTFunderlineThickDashDot = 341, /* RTFunderlineThickDashDot  */
-    RTFunderlineThickDashDotDot = 342, /* RTFunderlineThickDashDotDot  */
-    RTFunderlineWord = 343,        /* RTFunderlineWord  */
-    RTFstrikethrough = 344,        /* RTFstrikethrough  */
-    RTFstrikethroughDouble = 345,  /* RTFstrikethroughDouble  */
-    RTFunichar = 346,              /* RTFunichar  */
-    RTFsubscript = 347,            /* RTFsubscript  */
-    RTFsuperscript = 348,          /* RTFsuperscript  */
-    RTFtabstop = 349,              /* RTFtabstop  */
-    RTFfcharset = 350,             /* RTFfcharset  */
-    RTFfprq = 351,                 /* RTFfprq  */
-    RTFcpg = 352,                  /* RTFcpg  */
-    RTFansicpg = 353,              /* RTFansicpg  */
-    RTFOtherStatement = 354,       /* RTFOtherStatement  */
-    RTFfontListStart = 355,        /* RTFfontListStart  */
-    RTFfamilyNil = 356,            /* RTFfamilyNil  */
-    RTFfamilyRoman = 357,          /* RTFfamilyRoman  */
-    RTFfamilySwiss = 358,          /* RTFfamilySwiss  */
-    RTFfamilyModern = 359,         /* RTFfamilyModern  */
-    RTFfamilyScript = 360,         /* RTFfamilyScript  */
-    RTFfamilyDecor = 361,          /* RTFfamilyDecor  */
-    RTFfamilyTech = 362,           /* RTFfamilyTech  */
-    RTFfamilyBiDi = 363            /* RTFfamilyBiDi  */
-  };
-  typedef enum yytokentype yytoken_kind_t;
-#endif
-
-/* Value type.  */
-#if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
-union YYSTYPE
-{
-#line 82 "rtfGrammar.y"
-
-	int		number;
-	const char	*text;
-	RTFcmd		cmd;
-
-#line 282 "rtfGrammar.tab.m"
-
-};
-typedef union YYSTYPE YYSTYPE;
-# define YYSTYPE_IS_TRIVIAL 1
-# define YYSTYPE_IS_DECLARED 1
-#endif
-
-
-
-int GSRTFparse (void *ctxt, void *lctxt);
-
-#endif /* !YY_GSRTF_RTFGRAMMAR_TAB_H_INCLUDED  */
+#include "rtfGrammar.tab.h"
 /* Symbol kind.  */
 enum yysymbol_kind_t
 {
@@ -306,151 +153,164 @@ enum yysymbol_kind_t
   YYSYMBOL_RTFpca = 8,                     /* RTFpca  */
   YYSYMBOL_RTFignore = 9,                  /* RTFignore  */
   YYSYMBOL_RTFinfo = 10,                   /* RTFinfo  */
-  YYSYMBOL_RTFstylesheet = 11,             /* RTFstylesheet  */
-  YYSYMBOL_RTFfootnote = 12,               /* RTFfootnote  */
-  YYSYMBOL_RTFheader = 13,                 /* RTFheader  */
-  YYSYMBOL_RTFfooter = 14,                 /* RTFfooter  */
-  YYSYMBOL_RTFpict = 15,                   /* RTFpict  */
-  YYSYMBOL_RTFplain = 16,                  /* RTFplain  */
-  YYSYMBOL_RTFparagraph = 17,              /* RTFparagraph  */
-  YYSYMBOL_RTFdefaultParagraph = 18,       /* RTFdefaultParagraph  */
-  YYSYMBOL_RTFrow = 19,                    /* RTFrow  */
-  YYSYMBOL_RTFcell = 20,                   /* RTFcell  */
-  YYSYMBOL_RTFtabulator = 21,              /* RTFtabulator  */
-  YYSYMBOL_RTFemdash = 22,                 /* RTFemdash  */
-  YYSYMBOL_RTFendash = 23,                 /* RTFendash  */
-  YYSYMBOL_RTFemspace = 24,                /* RTFemspace  */
-  YYSYMBOL_RTFenspace = 25,                /* RTFenspace  */
-  YYSYMBOL_RTFbullet = 26,                 /* RTFbullet  */
-  YYSYMBOL_RTFfield = 27,                  /* RTFfield  */
-  YYSYMBOL_RTFfldinst = 28,                /* RTFfldinst  */
-  YYSYMBOL_RTFfldalt = 29,                 /* RTFfldalt  */
-  YYSYMBOL_RTFfldrslt = 30,                /* RTFfldrslt  */
-  YYSYMBOL_RTFflddirty = 31,               /* RTFflddirty  */
-  YYSYMBOL_RTFfldedit = 32,                /* RTFfldedit  */
-  YYSYMBOL_RTFfldlock = 33,                /* RTFfldlock  */
-  YYSYMBOL_RTFfldpriv = 34,                /* RTFfldpriv  */
-  YYSYMBOL_RTFfttruetype = 35,             /* RTFfttruetype  */
-  YYSYMBOL_RTFlquote = 36,                 /* RTFlquote  */
-  YYSYMBOL_RTFrquote = 37,                 /* RTFrquote  */
-  YYSYMBOL_RTFldblquote = 38,              /* RTFldblquote  */
-  YYSYMBOL_RTFrdblquote = 39,              /* RTFrdblquote  */
-  YYSYMBOL_RTFred = 40,                    /* RTFred  */
-  YYSYMBOL_RTFgreen = 41,                  /* RTFgreen  */
-  YYSYMBOL_RTFblue = 42,                   /* RTFblue  */
-  YYSYMBOL_RTFcolorbg = 43,                /* RTFcolorbg  */
-  YYSYMBOL_RTFcolorfg = 44,                /* RTFcolorfg  */
-  YYSYMBOL_RTFunderlinecolor = 45,         /* RTFunderlinecolor  */
-  YYSYMBOL_RTFcolortable = 46,             /* RTFcolortable  */
-  YYSYMBOL_RTFfont = 47,                   /* RTFfont  */
-  YYSYMBOL_RTFfontSize = 48,               /* RTFfontSize  */
-  YYSYMBOL_RTFNeXTGraphic = 49,            /* RTFNeXTGraphic  */
-  YYSYMBOL_RTFNeXTGraphicWidth = 50,       /* RTFNeXTGraphicWidth  */
-  YYSYMBOL_RTFNeXTGraphicHeight = 51,      /* RTFNeXTGraphicHeight  */
-  YYSYMBOL_RTFNeXTHelpLink = 52,           /* RTFNeXTHelpLink  */
-  YYSYMBOL_RTFNeXTHelpMarker = 53,         /* RTFNeXTHelpMarker  */
-  YYSYMBOL_RTFNeXTfilename = 54,           /* RTFNeXTfilename  */
-  YYSYMBOL_RTFNeXTmarkername = 55,         /* RTFNeXTmarkername  */
-  YYSYMBOL_RTFNeXTlinkFilename = 56,       /* RTFNeXTlinkFilename  */
-  YYSYMBOL_RTFNeXTlinkMarkername = 57,     /* RTFNeXTlinkMarkername  */
-  YYSYMBOL_RTFpaperWidth = 58,             /* RTFpaperWidth  */
-  YYSYMBOL_RTFpaperHeight = 59,            /* RTFpaperHeight  */
-  YYSYMBOL_RTFmarginLeft = 60,             /* RTFmarginLeft  */
-  YYSYMBOL_RTFmarginRight = 61,            /* RTFmarginRight  */
-  YYSYMBOL_RTFmarginTop = 62,              /* RTFmarginTop  */
-  YYSYMBOL_RTFmarginButtom = 63,           /* RTFmarginButtom  */
-  YYSYMBOL_RTFfirstLineIndent = 64,        /* RTFfirstLineIndent  */
-  YYSYMBOL_RTFleftIndent = 65,             /* RTFleftIndent  */
-  YYSYMBOL_RTFrightIndent = 66,            /* RTFrightIndent  */
-  YYSYMBOL_RTFalignCenter = 67,            /* RTFalignCenter  */
-  YYSYMBOL_RTFalignJustified = 68,         /* RTFalignJustified  */
-  YYSYMBOL_RTFalignLeft = 69,              /* RTFalignLeft  */
-  YYSYMBOL_RTFalignRight = 70,             /* RTFalignRight  */
-  YYSYMBOL_RTFlineSpace = 71,              /* RTFlineSpace  */
-  YYSYMBOL_RTFspaceAbove = 72,             /* RTFspaceAbove  */
-  YYSYMBOL_RTFstyle = 73,                  /* RTFstyle  */
-  YYSYMBOL_RTFbold = 74,                   /* RTFbold  */
-  YYSYMBOL_RTFitalic = 75,                 /* RTFitalic  */
-  YYSYMBOL_RTFunderline = 76,              /* RTFunderline  */
-  YYSYMBOL_RTFunderlineDot = 77,           /* RTFunderlineDot  */
-  YYSYMBOL_RTFunderlineDash = 78,          /* RTFunderlineDash  */
-  YYSYMBOL_RTFunderlineDashDot = 79,       /* RTFunderlineDashDot  */
-  YYSYMBOL_RTFunderlineDashDotDot = 80,    /* RTFunderlineDashDotDot  */
-  YYSYMBOL_RTFunderlineDouble = 81,        /* RTFunderlineDouble  */
-  YYSYMBOL_RTFunderlineStop = 82,          /* RTFunderlineStop  */
-  YYSYMBOL_RTFunderlineThick = 83,         /* RTFunderlineThick  */
-  YYSYMBOL_RTFunderlineThickDot = 84,      /* RTFunderlineThickDot  */
-  YYSYMBOL_RTFunderlineThickDash = 85,     /* RTFunderlineThickDash  */
-  YYSYMBOL_RTFunderlineThickDashDot = 86,  /* RTFunderlineThickDashDot  */
-  YYSYMBOL_RTFunderlineThickDashDotDot = 87, /* RTFunderlineThickDashDotDot  */
-  YYSYMBOL_RTFunderlineWord = 88,          /* RTFunderlineWord  */
-  YYSYMBOL_RTFstrikethrough = 89,          /* RTFstrikethrough  */
-  YYSYMBOL_RTFstrikethroughDouble = 90,    /* RTFstrikethroughDouble  */
-  YYSYMBOL_RTFunichar = 91,                /* RTFunichar  */
-  YYSYMBOL_RTFsubscript = 92,              /* RTFsubscript  */
-  YYSYMBOL_RTFsuperscript = 93,            /* RTFsuperscript  */
-  YYSYMBOL_RTFtabstop = 94,                /* RTFtabstop  */
-  YYSYMBOL_RTFfcharset = 95,               /* RTFfcharset  */
-  YYSYMBOL_RTFfprq = 96,                   /* RTFfprq  */
-  YYSYMBOL_RTFcpg = 97,                    /* RTFcpg  */
-  YYSYMBOL_RTFansicpg = 98,                /* RTFansicpg  */
-  YYSYMBOL_RTFOtherStatement = 99,         /* RTFOtherStatement  */
-  YYSYMBOL_RTFfontListStart = 100,         /* RTFfontListStart  */
-  YYSYMBOL_RTFfamilyNil = 101,             /* RTFfamilyNil  */
-  YYSYMBOL_RTFfamilyRoman = 102,           /* RTFfamilyRoman  */
-  YYSYMBOL_RTFfamilySwiss = 103,           /* RTFfamilySwiss  */
-  YYSYMBOL_RTFfamilyModern = 104,          /* RTFfamilyModern  */
-  YYSYMBOL_RTFfamilyScript = 105,          /* RTFfamilyScript  */
-  YYSYMBOL_RTFfamilyDecor = 106,           /* RTFfamilyDecor  */
-  YYSYMBOL_RTFfamilyTech = 107,            /* RTFfamilyTech  */
-  YYSYMBOL_RTFfamilyBiDi = 108,            /* RTFfamilyBiDi  */
-  YYSYMBOL_109_ = 109,                     /* '{'  */
-  YYSYMBOL_110_ = 110,                     /* '}'  */
-  YYSYMBOL_YYACCEPT = 111,                 /* $accept  */
-  YYSYMBOL_rtfFile = 112,                  /* rtfFile  */
-  YYSYMBOL_113_1 = 113,                    /* $@1  */
-  YYSYMBOL_114_2 = 114,                    /* $@2  */
-  YYSYMBOL_rtfCharset = 115,               /* rtfCharset  */
-  YYSYMBOL_rtfIngredients = 116,           /* rtfIngredients  */
-  YYSYMBOL_rtfBlock = 117,                 /* rtfBlock  */
-  YYSYMBOL_118_3 = 118,                    /* $@3  */
-  YYSYMBOL_119_4 = 119,                    /* $@4  */
-  YYSYMBOL_120_5 = 120,                    /* $@5  */
-  YYSYMBOL_121_6 = 121,                    /* $@6  */
-  YYSYMBOL_122_7 = 122,                    /* $@7  */
-  YYSYMBOL_123_8 = 123,                    /* $@8  */
-  YYSYMBOL_124_9 = 124,                    /* $@9  */
-  YYSYMBOL_125_10 = 125,                   /* $@10  */
-  YYSYMBOL_126_11 = 126,                   /* $@11  */
-  YYSYMBOL_rtfField = 127,                 /* rtfField  */
-  YYSYMBOL_128_12 = 128,                   /* $@12  */
-  YYSYMBOL_rtfFieldMod = 129,              /* rtfFieldMod  */
-  YYSYMBOL_rtfIgnore = 130,                /* rtfIgnore  */
-  YYSYMBOL_rtfFieldinst = 131,             /* rtfFieldinst  */
-  YYSYMBOL_132_13 = 132,                   /* $@13  */
-  YYSYMBOL_133_14 = 133,                   /* $@14  */
-  YYSYMBOL_rtfFieldalt = 134,              /* rtfFieldalt  */
-  YYSYMBOL_rtfFieldrslt = 135,             /* rtfFieldrslt  */
-  YYSYMBOL_rtfStatementList = 136,         /* rtfStatementList  */
-  YYSYMBOL_rtfStatement = 137,             /* rtfStatement  */
-  YYSYMBOL_rtfNeXTstuff = 138,             /* rtfNeXTstuff  */
-  YYSYMBOL_rtfNeXTGraphic = 139,           /* rtfNeXTGraphic  */
-  YYSYMBOL_140_15 = 140,                   /* $@15  */
-  YYSYMBOL_141_16 = 141,                   /* $@16  */
-  YYSYMBOL_rtfNeXTHelpLink = 142,          /* rtfNeXTHelpLink  */
-  YYSYMBOL_143_17 = 143,                   /* $@17  */
-  YYSYMBOL_144_18 = 144,                   /* $@18  */
-  YYSYMBOL_rtfNeXTHelpMarker = 145,        /* rtfNeXTHelpMarker  */
-  YYSYMBOL_146_19 = 146,                   /* $@19  */
-  YYSYMBOL_147_20 = 147,                   /* $@20  */
-  YYSYMBOL_rtfFontList = 148,              /* rtfFontList  */
-  YYSYMBOL_rtfFonts = 149,                 /* rtfFonts  */
-  YYSYMBOL_rtfFontStatement = 150,         /* rtfFontStatement  */
-  YYSYMBOL_rtfFontAttrs = 151,             /* rtfFontAttrs  */
-  YYSYMBOL_rtfFontFamily = 152,            /* rtfFontFamily  */
-  YYSYMBOL_rtfColorDef = 153,              /* rtfColorDef  */
-  YYSYMBOL_rtfColors = 154,                /* rtfColors  */
-  YYSYMBOL_rtfColorStatement = 155         /* rtfColorStatement  */
+  YYSYMBOL_RTFtitle = 11,                  /* RTFtitle  */
+  YYSYMBOL_RTFsubject = 12,                /* RTFsubject  */
+  YYSYMBOL_RTFauthor = 13,                 /* RTFauthor  */
+  YYSYMBOL_RTFkeywords = 14,               /* RTFkeywords  */
+  YYSYMBOL_RTFdoccomm = 15,                /* RTFdoccomm  */
+  YYSYMBOL_RTFcompany = 16,                /* RTFcompany  */
+  YYSYMBOL_RTFcopyright = 17,              /* RTFcopyright  */
+  YYSYMBOL_RTFstylesheet = 18,             /* RTFstylesheet  */
+  YYSYMBOL_RTFfootnote = 19,               /* RTFfootnote  */
+  YYSYMBOL_RTFheader = 20,                 /* RTFheader  */
+  YYSYMBOL_RTFfooter = 21,                 /* RTFfooter  */
+  YYSYMBOL_RTFpict = 22,                   /* RTFpict  */
+  YYSYMBOL_RTFplain = 23,                  /* RTFplain  */
+  YYSYMBOL_RTFparagraph = 24,              /* RTFparagraph  */
+  YYSYMBOL_RTFdefaultParagraph = 25,       /* RTFdefaultParagraph  */
+  YYSYMBOL_RTFrow = 26,                    /* RTFrow  */
+  YYSYMBOL_RTFcell = 27,                   /* RTFcell  */
+  YYSYMBOL_RTFtabulator = 28,              /* RTFtabulator  */
+  YYSYMBOL_RTFemdash = 29,                 /* RTFemdash  */
+  YYSYMBOL_RTFendash = 30,                 /* RTFendash  */
+  YYSYMBOL_RTFemspace = 31,                /* RTFemspace  */
+  YYSYMBOL_RTFenspace = 32,                /* RTFenspace  */
+  YYSYMBOL_RTFbullet = 33,                 /* RTFbullet  */
+  YYSYMBOL_RTFfield = 34,                  /* RTFfield  */
+  YYSYMBOL_RTFfldinst = 35,                /* RTFfldinst  */
+  YYSYMBOL_RTFfldalt = 36,                 /* RTFfldalt  */
+  YYSYMBOL_RTFfldrslt = 37,                /* RTFfldrslt  */
+  YYSYMBOL_RTFflddirty = 38,               /* RTFflddirty  */
+  YYSYMBOL_RTFfldedit = 39,                /* RTFfldedit  */
+  YYSYMBOL_RTFfldlock = 40,                /* RTFfldlock  */
+  YYSYMBOL_RTFfldpriv = 41,                /* RTFfldpriv  */
+  YYSYMBOL_RTFfttruetype = 42,             /* RTFfttruetype  */
+  YYSYMBOL_RTFlquote = 43,                 /* RTFlquote  */
+  YYSYMBOL_RTFrquote = 44,                 /* RTFrquote  */
+  YYSYMBOL_RTFldblquote = 45,              /* RTFldblquote  */
+  YYSYMBOL_RTFrdblquote = 46,              /* RTFrdblquote  */
+  YYSYMBOL_RTFred = 47,                    /* RTFred  */
+  YYSYMBOL_RTFgreen = 48,                  /* RTFgreen  */
+  YYSYMBOL_RTFblue = 49,                   /* RTFblue  */
+  YYSYMBOL_RTFcolorbg = 50,                /* RTFcolorbg  */
+  YYSYMBOL_RTFcolorfg = 51,                /* RTFcolorfg  */
+  YYSYMBOL_RTFunderlinecolor = 52,         /* RTFunderlinecolor  */
+  YYSYMBOL_RTFcolortable = 53,             /* RTFcolortable  */
+  YYSYMBOL_RTFfont = 54,                   /* RTFfont  */
+  YYSYMBOL_RTFfontSize = 55,               /* RTFfontSize  */
+  YYSYMBOL_RTFNeXTGraphic = 56,            /* RTFNeXTGraphic  */
+  YYSYMBOL_RTFNeXTGraphicWidth = 57,       /* RTFNeXTGraphicWidth  */
+  YYSYMBOL_RTFNeXTGraphicHeight = 58,      /* RTFNeXTGraphicHeight  */
+  YYSYMBOL_RTFNeXTHelpLink = 59,           /* RTFNeXTHelpLink  */
+  YYSYMBOL_RTFNeXTHelpMarker = 60,         /* RTFNeXTHelpMarker  */
+  YYSYMBOL_RTFNeXTfilename = 61,           /* RTFNeXTfilename  */
+  YYSYMBOL_RTFNeXTmarkername = 62,         /* RTFNeXTmarkername  */
+  YYSYMBOL_RTFNeXTlinkFilename = 63,       /* RTFNeXTlinkFilename  */
+  YYSYMBOL_RTFNeXTlinkMarkername = 64,     /* RTFNeXTlinkMarkername  */
+  YYSYMBOL_RTFpaperWidth = 65,             /* RTFpaperWidth  */
+  YYSYMBOL_RTFpaperHeight = 66,            /* RTFpaperHeight  */
+  YYSYMBOL_RTFmarginLeft = 67,             /* RTFmarginLeft  */
+  YYSYMBOL_RTFmarginRight = 68,            /* RTFmarginRight  */
+  YYSYMBOL_RTFmarginTop = 69,              /* RTFmarginTop  */
+  YYSYMBOL_RTFmarginButtom = 70,           /* RTFmarginButtom  */
+  YYSYMBOL_RTFfirstLineIndent = 71,        /* RTFfirstLineIndent  */
+  YYSYMBOL_RTFleftIndent = 72,             /* RTFleftIndent  */
+  YYSYMBOL_RTFrightIndent = 73,            /* RTFrightIndent  */
+  YYSYMBOL_RTFalignCenter = 74,            /* RTFalignCenter  */
+  YYSYMBOL_RTFalignJustified = 75,         /* RTFalignJustified  */
+  YYSYMBOL_RTFalignLeft = 76,              /* RTFalignLeft  */
+  YYSYMBOL_RTFalignRight = 77,             /* RTFalignRight  */
+  YYSYMBOL_RTFlineSpace = 78,              /* RTFlineSpace  */
+  YYSYMBOL_RTFspaceAbove = 79,             /* RTFspaceAbove  */
+  YYSYMBOL_RTFstyle = 80,                  /* RTFstyle  */
+  YYSYMBOL_RTFbold = 81,                   /* RTFbold  */
+  YYSYMBOL_RTFitalic = 82,                 /* RTFitalic  */
+  YYSYMBOL_RTFunderline = 83,              /* RTFunderline  */
+  YYSYMBOL_RTFunderlineDot = 84,           /* RTFunderlineDot  */
+  YYSYMBOL_RTFunderlineDash = 85,          /* RTFunderlineDash  */
+  YYSYMBOL_RTFunderlineDashDot = 86,       /* RTFunderlineDashDot  */
+  YYSYMBOL_RTFunderlineDashDotDot = 87,    /* RTFunderlineDashDotDot  */
+  YYSYMBOL_RTFunderlineDouble = 88,        /* RTFunderlineDouble  */
+  YYSYMBOL_RTFunderlineStop = 89,          /* RTFunderlineStop  */
+  YYSYMBOL_RTFunderlineThick = 90,         /* RTFunderlineThick  */
+  YYSYMBOL_RTFunderlineThickDot = 91,      /* RTFunderlineThickDot  */
+  YYSYMBOL_RTFunderlineThickDash = 92,     /* RTFunderlineThickDash  */
+  YYSYMBOL_RTFunderlineThickDashDot = 93,  /* RTFunderlineThickDashDot  */
+  YYSYMBOL_RTFunderlineThickDashDotDot = 94, /* RTFunderlineThickDashDotDot  */
+  YYSYMBOL_RTFunderlineWord = 95,          /* RTFunderlineWord  */
+  YYSYMBOL_RTFstrikethrough = 96,          /* RTFstrikethrough  */
+  YYSYMBOL_RTFstrikethroughDouble = 97,    /* RTFstrikethroughDouble  */
+  YYSYMBOL_RTFunichar = 98,                /* RTFunichar  */
+  YYSYMBOL_RTFsubscript = 99,              /* RTFsubscript  */
+  YYSYMBOL_RTFsuperscript = 100,           /* RTFsuperscript  */
+  YYSYMBOL_RTFtabstop = 101,               /* RTFtabstop  */
+  YYSYMBOL_RTFfcharset = 102,              /* RTFfcharset  */
+  YYSYMBOL_RTFfprq = 103,                  /* RTFfprq  */
+  YYSYMBOL_RTFcpg = 104,                   /* RTFcpg  */
+  YYSYMBOL_RTFansicpg = 105,               /* RTFansicpg  */
+  YYSYMBOL_RTFreadOnly = 106,              /* RTFreadOnly  */
+  YYSYMBOL_RTFOtherStatement = 107,        /* RTFOtherStatement  */
+  YYSYMBOL_RTFfontListStart = 108,         /* RTFfontListStart  */
+  YYSYMBOL_RTFfamilyNil = 109,             /* RTFfamilyNil  */
+  YYSYMBOL_RTFfamilyRoman = 110,           /* RTFfamilyRoman  */
+  YYSYMBOL_RTFfamilySwiss = 111,           /* RTFfamilySwiss  */
+  YYSYMBOL_RTFfamilyModern = 112,          /* RTFfamilyModern  */
+  YYSYMBOL_RTFfamilyScript = 113,          /* RTFfamilyScript  */
+  YYSYMBOL_RTFfamilyDecor = 114,           /* RTFfamilyDecor  */
+  YYSYMBOL_RTFfamilyTech = 115,            /* RTFfamilyTech  */
+  YYSYMBOL_RTFfamilyBiDi = 116,            /* RTFfamilyBiDi  */
+  YYSYMBOL_117_ = 117,                     /* '{'  */
+  YYSYMBOL_118_ = 118,                     /* '}'  */
+  YYSYMBOL_YYACCEPT = 119,                 /* $accept  */
+  YYSYMBOL_rtfFile = 120,                  /* rtfFile  */
+  YYSYMBOL_121_1 = 121,                    /* $@1  */
+  YYSYMBOL_122_2 = 122,                    /* $@2  */
+  YYSYMBOL_rtfCharset = 123,               /* rtfCharset  */
+  YYSYMBOL_rtfIngredients = 124,           /* rtfIngredients  */
+  YYSYMBOL_rtfBlock = 125,                 /* rtfBlock  */
+  YYSYMBOL_126_3 = 126,                    /* $@3  */
+  YYSYMBOL_127_4 = 127,                    /* $@4  */
+  YYSYMBOL_128_5 = 128,                    /* $@5  */
+  YYSYMBOL_129_6 = 129,                    /* $@6  */
+  YYSYMBOL_130_7 = 130,                    /* $@7  */
+  YYSYMBOL_131_8 = 131,                    /* $@8  */
+  YYSYMBOL_132_9 = 132,                    /* $@9  */
+  YYSYMBOL_133_10 = 133,                   /* $@10  */
+  YYSYMBOL_134_11 = 134,                   /* $@11  */
+  YYSYMBOL_135_12 = 135,                   /* $@12  */
+  YYSYMBOL_rtfIgnored = 136,               /* rtfIgnored  */
+  YYSYMBOL_rtfInfoEntry = 137,             /* rtfInfoEntry  */
+  YYSYMBOL_138_13 = 138,                   /* $@13  */
+  YYSYMBOL_rtfInfoKey = 139,               /* rtfInfoKey  */
+  YYSYMBOL_rtfField = 140,                 /* rtfField  */
+  YYSYMBOL_141_14 = 141,                   /* $@14  */
+  YYSYMBOL_rtfFieldMod = 142,              /* rtfFieldMod  */
+  YYSYMBOL_rtfIgnore = 143,                /* rtfIgnore  */
+  YYSYMBOL_rtfFieldinst = 144,             /* rtfFieldinst  */
+  YYSYMBOL_145_15 = 145,                   /* $@15  */
+  YYSYMBOL_146_16 = 146,                   /* $@16  */
+  YYSYMBOL_rtfFieldalt = 147,              /* rtfFieldalt  */
+  YYSYMBOL_rtfFieldrslt = 148,             /* rtfFieldrslt  */
+  YYSYMBOL_rtfStatementList = 149,         /* rtfStatementList  */
+  YYSYMBOL_rtfStatement = 150,             /* rtfStatement  */
+  YYSYMBOL_rtfNeXTstuff = 151,             /* rtfNeXTstuff  */
+  YYSYMBOL_rtfNeXTGraphic = 152,           /* rtfNeXTGraphic  */
+  YYSYMBOL_153_17 = 153,                   /* $@17  */
+  YYSYMBOL_154_18 = 154,                   /* $@18  */
+  YYSYMBOL_rtfNeXTHelpLink = 155,          /* rtfNeXTHelpLink  */
+  YYSYMBOL_156_19 = 156,                   /* $@19  */
+  YYSYMBOL_157_20 = 157,                   /* $@20  */
+  YYSYMBOL_rtfNeXTHelpMarker = 158,        /* rtfNeXTHelpMarker  */
+  YYSYMBOL_159_21 = 159,                   /* $@21  */
+  YYSYMBOL_160_22 = 160,                   /* $@22  */
+  YYSYMBOL_rtfFontList = 161,              /* rtfFontList  */
+  YYSYMBOL_rtfFonts = 162,                 /* rtfFonts  */
+  YYSYMBOL_rtfFontStatement = 163,         /* rtfFontStatement  */
+  YYSYMBOL_rtfFontAttrs = 164,             /* rtfFontAttrs  */
+  YYSYMBOL_rtfFontFamily = 165,            /* rtfFontFamily  */
+  YYSYMBOL_rtfColorDef = 166,              /* rtfColorDef  */
+  YYSYMBOL_rtfColors = 167,                /* rtfColors  */
+  YYSYMBOL_rtfColorStatement = 168         /* rtfColorStatement  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
@@ -492,6 +352,18 @@ typedef __INT_LEAST16_TYPE__ yytype_int16;
 typedef int_least16_t yytype_int16;
 #else
 typedef short yytype_int16;
+#endif
+
+/* Work around bug in HP-UX 11.23, which defines these macros
+   incorrectly for preprocessor constants.  This workaround can likely
+   be removed in 2023, as HPE has promised support for HP-UX 11.23
+   (aka HP-UX 11i v2) only through the end of 2022; see Table 2 of
+   <https://h20195.www2.hpe.com/V2/getpdf.aspx/4AA4-7673ENW.pdf>.  */
+#ifdef __hpux
+# undef UINT_LEAST8_MAX
+# undef UINT_LEAST16_MAX
+# define UINT_LEAST8_MAX 255
+# define UINT_LEAST16_MAX 65535
 #endif
 
 #if defined __UINT_LEAST8_MAX__ && __UINT_LEAST8_MAX__ <= __INT_MAX__
@@ -591,17 +463,23 @@ typedef int yy_state_fast_t;
 
 /* Suppress unused-variable warnings by "using" E.  */
 #if ! defined lint || defined __GNUC__
-# define YYUSE(E) ((void) (E))
+# define YY_USE(E) ((void) (E))
 #else
-# define YYUSE(E) /* empty */
+# define YY_USE(E) /* empty */
 #endif
 
-#if defined __GNUC__ && ! defined __ICC && 407 <= __GNUC__ * 100 + __GNUC_MINOR__
 /* Suppress an incorrect diagnostic about yylval being uninitialized.  */
-# define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN                            \
+#if defined __GNUC__ && ! defined __ICC && 406 <= __GNUC__ * 100 + __GNUC_MINOR__
+# if __GNUC__ * 100 + __GNUC_MINOR__ < 407
+#  define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN                           \
+    _Pragma ("GCC diagnostic push")                                     \
+    _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")
+# else
+#  define YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN                           \
     _Pragma ("GCC diagnostic push")                                     \
     _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")              \
     _Pragma ("GCC diagnostic ignored \"-Wmaybe-uninitialized\"")
+# endif
 # define YY_IGNORE_MAYBE_UNINITIALIZED_END      \
     _Pragma ("GCC diagnostic pop")
 #else
@@ -760,18 +638,19 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  4
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   1750
+#define YYLAST   2043
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  111
+#define YYNTOKENS  119
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  45
+#define YYNNTS  50
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  144
+#define YYNRULES  158
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  219
+#define YYNSTATES  235
 
-#define YYMAXUTOK   363
+/* YYMAXUTOK -- Last valid token kind.  */
+#define YYMAXUTOK   371
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -797,7 +676,7 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,   109,     2,   110,     2,     2,     2,     2,
+       2,     2,     2,   117,     2,   118,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -821,28 +700,30 @@ static const yytype_int8 yytranslate[] =
       75,    76,    77,    78,    79,    80,    81,    82,    83,    84,
       85,    86,    87,    88,    89,    90,    91,    92,    93,    94,
       95,    96,    97,    98,    99,   100,   101,   102,   103,   104,
-     105,   106,   107,   108
+     105,   106,   107,   108,   109,   110,   111,   112,   113,   114,
+     115,   116
 };
 
 #if YYDEBUG
-  /* YYRLINEYYN -- Source line where rule number YYN was defined.  */
+/* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   207,   207,   207,   207,   210,   211,   212,   213,   214,
-     217,   218,   219,   220,   221,   222,   223,   224,   227,   227,
-     228,   228,   229,   229,   230,   230,   231,   231,   232,   232,
-     233,   233,   234,   234,   235,   235,   236,   240,   240,   241,
-     244,   245,   246,   247,   248,   251,   252,   255,   256,   256,
-     256,   257,   260,   261,   264,   265,   268,   269,   270,   277,
-     284,   291,   298,   305,   312,   319,   326,   333,   340,   347,
-     354,   361,   362,   363,   364,   365,   372,   373,   374,   375,
-     382,   389,   396,   403,   410,   417,   424,   431,   438,   445,
-     452,   459,   466,   467,   474,   481,   488,   495,   502,   509,
-     515,   516,   517,   518,   519,   520,   524,   525,   526,   527,
-     539,   539,   539,   554,   554,   554,   568,   568,   568,   577,
-     580,   581,   582,   583,   589,   592,   595,   599,   600,   601,
-     602,   603,   604,   609,   610,   611,   612,   613,   614,   615,
-     623,   626,   627,   631,   636
+       0,   215,   215,   215,   215,   218,   219,   220,   221,   222,
+     225,   226,   227,   228,   229,   230,   231,   232,   235,   235,
+     236,   236,   237,   237,   238,   238,   239,   239,   240,   240,
+     241,   241,   242,   242,   243,   243,   244,   244,   245,   248,
+     249,   252,   252,   255,   256,   257,   258,   259,   260,   261,
+     264,   264,   265,   268,   269,   270,   271,   272,   275,   276,
+     279,   280,   280,   280,   281,   284,   285,   288,   289,   292,
+     293,   294,   301,   308,   315,   322,   329,   336,   343,   350,
+     357,   364,   371,   378,   385,   386,   387,   388,   389,   396,
+     397,   398,   399,   406,   413,   420,   427,   434,   441,   448,
+     455,   462,   469,   476,   483,   490,   491,   498,   505,   512,
+     519,   526,   533,   539,   540,   541,   542,   543,   544,   545,
+     549,   550,   551,   552,   564,   564,   564,   579,   579,   579,
+     593,   593,   593,   602,   605,   606,   607,   608,   614,   617,
+     620,   624,   625,   626,   627,   628,   629,   634,   635,   636,
+     637,   638,   639,   640,   648,   651,   652,   656,   661
 };
 #endif
 
@@ -860,37 +741,40 @@ static const char *const yytname[] =
 {
   "\"end of file\"", "error", "\"invalid token\"", "RTFtext", "RTFstart",
   "RTFansi", "RTFmac", "RTFpc", "RTFpca", "RTFignore", "RTFinfo",
-  "RTFstylesheet", "RTFfootnote", "RTFheader", "RTFfooter", "RTFpict",
-  "RTFplain", "RTFparagraph", "RTFdefaultParagraph", "RTFrow", "RTFcell",
-  "RTFtabulator", "RTFemdash", "RTFendash", "RTFemspace", "RTFenspace",
-  "RTFbullet", "RTFfield", "RTFfldinst", "RTFfldalt", "RTFfldrslt",
-  "RTFflddirty", "RTFfldedit", "RTFfldlock", "RTFfldpriv", "RTFfttruetype",
-  "RTFlquote", "RTFrquote", "RTFldblquote", "RTFrdblquote", "RTFred",
-  "RTFgreen", "RTFblue", "RTFcolorbg", "RTFcolorfg", "RTFunderlinecolor",
-  "RTFcolortable", "RTFfont", "RTFfontSize", "RTFNeXTGraphic",
-  "RTFNeXTGraphicWidth", "RTFNeXTGraphicHeight", "RTFNeXTHelpLink",
-  "RTFNeXTHelpMarker", "RTFNeXTfilename", "RTFNeXTmarkername",
-  "RTFNeXTlinkFilename", "RTFNeXTlinkMarkername", "RTFpaperWidth",
-  "RTFpaperHeight", "RTFmarginLeft", "RTFmarginRight", "RTFmarginTop",
-  "RTFmarginButtom", "RTFfirstLineIndent", "RTFleftIndent",
-  "RTFrightIndent", "RTFalignCenter", "RTFalignJustified", "RTFalignLeft",
-  "RTFalignRight", "RTFlineSpace", "RTFspaceAbove", "RTFstyle", "RTFbold",
-  "RTFitalic", "RTFunderline", "RTFunderlineDot", "RTFunderlineDash",
+  "RTFtitle", "RTFsubject", "RTFauthor", "RTFkeywords", "RTFdoccomm",
+  "RTFcompany", "RTFcopyright", "RTFstylesheet", "RTFfootnote",
+  "RTFheader", "RTFfooter", "RTFpict", "RTFplain", "RTFparagraph",
+  "RTFdefaultParagraph", "RTFrow", "RTFcell", "RTFtabulator", "RTFemdash",
+  "RTFendash", "RTFemspace", "RTFenspace", "RTFbullet", "RTFfield",
+  "RTFfldinst", "RTFfldalt", "RTFfldrslt", "RTFflddirty", "RTFfldedit",
+  "RTFfldlock", "RTFfldpriv", "RTFfttruetype", "RTFlquote", "RTFrquote",
+  "RTFldblquote", "RTFrdblquote", "RTFred", "RTFgreen", "RTFblue",
+  "RTFcolorbg", "RTFcolorfg", "RTFunderlinecolor", "RTFcolortable",
+  "RTFfont", "RTFfontSize", "RTFNeXTGraphic", "RTFNeXTGraphicWidth",
+  "RTFNeXTGraphicHeight", "RTFNeXTHelpLink", "RTFNeXTHelpMarker",
+  "RTFNeXTfilename", "RTFNeXTmarkername", "RTFNeXTlinkFilename",
+  "RTFNeXTlinkMarkername", "RTFpaperWidth", "RTFpaperHeight",
+  "RTFmarginLeft", "RTFmarginRight", "RTFmarginTop", "RTFmarginButtom",
+  "RTFfirstLineIndent", "RTFleftIndent", "RTFrightIndent",
+  "RTFalignCenter", "RTFalignJustified", "RTFalignLeft", "RTFalignRight",
+  "RTFlineSpace", "RTFspaceAbove", "RTFstyle", "RTFbold", "RTFitalic",
+  "RTFunderline", "RTFunderlineDot", "RTFunderlineDash",
   "RTFunderlineDashDot", "RTFunderlineDashDotDot", "RTFunderlineDouble",
   "RTFunderlineStop", "RTFunderlineThick", "RTFunderlineThickDot",
   "RTFunderlineThickDash", "RTFunderlineThickDashDot",
   "RTFunderlineThickDashDotDot", "RTFunderlineWord", "RTFstrikethrough",
   "RTFstrikethroughDouble", "RTFunichar", "RTFsubscript", "RTFsuperscript",
   "RTFtabstop", "RTFfcharset", "RTFfprq", "RTFcpg", "RTFansicpg",
-  "RTFOtherStatement", "RTFfontListStart", "RTFfamilyNil",
+  "RTFreadOnly", "RTFOtherStatement", "RTFfontListStart", "RTFfamilyNil",
   "RTFfamilyRoman", "RTFfamilySwiss", "RTFfamilyModern", "RTFfamilyScript",
   "RTFfamilyDecor", "RTFfamilyTech", "RTFfamilyBiDi", "'{'", "'}'",
   "$accept", "rtfFile", "$@1", "$@2", "rtfCharset", "rtfIngredients",
   "rtfBlock", "$@3", "$@4", "$@5", "$@6", "$@7", "$@8", "$@9", "$@10",
-  "$@11", "rtfField", "$@12", "rtfFieldMod", "rtfIgnore", "rtfFieldinst",
-  "$@13", "$@14", "rtfFieldalt", "rtfFieldrslt", "rtfStatementList",
-  "rtfStatement", "rtfNeXTstuff", "rtfNeXTGraphic", "$@15", "$@16",
-  "rtfNeXTHelpLink", "$@17", "$@18", "rtfNeXTHelpMarker", "$@19", "$@20",
+  "$@11", "$@12", "rtfIgnored", "rtfInfoEntry", "$@13", "rtfInfoKey",
+  "rtfField", "$@14", "rtfFieldMod", "rtfIgnore", "rtfFieldinst", "$@15",
+  "$@16", "rtfFieldalt", "rtfFieldrslt", "rtfStatementList",
+  "rtfStatement", "rtfNeXTstuff", "rtfNeXTGraphic", "$@17", "$@18",
+  "rtfNeXTHelpLink", "$@19", "$@20", "rtfNeXTHelpMarker", "$@21", "$@22",
   "rtfFontList", "rtfFonts", "rtfFontStatement", "rtfFontAttrs",
   "rtfFontFamily", "rtfColorDef", "rtfColors", "rtfColorStatement", YY_NULLPTR
 };
@@ -902,268 +786,148 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#ifdef YYPRINT
-/* YYTOKNUM[NUM] -- (External) token number corresponding to the
-   (internal) symbol number NUM (which must be that of a token).  */
-static const yytype_int16 yytoknum[] =
-{
-       0,   256,   257,   258,   259,   260,   261,   262,   263,   264,
-     265,   266,   267,   268,   269,   270,   271,   272,   273,   274,
-     275,   276,   277,   278,   279,   280,   281,   282,   283,   284,
-     285,   286,   287,   288,   289,   290,   291,   292,   293,   294,
-     295,   296,   297,   298,   299,   300,   301,   302,   303,   304,
-     305,   306,   307,   308,   309,   310,   311,   312,   313,   314,
-     315,   316,   317,   318,   319,   320,   321,   322,   323,   324,
-     325,   326,   327,   328,   329,   330,   331,   332,   333,   334,
-     335,   336,   337,   338,   339,   340,   341,   342,   343,   344,
-     345,   346,   347,   348,   349,   350,   351,   352,   353,   354,
-     355,   356,   357,   358,   359,   360,   361,   362,   363,   123,
-     125
-};
-#endif
-
-#define YYPACT_NINF (-123)
+#define YYPACT_NINF (-141)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
 
-#define YYTABLE_NINF (-118)
+#define YYTABLE_NINF (-132)
 
 #define yytable_value_is_error(Yyn) \
   0
 
-  /* YYPACTSTATE-NUM -- Index in YYTABLE of the portion describing
-     STATE-NUM.  */
+/* YYPACT[STATE-NUM] -- Index in YYTABLE of the portion describing
+   STATE-NUM.  */
 static const yytype_int16 yypact[] =
 {
-    -107,  -123,     6,     3,  -123,  -123,   343,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-     138,  -102,   -87,  -123,  -123,  -123,  -123,   -98,  -123,  -123,
-    -123,     4,    31,    32,    30,    42,    43,    41,    33,  -123,
-    -123,  -123,    22,   -38,   438,  -123,  -123,  -123,  -123,  -123,
-    -123,  -123,    13,  -123,    17,  -123,  -123,    68,    12,   -46,
-    -123,  -123,    21,   -47,  -123,  -123,  -123,   533,   628,   723,
-     818,   913,  1008,  1103,  -123,   -35,  -123,    34,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,    87,  -123,   -30,  -105,   114,
-      63,    70,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,
-    -123,    18,   123,  -123,   268,    87,   248,  -123,   125,    83,
-     131,   132,  -123,  -123,  -123,  -123,   159,    27,  -123,   363,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,    28,    89,   103,
-      51,    52,  -123,   135,   128,  -123,  -123,   458,  -123,    54,
-     163,  -123,  -123,     7,    57,   147,  -123,  -123,   121,  -123,
-     150,  -123,  -123,  -123,  -123,   177,  1198,  -123,    85,  -123,
-    1293,  1388,   124,  -123,  -123,  1578,  -123,  -123,  -123,   150,
-    -123,  -123,  -123,   126,  1483,  -123,  -123,   129,  -123
+    -109,  -141,    19,    17,  -141,  -141,   436,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,   211,   -93,   -79,  -141,  -141,  -141,  -141,   -86,  -141,
+    -141,  -141,    24,    27,    45,    16,    21,    18,    25,    23,
+      29,  -141,  -141,  -141,     4,   -53,   543,    45,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,   -70,  -141,  -141,  -141,
+    -141,  -141,  -141,     3,  -141,    26,  -141,  -141,   -43,    22,
+     -52,  -141,  -141,    93,   -41,  -141,  -141,  -141,   650,   -40,
+    -141,   757,  -141,  -141,   864,   971,  1078,  1185,  1292,  -141,
+     -39,  -141,    31,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+     -27,  -141,   -26,  -112,    88,    30,    35,  -141,  -141,  -141,
+    1399,  -141,  -141,  -141,  -141,  -141,  -141,   -28,    90,  -141,
+      33,   -27,   329,  -141,    92,    64,   121,   122,  -141,  -141,
+    -141,  -141,    14,     9,  -141,   153,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,    10,    71,    67,    15,    36,  -141,    96,
+      13,  -141,  -141,   271,  -141,    37,   129,  -141,  -141,     6,
+      78,   103,  -141,  -141,    77,  -141,   106,  -141,  -141,  -141,
+    -141,   148,  1506,  -141,    79,  -141,  1613,  1720,    80,  -141,
+    -141,  1926,  -141,  -141,  -141,   106,  -141,  -141,  -141,    84,
+    1827,  -141,  -141,    85,  -141
 };
 
-  /* YYDEFACTSTATE-NUM -- Default reduction number in state STATE-NUM.
-     Performed when YYTABLE does not specify something else to do.  Zero
-     means the default is an error.  */
+/* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
+   Performed when YYTABLE does not specify something else to do.  Zero
+   means the default is an error.  */
 static const yytype_uint8 yydefact[] =
 {
        0,     2,     0,     0,     1,    10,     0,    17,    15,     5,
-       6,     7,     8,   102,   103,    77,   104,    79,    80,    81,
-      59,    60,    61,    62,    63,    64,    65,    66,    67,    68,
-      69,    71,    72,    73,    74,    76,    75,    78,    84,    85,
-      86,    87,    88,    89,    90,    91,    92,    93,    94,    95,
-      96,    97,    98,    99,   100,   101,    82,    83,    70,   105,
-       0,     0,    11,    16,    14,    12,    13,     0,   141,   120,
-      10,     0,     0,     0,     0,     0,     0,     0,     0,     4,
-       9,    36,     0,     0,     0,    10,    10,    10,    10,    10,
-      10,    10,     0,   144,     0,   140,   142,     0,     0,     0,
-     119,   121,     0,     0,   107,   108,   109,     0,     0,     0,
-       0,     0,     0,     0,    39,     0,    40,     0,   133,   134,
-     135,   136,   137,   138,   139,     0,   127,     0,     0,     0,
-       0,     0,    19,    21,    23,    25,    27,    29,    31,    33,
-      35,     0,     0,   127,     0,     0,     0,   122,     0,     0,
-       0,     0,    41,    42,    43,    44,     0,     0,   143,     0,
-     124,   131,   128,   129,   130,   132,   127,     0,     0,     0,
-       0,     0,    46,     0,     0,    38,   125,     0,   123,     0,
-       0,   116,    51,     0,     0,     0,   126,   110,     0,    10,
-      52,    48,    55,    10,    10,     0,     0,    53,     0,    56,
-       0,     0,     0,   118,    47,     0,    54,   112,   113,    52,
-      58,    57,    10,     0,     0,    49,   115,     0,    50
+       6,     7,     8,   115,   116,    90,   117,    92,    93,    94,
+      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
+      82,    84,    85,    86,    87,    89,    88,    91,    97,    98,
+      99,   100,   101,   102,   103,   104,   105,   106,   107,   108,
+     109,   110,   111,   112,   113,   114,    95,    96,    83,   118,
+     119,     0,     0,    11,    16,    14,    12,    13,     0,   155,
+     134,    10,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     4,     9,    38,     0,     0,     0,    10,    10,    43,
+      44,    45,    46,    47,    48,    49,     0,    41,    10,    10,
+      10,    10,    10,     0,   158,     0,   154,   156,     0,     0,
+       0,   133,   135,     0,     0,   121,   122,   123,     0,     0,
+      40,     0,    25,    10,     0,     0,     0,     0,     0,    52,
+       0,    53,     0,   147,   148,   149,   150,   151,   152,   153,
+       0,   141,     0,     0,     0,     0,     0,    19,    21,    23,
+       0,    27,    29,    31,    33,    35,    37,     0,     0,   141,
+       0,     0,     0,   136,     0,     0,     0,     0,    54,    55,
+      56,    57,     0,     0,   157,     0,   138,   145,   142,   143,
+     144,   146,   141,     0,     0,     0,     0,     0,    59,     0,
+       0,    51,   139,     0,   137,     0,     0,   130,    64,     0,
+       0,     0,   140,   124,     0,    10,    65,    61,    68,    10,
+      10,     0,     0,    66,     0,    69,     0,     0,     0,   132,
+      60,     0,    67,   126,   127,    65,    71,    70,    10,     0,
+       0,    62,   129,     0,    63
 };
 
-  /* YYPGOTONTERM-NUM.  */
+/* YYPGOTO[NTERM-NUM].  */
 static const yytype_int16 yypgoto[] =
 {
-    -123,  -123,  -123,  -123,  -123,   -70,  1545,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,    59,
-    -123,  -123,  -123,    26,  -123,  -123,    35,  -123,  -123,  -123,
-    -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,  -123,   142,
-     -89,  -122,  -123,  -123,  -123
+    -141,  -141,  -141,  -141,  -141,   -71,  -140,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,   117,  -141,
+    -141,  -141,  -141,  -141,    48,  -141,  -141,  -141,   -20,  -141,
+    -141,   -15,  -141,  -141,  -141,  -141,  -141,  -141,  -141,  -141,
+    -141,  -141,  -141,  -141,    97,  -135,  -122,  -141,  -141,  -141
 };
 
-  /* YYDEFGOTONTERM-NUM.  */
-static const yytype_int16 yydefgoto[] =
+/* YYDEFGOTO[NTERM-NUM].  */
+static const yytype_uint8 yydefgoto[] =
 {
-      -1,     2,     3,    61,    62,     6,    63,    70,    71,    72,
-      73,    74,    75,    76,    77,    78,   115,   116,   141,   173,
-     157,   199,   217,   198,   175,   205,    64,   103,   104,   194,
-     207,   105,   212,   216,   106,   189,   203,    65,    83,   101,
-     144,   126,    66,    82,    96
+       0,     2,     3,    62,    63,     6,    64,    71,    72,    73,
+      74,    75,    76,    77,    78,    79,    80,   119,    96,   123,
+      97,   130,   131,   157,   189,   173,   215,   233,   214,   191,
+     221,    65,   114,   115,   210,   223,   116,   228,   232,   117,
+     205,   219,    66,    85,   112,   160,   141,    67,    84,   107
 };
 
-  /* YYTABLEYYPACT[STATE-NUM] -- What to do in state STATE-NUM.  If
-     positive, shift that token.  If negative, reduce the rule whose
-     number is the opposite.  If YYTABLE_NINF, syntax error.  */
+/* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
+   positive, shift that token.  If negative, reduce the rule whose
+   number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int16 yytable[] =
 {
-      84,    97,     1,   143,   146,   147,     4,     5,    79,    97,
-     190,    80,    81,    85,   114,   107,   108,   109,   110,   111,
-     112,   113,    67,   166,   -18,    93,   -18,   -18,   -18,   -18,
-     -20,   -22,   -24,   -26,   -28,   -30,   -32,   -18,   -18,   -18,
-     -18,    86,    88,    87,   -37,   -37,   -37,   -37,   -34,   152,
-     153,   154,   155,    98,   159,    89,    91,    90,   117,   127,
-      92,    98,    94,   132,   -18,   -18,   -18,    68,   -18,   -18,
-     129,    99,   100,   130,   131,   140,   142,   177,   145,   -18,
+      86,   108,   108,   164,   129,   162,   163,   104,     1,   206,
+     168,   169,   170,   171,   200,   187,   118,   121,   159,     4,
+     181,     5,   188,   188,   175,    81,    82,   124,   125,   126,
+     127,   128,    83,    87,    98,   181,   176,    88,   100,   182,
+      99,   -50,   -50,   -50,   -50,   102,   101,   193,   122,   -58,
+     -58,   105,   150,   181,   109,   109,    89,    90,    91,    92,
+      93,    94,    95,   103,   110,   111,   133,   134,   135,   136,
+     137,   138,   139,   140,   132,   177,   142,   147,   148,   156,
+     158,   226,   133,   134,   135,   136,   137,   138,   139,   172,
+     161,   165,   166,   174,    68,   183,   -18,   167,   -18,   -18,
+     -18,   -18,   -20,   -22,   -24,   -24,   -24,   -24,   -24,   -24,
+     -24,   -26,   -28,   -30,   -32,   -34,   -18,   -18,   -18,   -18,
+     -50,   184,   106,   207,   185,   186,   190,   -36,   194,   195,
+     196,   199,   204,   197,   212,   178,   179,   180,   216,   217,
+     209,   211,   213,   -18,   -18,   -18,    69,   -18,   -18,   144,
+     162,   218,   145,   146,   198,   203,   192,   230,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
-     -18,   -18,   -18,   -18,   -18,   -18,   191,   149,   150,   196,
-     -18,    69,   -37,   200,   201,   151,   158,   156,   167,   184,
-     -18,   -18,    95,   168,   169,   170,   174,   172,   178,    67,
-     179,   -18,   214,   -18,   -18,   -18,   -18,   -20,   -22,   -24,
-     -26,   -28,   -30,   -32,   -18,   -18,   -18,   -18,   -45,   180,
-     171,   181,   182,   183,   187,   -34,   188,   192,   172,   118,
-     119,   120,   121,   122,   123,   124,   125,   193,   195,   197,
-     202,   -18,   -18,   -18,    68,   -18,   -18,   -45,   118,   119,
-     120,   121,   122,   123,   124,   204,   -18,   -18,   -18,   -18,
+     -18,   -18,   -18,   -18,   -18,   177,   208,   220,   224,   -18,
+     -18,    70,   231,   234,   120,   229,   227,   143,     0,     0,
+     -18,   -18,    68,     0,   -18,     0,   -18,   -18,   -18,   -18,
+     -20,   -22,   -24,   -24,   -24,   -24,   -24,   -24,   -24,   -26,
+     -28,   -30,   -32,   -34,   -18,   -18,   -18,   -18,   201,     0,
+       0,     0,     0,     0,     0,   -36,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,   178,   179,   180,     0,     0,
+       0,   -18,   -18,   -18,    69,   -18,   -18,     0,     0,     0,
+     162,     0,     0,     0,   202,     0,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
-     -18,   -18,   -18,   185,   208,   213,   215,   -18,    69,   218,
-     211,   128,     0,     0,     0,     0,     0,   -18,   -18,    67,
-       0,   -18,     0,   -18,   -18,   -18,   -18,   -20,   -22,   -24,
-     -26,   -28,   -30,   -32,   -18,   -18,   -18,   -18,     0,     0,
-       0,   160,     0,     0,     0,   -34,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,   -18,   -18,   -18,     0,   -18,   -18,     0,     0,     0,
-       0,     0,     0,   161,     0,     0,   -18,   -18,   -18,   -18,
+     -18,   -18,   -18,   177,     0,     0,     0,   -18,   -18,    70,
+       0,     0,     0,     0,     0,     0,     0,     0,   -18,   -18,
+      68,     0,   -18,     0,   -18,   -18,   -18,   -18,   -20,   -22,
+     -24,   -24,   -24,   -24,   -24,   -24,   -24,   -26,   -28,   -30,
+     -32,   -34,   -18,   -18,   -18,   -18,     0,     0,     0,     0,
+       0,     0,     0,   -36,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,   178,   179,   180,     0,     0,     0,   -18,
+     -18,   -18,     0,   -18,   -18,     0,     0,     0,   162,     0,
+       0,     0,     0,     0,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
      -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,   -18,
-     -18,   -18,   -18,     0,     7,     0,     8,   -18,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,   -18,   -18,    13,
-      14,    15,    16,   162,   163,   164,   176,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,   146,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,   161,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,    -3,    13,    14,    15,    16,   162,   163,
-     164,   186,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,   146,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,   161,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,   102,  -106,    13,
-      14,    15,    16,   162,   163,   164,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,   146,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,   133,    13,    14,    15,    16,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,    60,   134,    13,
-      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,   135,    13,    14,    15,    16,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,    60,   136,    13,
-      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,   137,    13,    14,    15,    16,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,    60,   138,    13,
-      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,   139,    13,    14,    15,    16,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,    60,  -117,    13,
-      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
-      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
-      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
-      51,    52,    53,    54,    55,    56,    57,    58,     0,     7,
-       0,     8,    59,     9,    10,    11,    12,     0,     0,     0,
-       0,     0,    60,   206,    13,    14,    15,    16,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,    22,    23,    24,    25,
-      26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,     0,     7,     0,     8,    59,     9,    10,
-      11,    12,     0,     0,     0,     0,     0,    60,  -111,    13,
+     -18,     0,     0,     0,     0,   -18,   -18,     7,     0,     8,
+       0,     9,    10,    11,    12,     0,   -18,   -18,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    13,
       14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
@@ -1172,8 +936,52 @@ static const yytype_int16 yytable[] =
       31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
       41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
       51,    52,    53,    54,    55,    56,    57,    58,     0,     0,
-       0,   209,    59,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,    60,  -114,    13,    14,    15,    16,     0,     0,
+       0,     0,    59,    60,     7,     0,     8,     0,     9,    10,
+      11,    12,     0,    61,    -3,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    13,    14,    15,    16,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,    17,    18,    19,     0,    20,    21,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    22,    23,
+      24,    25,    26,    27,    28,    29,    30,    31,    32,    33,
+      34,    35,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    45,    46,    47,    48,    49,    50,    51,    52,    53,
+      54,    55,    56,    57,    58,     0,     0,     0,     0,    59,
+      60,     7,     0,     8,     0,     9,    10,    11,    12,     0,
+     113,  -120,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,    13,    14,    15,    16,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      17,    18,    19,     0,    20,    21,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,    22,    23,    24,    25,    26,
+      27,    28,    29,    30,    31,    32,    33,    34,    35,    36,
+      37,    38,    39,    40,    41,    42,    43,    44,    45,    46,
+      47,    48,    49,    50,    51,    52,    53,    54,    55,    56,
+      57,    58,     0,     0,     0,     0,    59,    60,     7,     0,
+       8,     0,     9,    10,    11,    12,     0,    61,   -39,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      13,    14,    15,    16,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,    17,    18,    19,
+       0,    20,    21,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    22,    23,    24,    25,    26,    27,    28,    29,
+      30,    31,    32,    33,    34,    35,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    45,    46,    47,    48,    49,
+      50,    51,    52,    53,    54,    55,    56,    57,    58,     0,
+       0,     0,     0,    59,    60,     7,     0,     8,     0,     9,
+      10,    11,    12,     0,    61,   149,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,    13,    14,    15,
+      16,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    17,    18,    19,     0,    20,    21,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    22,
+      23,    24,    25,    26,    27,    28,    29,    30,    31,    32,
+      33,    34,    35,    36,    37,    38,    39,    40,    41,    42,
+      43,    44,    45,    46,    47,    48,    49,    50,    51,    52,
+      53,    54,    55,    56,    57,    58,     0,     0,     0,     0,
+      59,    60,     7,     0,     8,     0,     9,    10,    11,    12,
+       0,    61,   151,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    13,    14,    15,    16,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        0,    17,    18,    19,     0,    20,    21,     0,     0,     0,
@@ -1181,263 +989,385 @@ static const yytype_int16 yytable[] =
       26,    27,    28,    29,    30,    31,    32,    33,    34,    35,
       36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
       46,    47,    48,    49,    50,    51,    52,    53,    54,    55,
-      56,    57,    58,   148,     0,     0,     0,    59,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,   146,     0,   165,
+      56,    57,    58,     0,     0,     0,     0,    59,    60,     7,
+       0,     8,     0,     9,    10,    11,    12,     0,    61,   152,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,   165,     0,     0,     0,     0,     0,
+       0,    13,    14,    15,    16,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,   165,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    17,    18,
+      19,     0,    20,    21,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,    22,    23,    24,    25,    26,    27,    28,
+      29,    30,    31,    32,    33,    34,    35,    36,    37,    38,
+      39,    40,    41,    42,    43,    44,    45,    46,    47,    48,
+      49,    50,    51,    52,    53,    54,    55,    56,    57,    58,
+       0,     0,     0,     0,    59,    60,     7,     0,     8,     0,
+       9,    10,    11,    12,     0,    61,   153,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    13,    14,
+      15,    16,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,    17,    18,    19,     0,    20,
+      21,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      22,    23,    24,    25,    26,    27,    28,    29,    30,    31,
+      32,    33,    34,    35,    36,    37,    38,    39,    40,    41,
+      42,    43,    44,    45,    46,    47,    48,    49,    50,    51,
+      52,    53,    54,    55,    56,    57,    58,     0,     0,     0,
+       0,    59,    60,     7,     0,     8,     0,     9,    10,    11,
+      12,     0,    61,   154,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,    13,    14,    15,    16,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-     210
+       0,     0,    17,    18,    19,     0,    20,    21,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,    22,    23,    24,
+      25,    26,    27,    28,    29,    30,    31,    32,    33,    34,
+      35,    36,    37,    38,    39,    40,    41,    42,    43,    44,
+      45,    46,    47,    48,    49,    50,    51,    52,    53,    54,
+      55,    56,    57,    58,     0,     0,     0,     0,    59,    60,
+       7,     0,     8,     0,     9,    10,    11,    12,     0,    61,
+     155,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    13,    14,    15,    16,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    17,
+      18,    19,     0,    20,    21,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    22,    23,    24,    25,    26,    27,
+      28,    29,    30,    31,    32,    33,    34,    35,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    45,    46,    47,
+      48,    49,    50,    51,    52,    53,    54,    55,    56,    57,
+      58,     0,     0,     0,     0,    59,    60,     7,     0,     8,
+       0,     9,    10,    11,    12,     0,    61,   -42,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,    13,
+      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
+      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
+      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
+      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
+      51,    52,    53,    54,    55,    56,    57,    58,     0,     0,
+       0,     0,    59,    60,     7,     0,     8,     0,     9,    10,
+      11,    12,     0,    61,  -131,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    13,    14,    15,    16,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,    17,    18,    19,     0,    20,    21,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    22,    23,
+      24,    25,    26,    27,    28,    29,    30,    31,    32,    33,
+      34,    35,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    45,    46,    47,    48,    49,    50,    51,    52,    53,
+      54,    55,    56,    57,    58,     0,     0,     0,     0,    59,
+      60,     7,     0,     8,     0,     9,    10,    11,    12,     0,
+      61,   222,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,    13,    14,    15,    16,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      17,    18,    19,     0,    20,    21,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,    22,    23,    24,    25,    26,
+      27,    28,    29,    30,    31,    32,    33,    34,    35,    36,
+      37,    38,    39,    40,    41,    42,    43,    44,    45,    46,
+      47,    48,    49,    50,    51,    52,    53,    54,    55,    56,
+      57,    58,     0,     0,     0,     0,    59,    60,     7,     0,
+       8,     0,     9,    10,    11,    12,     0,    61,  -125,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      13,    14,    15,    16,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,    17,    18,    19,
+       0,    20,    21,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    22,    23,    24,    25,    26,    27,    28,    29,
+      30,    31,    32,    33,    34,    35,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    45,    46,    47,    48,    49,
+      50,    51,    52,    53,    54,    55,    56,    57,    58,   225,
+       0,     0,     0,    59,    60,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    61,  -128,     0,     0,     0,    13,
+      14,    15,    16,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    17,    18,    19,     0,
+      20,    21,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,    22,    23,    24,    25,    26,    27,    28,    29,    30,
+      31,    32,    33,    34,    35,    36,    37,    38,    39,    40,
+      41,    42,    43,    44,    45,    46,    47,    48,    49,    50,
+      51,    52,    53,    54,    55,    56,    57,    58,     0,     0,
+       0,     0,    59,    60,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,   162
 };
 
 static const yytype_int16 yycheck[] =
 {
-      70,    47,   109,   125,   109,   110,     0,     4,   110,    47,
-       3,    98,   110,     9,     1,    85,    86,    87,    88,    89,
-      90,    91,     1,   145,     3,     3,     5,     6,     7,     8,
+      71,    54,    54,   143,     1,   117,   118,     3,   117,     3,
+      38,    39,    40,    41,     1,     1,    87,    88,   140,     0,
+     160,     4,     9,     9,   159,   118,   105,    98,    99,   100,
+     101,   102,   118,     9,    18,   175,     3,    10,    20,   161,
+      19,    38,    39,    40,    41,    22,    21,   182,   118,    35,
+      37,    47,   123,   193,   107,   107,    11,    12,    13,    14,
+      15,    16,    17,    34,   117,   118,   109,   110,   111,   112,
+     113,   114,   115,   116,    48,    42,    54,   118,   118,   118,
+      49,   221,   109,   110,   111,   112,   113,   114,   115,   117,
+     116,     3,    62,     3,     1,     3,     3,    62,     5,     6,
+       7,     8,     9,    10,    11,    12,    13,    14,    15,    16,
+      17,    18,    19,    20,    21,    22,    23,    24,    25,    26,
+     117,    57,   118,   117,     3,     3,   117,    34,   118,    58,
+      63,    35,     3,   118,   205,   102,   103,   104,   209,   210,
+      37,    64,    36,    50,    51,    52,    53,    54,    55,    56,
+     117,     3,    59,    60,   118,   118,     3,   228,    65,    66,
+      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
+      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
+      87,    88,    89,    90,    91,    92,    93,    94,    95,    96,
+      97,    98,    99,   100,   101,    42,   118,   118,   118,   106,
+     107,   108,   118,   118,    87,   225,   221,   110,    -1,    -1,
+     117,   118,     1,    -1,     3,    -1,     5,     6,     7,     8,
        9,    10,    11,    12,    13,    14,    15,    16,    17,    18,
-      19,    10,    12,    11,    31,    32,    33,    34,    27,    31,
-      32,    33,    34,    99,   143,    13,    15,    14,    41,    47,
-      27,    99,    40,   110,    43,    44,    45,    46,    47,    48,
-      49,   109,   110,    52,    53,   110,    42,   166,   108,    58,
-      59,    60,    61,    62,    63,    64,    65,    66,    67,    68,
+      19,    20,    21,    22,    23,    24,    25,    26,   190,    -1,
+      -1,    -1,    -1,    -1,    -1,    34,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,   102,   103,   104,    -1,    -1,
+      -1,    50,    51,    52,    53,    54,    55,    -1,    -1,    -1,
+     117,    -1,    -1,    -1,     3,    -1,    65,    66,    67,    68,
       69,    70,    71,    72,    73,    74,    75,    76,    77,    78,
       79,    80,    81,    82,    83,    84,    85,    86,    87,    88,
-      89,    90,    91,    92,    93,    94,   109,     3,    55,   189,
-      99,   100,   109,   193,   194,    55,     3,   109,     3,     1,
-     109,   110,   110,    50,     3,     3,   109,     9,   110,     1,
-      51,     3,   212,     5,     6,     7,     8,     9,    10,    11,
-      12,    13,    14,    15,    16,    17,    18,    19,    30,    56,
-       1,   110,   110,    28,   110,    27,     3,   110,     9,   101,
-     102,   103,   104,   105,   106,   107,   108,    30,    57,    29,
-       3,    43,    44,    45,    46,    47,    48,    28,   101,   102,
-     103,   104,   105,   106,   107,   110,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,   174,   110,   209,   110,    99,   100,   110,
-     205,    99,    -1,    -1,    -1,    -1,    -1,   109,   110,     1,
-      -1,     3,    -1,     5,     6,     7,     8,     9,    10,    11,
-      12,    13,    14,    15,    16,    17,    18,    19,    -1,    -1,
-      -1,     3,    -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,
+      89,    90,    91,    92,    93,    94,    95,    96,    97,    98,
+      99,   100,   101,    42,    -1,    -1,    -1,   106,   107,   108,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,   117,   118,
+       1,    -1,     3,    -1,     5,     6,     7,     8,     9,    10,
+      11,    12,    13,    14,    15,    16,    17,    18,    19,    20,
+      21,    22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    34,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,   102,   103,   104,    -1,    -1,    -1,    50,
+      51,    52,    -1,    54,    55,    -1,    -1,    -1,   117,    -1,
+      -1,    -1,    -1,    -1,    65,    66,    67,    68,    69,    70,
+      71,    72,    73,    74,    75,    76,    77,    78,    79,    80,
+      81,    82,    83,    84,    85,    86,    87,    88,    89,    90,
+      91,    92,    93,    94,    95,    96,    97,    98,    99,   100,
+     101,    -1,    -1,    -1,    -1,   106,   107,     1,    -1,     3,
+      -1,     5,     6,     7,     8,    -1,   117,   118,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    35,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    95,    96,    97,     3,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,   109,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    35,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
+      -1,    -1,    -1,    -1,    -1,    -1,    50,    51,    52,    -1,
+      54,    55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    76,    77,    78,    79,    80,    81,    82,    83,
+      84,    85,    86,    87,    88,    89,    90,    91,    92,    93,
+      94,    95,    96,    97,    98,    99,   100,   101,    -1,    -1,
+      -1,    -1,   106,   107,     1,    -1,     3,    -1,     5,     6,
+       7,     8,    -1,   117,   118,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    23,    24,    25,    26,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    50,    51,    52,    -1,    54,    55,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    65,    66,
       67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
       77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    95,    96,
-      97,     3,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,   109,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    35,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    95,    96,    97,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,   109,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
+      87,    88,    89,    90,    91,    92,    93,    94,    95,    96,
+      97,    98,    99,   100,   101,    -1,    -1,    -1,    -1,   106,
+     107,     1,    -1,     3,    -1,     5,     6,     7,     8,    -1,
+     117,   118,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    24,    25,    26,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      50,    51,    52,    -1,    54,    55,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    65,    66,    67,    68,    69,
+      70,    71,    72,    73,    74,    75,    76,    77,    78,    79,
+      80,    81,    82,    83,    84,    85,    86,    87,    88,    89,
+      90,    91,    92,    93,    94,    95,    96,    97,    98,    99,
+     100,   101,    -1,    -1,    -1,    -1,   106,   107,     1,    -1,
+       3,    -1,     5,     6,     7,     8,    -1,   117,   118,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
+      23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    50,    51,    52,
+      -1,    54,    55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    65,    66,    67,    68,    69,    70,    71,    72,
+      73,    74,    75,    76,    77,    78,    79,    80,    81,    82,
+      83,    84,    85,    86,    87,    88,    89,    90,    91,    92,
+      93,    94,    95,    96,    97,    98,    99,   100,   101,    -1,
+      -1,    -1,    -1,   106,   107,     1,    -1,     3,    -1,     5,
+       6,     7,     8,    -1,   117,   118,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,    24,    25,
+      26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,     1,
-      -1,     3,    99,     5,     6,     7,     8,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,    -1,     1,    -1,     3,    99,     5,     6,
-       7,     8,    -1,    -1,    -1,    -1,    -1,   109,   110,    16,
-      17,    18,    19,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    43,    44,    45,    -1,
-      47,    48,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    58,    59,    60,    61,    62,    63,    64,    65,    66,
-      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
-      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
-      87,    88,    89,    90,    91,    92,    93,    94,    -1,    -1,
-      -1,     3,    99,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,   109,   110,    16,    17,    18,    19,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    43,    44,    45,    -1,    47,    48,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    58,    59,    60,    61,
-      62,    63,    64,    65,    66,    67,    68,    69,    70,    71,
-      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
-      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
-      92,    93,    94,   128,    -1,    -1,    -1,    99,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,   109,    -1,   144,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,   159,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,   177,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-     205
-};
-
-  /* YYSTOSSTATE-NUM -- The (internal number of the) accessing
-     symbol of state STATE-NUM.  */
-static const yytype_uint8 yystos[] =
-{
-       0,   109,   112,   113,     0,     4,   116,     1,     3,     5,
-       6,     7,     8,    16,    17,    18,    19,    43,    44,    45,
-      47,    48,    58,    59,    60,    61,    62,    63,    64,    65,
+      -1,    -1,    -1,    -1,    50,    51,    52,    -1,    54,    55,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    65,
       66,    67,    68,    69,    70,    71,    72,    73,    74,    75,
       76,    77,    78,    79,    80,    81,    82,    83,    84,    85,
-      86,    87,    88,    89,    90,    91,    92,    93,    94,    99,
-     109,   114,   115,   117,   137,   148,   153,     1,    46,   100,
-     118,   119,   120,   121,   122,   123,   124,   125,   126,   110,
-      98,   110,   154,   149,   116,     9,    10,    11,    12,    13,
-      14,    15,    27,     3,    40,   110,   155,    47,    99,   109,
-     110,   150,   109,   138,   139,   142,   145,   116,   116,   116,
-     116,   116,   116,   116,     1,   127,   128,    41,   101,   102,
-     103,   104,   105,   106,   107,   108,   152,    47,   150,    49,
-      52,    53,   110,   110,   110,   110,   110,   110,   110,   110,
-     110,   129,    42,   152,   151,   108,   109,   110,   117,     3,
-      55,    55,    31,    32,    33,    34,   109,   131,     3,   151,
-       3,    35,    95,    96,    97,   117,   152,     3,    50,     3,
-       3,     1,     9,   130,   109,   135,     3,   151,   110,    51,
-      56,   110,   110,    28,     1,   130,     3,   110,     3,   146,
-       3,   109,   110,    30,   140,    57,   116,    29,   134,   132,
-     116,   116,     3,   147,   110,   136,   110,   141,   110,     3,
-     117,   137,   143,   134,   116,   110,   144,   133,   110
+      86,    87,    88,    89,    90,    91,    92,    93,    94,    95,
+      96,    97,    98,    99,   100,   101,    -1,    -1,    -1,    -1,
+     106,   107,     1,    -1,     3,    -1,     5,     6,     7,     8,
+      -1,   117,   118,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    23,    24,    25,    26,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    50,    51,    52,    -1,    54,    55,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    65,    66,    67,    68,
+      69,    70,    71,    72,    73,    74,    75,    76,    77,    78,
+      79,    80,    81,    82,    83,    84,    85,    86,    87,    88,
+      89,    90,    91,    92,    93,    94,    95,    96,    97,    98,
+      99,   100,   101,    -1,    -1,    -1,    -1,   106,   107,     1,
+      -1,     3,    -1,     5,     6,     7,     8,    -1,   117,   118,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    50,    51,
+      52,    -1,    54,    55,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    65,    66,    67,    68,    69,    70,    71,
+      72,    73,    74,    75,    76,    77,    78,    79,    80,    81,
+      82,    83,    84,    85,    86,    87,    88,    89,    90,    91,
+      92,    93,    94,    95,    96,    97,    98,    99,   100,   101,
+      -1,    -1,    -1,    -1,   106,   107,     1,    -1,     3,    -1,
+       5,     6,     7,     8,    -1,   117,   118,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,    24,
+      25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    50,    51,    52,    -1,    54,
+      55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      65,    66,    67,    68,    69,    70,    71,    72,    73,    74,
+      75,    76,    77,    78,    79,    80,    81,    82,    83,    84,
+      85,    86,    87,    88,    89,    90,    91,    92,    93,    94,
+      95,    96,    97,    98,    99,   100,   101,    -1,    -1,    -1,
+      -1,   106,   107,     1,    -1,     3,    -1,     5,     6,     7,
+       8,    -1,   117,   118,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    23,    24,    25,    26,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    50,    51,    52,    -1,    54,    55,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    65,    66,    67,
+      68,    69,    70,    71,    72,    73,    74,    75,    76,    77,
+      78,    79,    80,    81,    82,    83,    84,    85,    86,    87,
+      88,    89,    90,    91,    92,    93,    94,    95,    96,    97,
+      98,    99,   100,   101,    -1,    -1,    -1,    -1,   106,   107,
+       1,    -1,     3,    -1,     5,     6,     7,     8,    -1,   117,
+     118,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    23,    24,    25,    26,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    50,
+      51,    52,    -1,    54,    55,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    65,    66,    67,    68,    69,    70,
+      71,    72,    73,    74,    75,    76,    77,    78,    79,    80,
+      81,    82,    83,    84,    85,    86,    87,    88,    89,    90,
+      91,    92,    93,    94,    95,    96,    97,    98,    99,   100,
+     101,    -1,    -1,    -1,    -1,   106,   107,     1,    -1,     3,
+      -1,     5,     6,     7,     8,    -1,   117,   118,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    50,    51,    52,    -1,
+      54,    55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    76,    77,    78,    79,    80,    81,    82,    83,
+      84,    85,    86,    87,    88,    89,    90,    91,    92,    93,
+      94,    95,    96,    97,    98,    99,   100,   101,    -1,    -1,
+      -1,    -1,   106,   107,     1,    -1,     3,    -1,     5,     6,
+       7,     8,    -1,   117,   118,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    23,    24,    25,    26,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    50,    51,    52,    -1,    54,    55,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    65,    66,
+      67,    68,    69,    70,    71,    72,    73,    74,    75,    76,
+      77,    78,    79,    80,    81,    82,    83,    84,    85,    86,
+      87,    88,    89,    90,    91,    92,    93,    94,    95,    96,
+      97,    98,    99,   100,   101,    -1,    -1,    -1,    -1,   106,
+     107,     1,    -1,     3,    -1,     5,     6,     7,     8,    -1,
+     117,   118,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    23,    24,    25,    26,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      50,    51,    52,    -1,    54,    55,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    65,    66,    67,    68,    69,
+      70,    71,    72,    73,    74,    75,    76,    77,    78,    79,
+      80,    81,    82,    83,    84,    85,    86,    87,    88,    89,
+      90,    91,    92,    93,    94,    95,    96,    97,    98,    99,
+     100,   101,    -1,    -1,    -1,    -1,   106,   107,     1,    -1,
+       3,    -1,     5,     6,     7,     8,    -1,   117,   118,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    50,    51,    52,
+      -1,    54,    55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    65,    66,    67,    68,    69,    70,    71,    72,
+      73,    74,    75,    76,    77,    78,    79,    80,    81,    82,
+      83,    84,    85,    86,    87,    88,    89,    90,    91,    92,
+      93,    94,    95,    96,    97,    98,    99,   100,   101,     3,
+      -1,    -1,    -1,   106,   107,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,   117,   118,    -1,    -1,    -1,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    50,    51,    52,    -1,
+      54,    55,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    65,    66,    67,    68,    69,    70,    71,    72,    73,
+      74,    75,    76,    77,    78,    79,    80,    81,    82,    83,
+      84,    85,    86,    87,    88,    89,    90,    91,    92,    93,
+      94,    95,    96,    97,    98,    99,   100,   101,    -1,    -1,
+      -1,    -1,   106,   107,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,   117
 };
 
-  /* YYR1YYN -- Symbol number of symbol that rule YYN derives.  */
+/* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
+   state STATE-NUM.  */
+static const yytype_uint8 yystos[] =
+{
+       0,   117,   120,   121,     0,     4,   124,     1,     3,     5,
+       6,     7,     8,    23,    24,    25,    26,    50,    51,    52,
+      54,    55,    65,    66,    67,    68,    69,    70,    71,    72,
+      73,    74,    75,    76,    77,    78,    79,    80,    81,    82,
+      83,    84,    85,    86,    87,    88,    89,    90,    91,    92,
+      93,    94,    95,    96,    97,    98,    99,   100,   101,   106,
+     107,   117,   122,   123,   125,   150,   161,   166,     1,    53,
+     108,   126,   127,   128,   129,   130,   131,   132,   133,   134,
+     135,   118,   105,   118,   167,   162,   124,     9,    10,    11,
+      12,    13,    14,    15,    16,    17,   137,   139,    18,    19,
+      20,    21,    22,    34,     3,    47,   118,   168,    54,   107,
+     117,   118,   163,   117,   151,   152,   155,   158,   124,   136,
+     137,   124,   118,   138,   124,   124,   124,   124,   124,     1,
+     140,   141,    48,   109,   110,   111,   112,   113,   114,   115,
+     116,   165,    54,   163,    56,    59,    60,   118,   118,   118,
+     124,   118,   118,   118,   118,   118,   118,   142,    49,   165,
+     164,   116,   117,   118,   125,     3,    62,    62,    38,    39,
+      40,    41,   117,   144,     3,   164,     3,    42,   102,   103,
+     104,   125,   165,     3,    57,     3,     3,     1,     9,   143,
+     117,   148,     3,   164,   118,    58,    63,   118,   118,    35,
+       1,   143,     3,   118,     3,   159,     3,   117,   118,    37,
+     153,    64,   124,    36,   147,   145,   124,   124,     3,   160,
+     118,   149,   118,   154,   118,     3,   125,   150,   156,   147,
+     124,   118,   157,   146,   118
+};
+
+/* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_uint8 yyr1[] =
 {
-       0,   111,   113,   114,   112,   115,   115,   115,   115,   115,
-     116,   116,   116,   116,   116,   116,   116,   116,   118,   117,
-     119,   117,   120,   117,   121,   117,   122,   117,   123,   117,
-     124,   117,   125,   117,   126,   117,   117,   128,   127,   127,
-     129,   129,   129,   129,   129,   130,   130,   131,   132,   133,
-     131,   131,   134,   134,   135,   135,   136,   136,   136,   137,
-     137,   137,   137,   137,   137,   137,   137,   137,   137,   137,
-     137,   137,   137,   137,   137,   137,   137,   137,   137,   137,
-     137,   137,   137,   137,   137,   137,   137,   137,   137,   137,
-     137,   137,   137,   137,   137,   137,   137,   137,   137,   137,
-     137,   137,   137,   137,   137,   137,   138,   138,   138,   138,
-     140,   141,   139,   143,   144,   142,   146,   147,   145,   148,
-     149,   149,   149,   149,   150,   150,   150,   151,   151,   151,
-     151,   151,   151,   152,   152,   152,   152,   152,   152,   152,
-     153,   154,   154,   155,   155
+       0,   119,   121,   122,   120,   123,   123,   123,   123,   123,
+     124,   124,   124,   124,   124,   124,   124,   124,   126,   125,
+     127,   125,   128,   125,   129,   125,   130,   125,   131,   125,
+     132,   125,   133,   125,   134,   125,   135,   125,   125,   136,
+     136,   138,   137,   139,   139,   139,   139,   139,   139,   139,
+     141,   140,   140,   142,   142,   142,   142,   142,   143,   143,
+     144,   145,   146,   144,   144,   147,   147,   148,   148,   149,
+     149,   149,   150,   150,   150,   150,   150,   150,   150,   150,
+     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
+     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
+     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
+     150,   150,   150,   150,   150,   150,   150,   150,   150,   150,
+     151,   151,   151,   151,   153,   154,   152,   156,   157,   155,
+     159,   160,   158,   161,   162,   162,   162,   162,   163,   163,
+     163,   164,   164,   164,   164,   164,   164,   165,   165,   165,
+     165,   165,   165,   165,   166,   167,   167,   168,   168
 };
 
-  /* YYR2YYN -- Number of symbols on the right hand side of rule YYN.  */
+/* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
        0,     2,     0,     0,     6,     1,     1,     1,     1,     2,
        0,     2,     2,     2,     2,     2,     2,     2,     0,     5,
-       0,     5,     0,     5,     0,     5,     0,     5,     0,     5,
-       0,     5,     0,     5,     0,     5,     3,     0,     4,     1,
-       0,     2,     2,     2,     2,     0,     1,     6,     0,     0,
-      11,     3,     0,     1,     5,     3,     0,     2,     2,     1,
+       0,     5,     0,     5,     0,     4,     0,     5,     0,     5,
+       0,     5,     0,     5,     0,     5,     0,     5,     3,     1,
+       1,     0,     3,     1,     1,     1,     1,     1,     1,     1,
+       0,     4,     1,     0,     2,     2,     2,     2,     0,     1,
+       6,     0,     0,    11,     3,     0,     1,     5,     3,     0,
+       2,     2,     1,     1,     1,     1,     1,     1,     1,     1,
        1,     1,     1,     1,     1,     1,     1,     1,     1,     1,
        1,     1,     1,     1,     1,     1,     1,     1,     1,     1,
        1,     1,     1,     1,     1,     1,     1,     1,     1,     1,
        1,     1,     1,     1,     1,     1,     1,     1,     1,     1,
-       1,     1,     1,     1,     1,     1,     0,     1,     1,     1,
-       0,     0,     9,     0,     0,    12,     0,     0,     8,     4,
-       0,     2,     4,     6,     4,     5,     6,     0,     2,     2,
-       2,     2,     2,     1,     1,     1,     1,     1,     1,     1,
-       4,     0,     2,     4,     1
+       0,     1,     1,     1,     0,     0,     9,     0,     0,    12,
+       0,     0,     8,     4,     0,     2,     4,     6,     4,     5,
+       6,     0,     2,     2,     2,     2,     2,     1,     1,     1,
+       1,     1,     1,     1,     4,     0,     2,     4,     1
 };
 
 
@@ -1449,6 +1379,7 @@ enum { YYENOMEM = -2 };
 #define YYACCEPT        goto yyacceptlab
 #define YYABORT         goto yyabortlab
 #define YYERROR         goto yyerrorlab
+#define YYNOMEM         goto yyexhaustedlab
 
 
 #define YYRECOVERING()  (!!yyerrstatus)
@@ -1489,10 +1420,7 @@ do {                                            \
     YYFPRINTF Args;                             \
 } while (0)
 
-/* This macro is provided for backward compatibility. */
-# ifndef YY_LOCATION_PRINT
-#  define YY_LOCATION_PRINT(File, Loc) ((void) 0)
-# endif
+
 
 
 # define YY_SYMBOL_PRINT(Title, Kind, Value, Location)                    \
@@ -1516,17 +1444,13 @@ yy_symbol_value_print (FILE *yyo,
                        yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep, void *ctxt, void *lctxt)
 {
   FILE *yyoutput = yyo;
-  YYUSE (yyoutput);
-  YYUSE (ctxt);
-  YYUSE (lctxt);
+  YY_USE (yyoutput);
+  YY_USE (ctxt);
+  YY_USE (lctxt);
   if (!yyvaluep)
     return;
-# ifdef YYPRINT
-  if (yykind < YYNTOKENS)
-    YYPRINT (yyo, yytoknum[yykind], *yyvaluep);
-# endif
   YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  YYUSE (yykind);
+  YY_USE (yykind);
   YY_IGNORE_MAYBE_UNINITIALIZED_END
 }
 
@@ -1640,15 +1564,15 @@ static void
 yydestruct (const char *yymsg,
             yysymbol_kind_t yykind, YYSTYPE *yyvaluep, void *ctxt, void *lctxt)
 {
-  YYUSE (yyvaluep);
-  YYUSE (ctxt);
-  YYUSE (lctxt);
+  YY_USE (yyvaluep);
+  YY_USE (ctxt);
+  YY_USE (lctxt);
   if (!yymsg)
     yymsg = "Deleting";
   YY_SYMBOL_PRINT (yymsg, yykind, yyvaluep, yylocationp);
 
   YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
-  YYUSE (yykind);
+  YY_USE (yykind);
   YY_IGNORE_MAYBE_UNINITIALIZED_END
 }
 
@@ -1664,7 +1588,7 @@ yydestruct (const char *yymsg,
 int
 yyparse (void *ctxt, void *lctxt)
 {
-/* The lookahead symbol.  */
+/* Lookahead token kind.  */
 int yychar;
 
 
@@ -1675,36 +1599,32 @@ YY_INITIAL_VALUE (static YYSTYPE yyval_default;)
 YYSTYPE yylval YY_INITIAL_VALUE (= yyval_default);
 
     /* Number of syntax errors so far.  */
-    int yynerrs;
+    int yynerrs = 0;
 
-    yy_state_fast_t yystate;
+    yy_state_fast_t yystate = 0;
     /* Number of tokens to shift before error messages enabled.  */
-    int yyerrstatus;
+    int yyerrstatus = 0;
 
-    /* The stacks and their tools:
-       'yyss': related to states.
-       'yyvs': related to semantic values.
-
-       Refer to the stacks through separate pointers, to allow yyoverflow
+    /* Refer to the stacks through separate pointers, to allow yyoverflow
        to reallocate them elsewhere.  */
 
     /* Their size.  */
-    YYPTRDIFF_T yystacksize;
+    YYPTRDIFF_T yystacksize = YYINITDEPTH;
 
-    /* The state stack.  */
+    /* The state stack: array, bottom, top.  */
     yy_state_t yyssa[YYINITDEPTH];
-    yy_state_t *yyss;
-    yy_state_t *yyssp;
+    yy_state_t *yyss = yyssa;
+    yy_state_t *yyssp = yyss;
 
-    /* The semantic value stack.  */
+    /* The semantic value stack: array, bottom, top.  */
     YYSTYPE yyvsa[YYINITDEPTH];
-    YYSTYPE *yyvs;
-    YYSTYPE *yyvsp;
+    YYSTYPE *yyvs = yyvsa;
+    YYSTYPE *yyvsp = yyvs;
 
   int yyn;
   /* The return value of yyparse.  */
   int yyresult;
-  /* Lookahead token as an internal (translated) token number.  */
+  /* Lookahead symbol kind.  */
   yysymbol_kind_t yytoken = YYSYMBOL_YYEMPTY;
   /* The variables used to return semantic value and location from the
      action routines.  */
@@ -1718,18 +1638,10 @@ YYSTYPE yylval YY_INITIAL_VALUE (= yyval_default);
      Keep to zero when no symbol should be popped.  */
   int yylen = 0;
 
-  yynerrs = 0;
-  yystate = 0;
-  yyerrstatus = 0;
-
-  yystacksize = YYINITDEPTH;
-  yyssp = yyss = yyssa;
-  yyvsp = yyvs = yyvsa;
-
-
   YYDPRINTF ((stderr, "Starting parse\n"));
 
   yychar = YYEMPTY; /* Cause a token to be read.  */
+
   goto yysetstate;
 
 
@@ -1755,7 +1667,7 @@ yysetstate:
 
   if (yyss + yystacksize - 1 <= yyssp)
 #if !defined yyoverflow && !defined YYSTACK_RELOCATE
-    goto yyexhaustedlab;
+    YYNOMEM;
 #else
     {
       /* Get the current used size of the three stacks, in elements.  */
@@ -1783,7 +1695,7 @@ yysetstate:
 # else /* defined YYSTACK_RELOCATE */
       /* Extend the stack our own way.  */
       if (YYMAXDEPTH <= yystacksize)
-        goto yyexhaustedlab;
+        YYNOMEM;
       yystacksize *= 2;
       if (YYMAXDEPTH < yystacksize)
         yystacksize = YYMAXDEPTH;
@@ -1794,7 +1706,7 @@ yysetstate:
           YY_CAST (union yyalloc *,
                    YYSTACK_ALLOC (YY_CAST (YYSIZE_T, YYSTACK_BYTES (yystacksize))));
         if (! yyptr)
-          goto yyexhaustedlab;
+          YYNOMEM;
         YYSTACK_RELOCATE (yyss_alloc, yyss);
         YYSTACK_RELOCATE (yyvs_alloc, yyvs);
 #  undef YYSTACK_RELOCATE
@@ -1815,6 +1727,7 @@ yysetstate:
         YYABORT;
     }
 #endif /* !defined yyoverflow && !defined YYSTACK_RELOCATE */
+
 
   if (yystate == YYFINAL)
     YYACCEPT;
@@ -1927,206 +1840,272 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
-  case 2:
-#line 207 "rtfGrammar.y"
+  case 2: /* $@1: %empty  */
+#line 215 "rtfGrammar.y"
                     { GSRTFstart(CTXT); }
-#line 1934 "rtfGrammar.tab.m"
+#line 1847 "rtfGrammar.tab.m"
     break;
 
-  case 3:
-#line 207 "rtfGrammar.y"
+  case 3: /* $@2: %empty  */
+#line 215 "rtfGrammar.y"
                                                                   { GSRTFstop(CTXT); }
-#line 1940 "rtfGrammar.tab.m"
+#line 1853 "rtfGrammar.tab.m"
     break;
 
-  case 5:
-#line 210 "rtfGrammar.y"
+  case 5: /* rtfCharset: RTFansi  */
+#line 218 "rtfGrammar.y"
                     { GSRTFencoding(CTXT, 1); }
-#line 1946 "rtfGrammar.tab.m"
+#line 1859 "rtfGrammar.tab.m"
     break;
 
-  case 6:
-#line 211 "rtfGrammar.y"
+  case 6: /* rtfCharset: RTFmac  */
+#line 219 "rtfGrammar.y"
                                { GSRTFencoding(CTXT, 2); }
-#line 1952 "rtfGrammar.tab.m"
+#line 1865 "rtfGrammar.tab.m"
     break;
 
-  case 7:
-#line 212 "rtfGrammar.y"
+  case 7: /* rtfCharset: RTFpc  */
+#line 220 "rtfGrammar.y"
                                { GSRTFencoding(CTXT, 3); }
-#line 1958 "rtfGrammar.tab.m"
+#line 1871 "rtfGrammar.tab.m"
     break;
 
-  case 8:
-#line 213 "rtfGrammar.y"
+  case 8: /* rtfCharset: RTFpca  */
+#line 221 "rtfGrammar.y"
                                { GSRTFencoding(CTXT, 4); }
-#line 1964 "rtfGrammar.tab.m"
+#line 1877 "rtfGrammar.tab.m"
     break;
 
-  case 9:
-#line 214 "rtfGrammar.y"
-                                              { GSRTFencoding(CTXT, (yyvsp[0].cmd).parameter); }
-#line 1970 "rtfGrammar.tab.m"
-    break;
-
-  case 15:
+  case 9: /* rtfCharset: rtfCharset RTFansicpg  */
 #line 222 "rtfGrammar.y"
+                                              { GSRTFencoding(CTXT, (yyvsp[0].cmd).parameter); }
+#line 1883 "rtfGrammar.tab.m"
+    break;
+
+  case 15: /* rtfIngredients: rtfIngredients RTFtext  */
+#line 230 "rtfGrammar.y"
                                                         { GSRTFmangleText(CTXT, (yyvsp[0].text)); free((void *)(yyvsp[0].text)); }
-#line 1976 "rtfGrammar.tab.m"
+#line 1889 "rtfGrammar.tab.m"
     break;
 
-  case 18:
-#line 227 "rtfGrammar.y"
+  case 18: /* $@3: %empty  */
+#line 235 "rtfGrammar.y"
                     { GSRTFopenBlock(CTXT, NO); }
-#line 1982 "rtfGrammar.tab.m"
+#line 1895 "rtfGrammar.tab.m"
     break;
 
-  case 19:
-#line 227 "rtfGrammar.y"
+  case 19: /* rtfBlock: '{' $@3 rtfIngredients rtfNeXTstuff '}'  */
+#line 235 "rtfGrammar.y"
                                                                                   { GSRTFcloseBlock(CTXT, NO); }
-#line 1988 "rtfGrammar.tab.m"
+#line 1901 "rtfGrammar.tab.m"
     break;
 
-  case 20:
-#line 228 "rtfGrammar.y"
+  case 20: /* $@4: %empty  */
+#line 236 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 1994 "rtfGrammar.tab.m"
+#line 1907 "rtfGrammar.tab.m"
     break;
 
-  case 21:
-#line 228 "rtfGrammar.y"
-                                                                                        { GSRTFcloseBlock(CTXT, YES); }
-#line 2000 "rtfGrammar.tab.m"
+  case 21: /* rtfBlock: '{' $@4 RTFignore rtfIgnored '}'  */
+#line 236 "rtfGrammar.y"
+                                                                                    { GSRTFcloseBlock(CTXT, YES); }
+#line 1913 "rtfGrammar.tab.m"
     break;
 
-  case 22:
-#line 229 "rtfGrammar.y"
+  case 22: /* $@5: %empty  */
+#line 237 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2006 "rtfGrammar.tab.m"
+#line 1919 "rtfGrammar.tab.m"
     break;
 
-  case 23:
-#line 229 "rtfGrammar.y"
+  case 23: /* rtfBlock: '{' $@5 RTFinfo rtfIngredients '}'  */
+#line 237 "rtfGrammar.y"
                                                                                       { GSRTFcloseBlock(CTXT, YES); }
-#line 2012 "rtfGrammar.tab.m"
+#line 1925 "rtfGrammar.tab.m"
     break;
 
-  case 24:
-#line 230 "rtfGrammar.y"
+  case 24: /* $@6: %empty  */
+#line 238 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2018 "rtfGrammar.tab.m"
+#line 1931 "rtfGrammar.tab.m"
     break;
 
-  case 25:
-#line 230 "rtfGrammar.y"
+  case 25: /* rtfBlock: '{' $@6 rtfInfoEntry '}'  */
+#line 238 "rtfGrammar.y"
+                                                                            { GSRTFcloseBlock(CTXT, YES); }
+#line 1937 "rtfGrammar.tab.m"
+    break;
+
+  case 26: /* $@7: %empty  */
+#line 239 "rtfGrammar.y"
+                            { GSRTFopenBlock(CTXT, YES); }
+#line 1943 "rtfGrammar.tab.m"
+    break;
+
+  case 27: /* rtfBlock: '{' $@7 RTFstylesheet rtfIngredients '}'  */
+#line 239 "rtfGrammar.y"
                                                                                             { GSRTFcloseBlock(CTXT, YES); }
-#line 2024 "rtfGrammar.tab.m"
+#line 1949 "rtfGrammar.tab.m"
     break;
 
-  case 26:
-#line 231 "rtfGrammar.y"
+  case 28: /* $@8: %empty  */
+#line 240 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2030 "rtfGrammar.tab.m"
+#line 1955 "rtfGrammar.tab.m"
     break;
 
-  case 27:
-#line 231 "rtfGrammar.y"
+  case 29: /* rtfBlock: '{' $@8 RTFfootnote rtfIngredients '}'  */
+#line 240 "rtfGrammar.y"
                                                                                           { GSRTFcloseBlock(CTXT, YES); }
-#line 2036 "rtfGrammar.tab.m"
+#line 1961 "rtfGrammar.tab.m"
     break;
 
-  case 28:
-#line 232 "rtfGrammar.y"
+  case 30: /* $@9: %empty  */
+#line 241 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2042 "rtfGrammar.tab.m"
+#line 1967 "rtfGrammar.tab.m"
     break;
 
-  case 29:
-#line 232 "rtfGrammar.y"
+  case 31: /* rtfBlock: '{' $@9 RTFheader rtfIngredients '}'  */
+#line 241 "rtfGrammar.y"
                                                                                         { GSRTFcloseBlock(CTXT, YES); }
-#line 2048 "rtfGrammar.tab.m"
+#line 1973 "rtfGrammar.tab.m"
     break;
 
-  case 30:
-#line 233 "rtfGrammar.y"
+  case 32: /* $@10: %empty  */
+#line 242 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2054 "rtfGrammar.tab.m"
+#line 1979 "rtfGrammar.tab.m"
     break;
 
-  case 31:
-#line 233 "rtfGrammar.y"
+  case 33: /* rtfBlock: '{' $@10 RTFfooter rtfIngredients '}'  */
+#line 242 "rtfGrammar.y"
                                                                                         { GSRTFcloseBlock(CTXT, YES); }
-#line 2060 "rtfGrammar.tab.m"
+#line 1985 "rtfGrammar.tab.m"
     break;
 
-  case 32:
-#line 234 "rtfGrammar.y"
+  case 34: /* $@11: %empty  */
+#line 243 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, YES); }
-#line 2066 "rtfGrammar.tab.m"
+#line 1991 "rtfGrammar.tab.m"
     break;
 
-  case 33:
-#line 234 "rtfGrammar.y"
+  case 35: /* rtfBlock: '{' $@11 RTFpict rtfIngredients '}'  */
+#line 243 "rtfGrammar.y"
                                                                                       { GSRTFcloseBlock(CTXT, YES); }
-#line 2072 "rtfGrammar.tab.m"
+#line 1997 "rtfGrammar.tab.m"
     break;
 
-  case 34:
-#line 235 "rtfGrammar.y"
+  case 36: /* $@12: %empty  */
+#line 244 "rtfGrammar.y"
                             { GSRTFopenBlock(CTXT, NO); }
-#line 2078 "rtfGrammar.tab.m"
+#line 2003 "rtfGrammar.tab.m"
     break;
 
-  case 35:
-#line 235 "rtfGrammar.y"
+  case 37: /* rtfBlock: '{' $@12 RTFfield rtfField '}'  */
+#line 244 "rtfGrammar.y"
                                                                                 { GSRTFcloseBlock(CTXT, NO); }
-#line 2084 "rtfGrammar.tab.m"
+#line 2009 "rtfGrammar.tab.m"
     break;
 
-  case 37:
-#line 240 "rtfGrammar.y"
-          { fieldStart = GSRTFgetPosition(CTXT);}
-#line 2090 "rtfGrammar.tab.m"
+  case 41: /* $@13: %empty  */
+#line 252 "rtfGrammar.y"
+                           { GSRTFopenInfo(CTXT); }
+#line 2015 "rtfGrammar.tab.m"
     break;
 
-  case 38:
-#line 240 "rtfGrammar.y"
-                                                                                        { GSRTFaddField(CTXT, fieldStart, (yyvsp[-1].text)); free((void *)(yyvsp[-1].text)); }
-#line 2096 "rtfGrammar.tab.m"
+  case 42: /* rtfInfoEntry: rtfInfoKey $@13 rtfIngredients  */
+#line 252 "rtfGrammar.y"
+                                                                   { GSRTFcloseInfo(CTXT, (yyvsp[-2].number)); }
+#line 2021 "rtfGrammar.tab.m"
     break;
 
-  case 47:
+  case 43: /* rtfInfoKey: RTFtitle  */
 #line 255 "rtfGrammar.y"
-                                                               { (yyval.text) = (yyvsp[-2].text);}
-#line 2102 "rtfGrammar.tab.m"
+                                { (yyval.number) = RTFinfoTitle; }
+#line 2027 "rtfGrammar.tab.m"
     break;
 
-  case 48:
+  case 44: /* rtfInfoKey: RTFsubject  */
 #line 256 "rtfGrammar.y"
-                                               { GSRTFopenBlock(CTXT, YES); }
-#line 2108 "rtfGrammar.tab.m"
+                                        { (yyval.number) = RTFinfoSubject; }
+#line 2033 "rtfGrammar.tab.m"
     break;
 
-  case 49:
-#line 256 "rtfGrammar.y"
-                                                                                                                       { GSRTFcloseBlock(CTXT, YES); }
-#line 2114 "rtfGrammar.tab.m"
-    break;
-
-  case 50:
-#line 256 "rtfGrammar.y"
-                                                                                                                                                           { (yyval.text) = (yyvsp[-4].text);}
-#line 2120 "rtfGrammar.tab.m"
-    break;
-
-  case 51:
+  case 45: /* rtfInfoKey: RTFauthor  */
 #line 257 "rtfGrammar.y"
-                                { (yyval.text) = NULL;}
-#line 2126 "rtfGrammar.tab.m"
+                                        { (yyval.number) = RTFinfoAuthor; }
+#line 2039 "rtfGrammar.tab.m"
     break;
 
-  case 59:
-#line 277 "rtfGrammar.y"
+  case 46: /* rtfInfoKey: RTFkeywords  */
+#line 258 "rtfGrammar.y"
+                                        { (yyval.number) = RTFinfoKeywords; }
+#line 2045 "rtfGrammar.tab.m"
+    break;
+
+  case 47: /* rtfInfoKey: RTFdoccomm  */
+#line 259 "rtfGrammar.y"
+                                        { (yyval.number) = RTFinfoComment; }
+#line 2051 "rtfGrammar.tab.m"
+    break;
+
+  case 48: /* rtfInfoKey: RTFcompany  */
+#line 260 "rtfGrammar.y"
+                                        { (yyval.number) = RTFinfoCompany; }
+#line 2057 "rtfGrammar.tab.m"
+    break;
+
+  case 49: /* rtfInfoKey: RTFcopyright  */
+#line 261 "rtfGrammar.y"
+                                        { (yyval.number) = RTFinfoCopyright; }
+#line 2063 "rtfGrammar.tab.m"
+    break;
+
+  case 50: /* $@14: %empty  */
+#line 264 "rtfGrammar.y"
+          { fieldStart = GSRTFgetPosition(CTXT);}
+#line 2069 "rtfGrammar.tab.m"
+    break;
+
+  case 51: /* rtfField: $@14 rtfFieldMod rtfFieldinst rtfFieldrslt  */
+#line 264 "rtfGrammar.y"
+                                                                                        { GSRTFaddField(CTXT, fieldStart, (yyvsp[-1].text)); free((void *)(yyvsp[-1].text)); }
+#line 2075 "rtfGrammar.tab.m"
+    break;
+
+  case 60: /* rtfFieldinst: '{' rtfIgnore RTFfldinst RTFtext rtfFieldalt '}'  */
+#line 279 "rtfGrammar.y"
+                                                               { (yyval.text) = (yyvsp[-2].text);}
+#line 2081 "rtfGrammar.tab.m"
+    break;
+
+  case 61: /* $@15: %empty  */
+#line 280 "rtfGrammar.y"
+                                               { GSRTFopenBlock(CTXT, YES); }
+#line 2087 "rtfGrammar.tab.m"
+    break;
+
+  case 62: /* $@16: %empty  */
+#line 280 "rtfGrammar.y"
+                                                                                                                       { GSRTFcloseBlock(CTXT, YES); }
+#line 2093 "rtfGrammar.tab.m"
+    break;
+
+  case 63: /* rtfFieldinst: '{' rtfIgnore RTFfldinst '{' $@15 rtfStatementList RTFtext rtfFieldalt '}' $@16 '}'  */
+#line 280 "rtfGrammar.y"
+                                                                                                                                                           { (yyval.text) = (yyvsp[-4].text);}
+#line 2099 "rtfGrammar.tab.m"
+    break;
+
+  case 64: /* rtfFieldinst: '{' error '}'  */
+#line 281 "rtfGrammar.y"
+                                { (yyval.text) = NULL;}
+#line 2105 "rtfGrammar.tab.m"
+    break;
+
+  case 72: /* rtfStatement: RTFfont  */
+#line 301 "rtfGrammar.y"
                                                 { int font;
 		    
 						  if ((yyvsp[0].cmd).isEmpty)
@@ -2134,11 +2113,11 @@ yyreduce:
 						  else
 						      font = (yyvsp[0].cmd).parameter;
 						  GSRTFfontNumber(CTXT, font); }
-#line 2138 "rtfGrammar.tab.m"
+#line 2117 "rtfGrammar.tab.m"
     break;
 
-  case 60:
-#line 284 "rtfGrammar.y"
+  case 73: /* rtfStatement: RTFfontSize  */
+#line 308 "rtfGrammar.y"
                                                 { int size;
 
 						  if ((yyvsp[0].cmd).isEmpty)
@@ -2146,11 +2125,11 @@ yyreduce:
 						  else
 						      size = (yyvsp[0].cmd).parameter;
 						  GSRTFfontSize(CTXT, size); }
-#line 2150 "rtfGrammar.tab.m"
+#line 2129 "rtfGrammar.tab.m"
     break;
 
-  case 61:
-#line 291 "rtfGrammar.y"
+  case 74: /* rtfStatement: RTFpaperWidth  */
+#line 315 "rtfGrammar.y"
                                                 { int width; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2158,11 +2137,11 @@ yyreduce:
 						  else
 						      width = (yyvsp[0].cmd).parameter;
 						  GSRTFpaperWidth(CTXT, width);}
-#line 2162 "rtfGrammar.tab.m"
+#line 2141 "rtfGrammar.tab.m"
     break;
 
-  case 62:
-#line 298 "rtfGrammar.y"
+  case 75: /* rtfStatement: RTFpaperHeight  */
+#line 322 "rtfGrammar.y"
                                                 { int height; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2170,11 +2149,11 @@ yyreduce:
 						  else
 						      height = (yyvsp[0].cmd).parameter;
 						  GSRTFpaperHeight(CTXT, height);}
-#line 2174 "rtfGrammar.tab.m"
+#line 2153 "rtfGrammar.tab.m"
     break;
 
-  case 63:
-#line 305 "rtfGrammar.y"
+  case 76: /* rtfStatement: RTFmarginLeft  */
+#line 329 "rtfGrammar.y"
                                                 { int margin; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2182,11 +2161,11 @@ yyreduce:
 						  else
 						      margin = (yyvsp[0].cmd).parameter;
 						  GSRTFmarginLeft(CTXT, margin);}
-#line 2186 "rtfGrammar.tab.m"
+#line 2165 "rtfGrammar.tab.m"
     break;
 
-  case 64:
-#line 312 "rtfGrammar.y"
+  case 77: /* rtfStatement: RTFmarginRight  */
+#line 336 "rtfGrammar.y"
                                                 { int margin; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2194,11 +2173,11 @@ yyreduce:
 						  else
 						      margin = (yyvsp[0].cmd).parameter;
 						  GSRTFmarginRight(CTXT, margin); }
-#line 2198 "rtfGrammar.tab.m"
+#line 2177 "rtfGrammar.tab.m"
     break;
 
-  case 65:
-#line 319 "rtfGrammar.y"
+  case 78: /* rtfStatement: RTFmarginTop  */
+#line 343 "rtfGrammar.y"
                                                 { int margin; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2206,11 +2185,11 @@ yyreduce:
 						  else
 						      margin = (yyvsp[0].cmd).parameter;
 						  GSRTFmarginTop(CTXT, margin); }
-#line 2210 "rtfGrammar.tab.m"
+#line 2189 "rtfGrammar.tab.m"
     break;
 
-  case 66:
-#line 326 "rtfGrammar.y"
+  case 79: /* rtfStatement: RTFmarginButtom  */
+#line 350 "rtfGrammar.y"
                                                 { int margin; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2218,11 +2197,11 @@ yyreduce:
 						  else
 						      margin = (yyvsp[0].cmd).parameter;
 						  GSRTFmarginButtom(CTXT, margin); }
-#line 2222 "rtfGrammar.tab.m"
+#line 2201 "rtfGrammar.tab.m"
     break;
 
-  case 67:
-#line 333 "rtfGrammar.y"
+  case 80: /* rtfStatement: RTFfirstLineIndent  */
+#line 357 "rtfGrammar.y"
                                                 { int indent; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2230,11 +2209,11 @@ yyreduce:
 						  else
 						      indent = (yyvsp[0].cmd).parameter;
 						  GSRTFfirstLineIndent(CTXT, indent); }
-#line 2234 "rtfGrammar.tab.m"
+#line 2213 "rtfGrammar.tab.m"
     break;
 
-  case 68:
-#line 340 "rtfGrammar.y"
+  case 81: /* rtfStatement: RTFleftIndent  */
+#line 364 "rtfGrammar.y"
                                                 { int indent; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2242,11 +2221,11 @@ yyreduce:
 						  else
 						      indent = (yyvsp[0].cmd).parameter;
 						  GSRTFleftIndent(CTXT, indent);}
-#line 2246 "rtfGrammar.tab.m"
+#line 2225 "rtfGrammar.tab.m"
     break;
 
-  case 69:
-#line 347 "rtfGrammar.y"
+  case 82: /* rtfStatement: RTFrightIndent  */
+#line 371 "rtfGrammar.y"
                                                 { int indent; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2254,11 +2233,11 @@ yyreduce:
 						  else
 						      indent = (yyvsp[0].cmd).parameter;
 						  GSRTFrightIndent(CTXT, indent);}
-#line 2258 "rtfGrammar.tab.m"
+#line 2237 "rtfGrammar.tab.m"
     break;
 
-  case 70:
-#line 354 "rtfGrammar.y"
+  case 83: /* rtfStatement: RTFtabstop  */
+#line 378 "rtfGrammar.y"
                                                 { int location; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2266,35 +2245,35 @@ yyreduce:
 						  else
 						      location = (yyvsp[0].cmd).parameter;
 						  GSRTFtabstop(CTXT, location);}
-#line 2270 "rtfGrammar.tab.m"
+#line 2249 "rtfGrammar.tab.m"
     break;
 
-  case 71:
-#line 361 "rtfGrammar.y"
+  case 84: /* rtfStatement: RTFalignCenter  */
+#line 385 "rtfGrammar.y"
                                                 { GSRTFalignCenter(CTXT); }
-#line 2276 "rtfGrammar.tab.m"
+#line 2255 "rtfGrammar.tab.m"
     break;
 
-  case 72:
-#line 362 "rtfGrammar.y"
+  case 85: /* rtfStatement: RTFalignJustified  */
+#line 386 "rtfGrammar.y"
                                                 { GSRTFalignJustified(CTXT); }
-#line 2282 "rtfGrammar.tab.m"
+#line 2261 "rtfGrammar.tab.m"
     break;
 
-  case 73:
-#line 363 "rtfGrammar.y"
+  case 86: /* rtfStatement: RTFalignLeft  */
+#line 387 "rtfGrammar.y"
                                                 { GSRTFalignLeft(CTXT); }
-#line 2288 "rtfGrammar.tab.m"
+#line 2267 "rtfGrammar.tab.m"
     break;
 
-  case 74:
-#line 364 "rtfGrammar.y"
+  case 87: /* rtfStatement: RTFalignRight  */
+#line 388 "rtfGrammar.y"
                                                 { GSRTFalignRight(CTXT); }
-#line 2294 "rtfGrammar.tab.m"
+#line 2273 "rtfGrammar.tab.m"
     break;
 
-  case 75:
-#line 365 "rtfGrammar.y"
+  case 88: /* rtfStatement: RTFspaceAbove  */
+#line 389 "rtfGrammar.y"
                                                 { int space; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2302,29 +2281,29 @@ yyreduce:
 						  else
 						      space = (yyvsp[0].cmd).parameter;
 						  GSRTFspaceAbove(CTXT, space); }
-#line 2306 "rtfGrammar.tab.m"
+#line 2285 "rtfGrammar.tab.m"
     break;
 
-  case 76:
-#line 372 "rtfGrammar.y"
+  case 89: /* rtfStatement: RTFlineSpace  */
+#line 396 "rtfGrammar.y"
                                                 { GSRTFlineSpace(CTXT, (yyvsp[0].cmd).parameter); }
-#line 2312 "rtfGrammar.tab.m"
+#line 2291 "rtfGrammar.tab.m"
     break;
 
-  case 77:
-#line 373 "rtfGrammar.y"
+  case 90: /* rtfStatement: RTFdefaultParagraph  */
+#line 397 "rtfGrammar.y"
                                                 { GSRTFdefaultParagraph(CTXT); }
-#line 2318 "rtfGrammar.tab.m"
+#line 2297 "rtfGrammar.tab.m"
     break;
 
-  case 78:
-#line 374 "rtfGrammar.y"
+  case 91: /* rtfStatement: RTFstyle  */
+#line 398 "rtfGrammar.y"
                                                 { GSRTFstyle(CTXT, (yyvsp[0].cmd).parameter); }
-#line 2324 "rtfGrammar.tab.m"
+#line 2303 "rtfGrammar.tab.m"
     break;
 
-  case 79:
-#line 375 "rtfGrammar.y"
+  case 92: /* rtfStatement: RTFcolorbg  */
+#line 399 "rtfGrammar.y"
                                                 { int color; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2332,11 +2311,11 @@ yyreduce:
 						  else
 						      color = (yyvsp[0].cmd).parameter;
 						  GSRTFcolorbg(CTXT, color); }
-#line 2336 "rtfGrammar.tab.m"
+#line 2315 "rtfGrammar.tab.m"
     break;
 
-  case 80:
-#line 382 "rtfGrammar.y"
+  case 93: /* rtfStatement: RTFcolorfg  */
+#line 406 "rtfGrammar.y"
                                                 { int color; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2344,11 +2323,11 @@ yyreduce:
 						  else
 						      color = (yyvsp[0].cmd).parameter;
 						  GSRTFcolorfg(CTXT, color); }
-#line 2348 "rtfGrammar.tab.m"
+#line 2327 "rtfGrammar.tab.m"
     break;
 
-  case 81:
-#line 389 "rtfGrammar.y"
+  case 94: /* rtfStatement: RTFunderlinecolor  */
+#line 413 "rtfGrammar.y"
                                                 { int color; 
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2356,11 +2335,11 @@ yyreduce:
 						  else
 						      color = (yyvsp[0].cmd).parameter;
 						  GSRTFunderlinecolor(CTXT, color); }
-#line 2360 "rtfGrammar.tab.m"
+#line 2339 "rtfGrammar.tab.m"
     break;
 
-  case 82:
-#line 396 "rtfGrammar.y"
+  case 95: /* rtfStatement: RTFsubscript  */
+#line 420 "rtfGrammar.y"
                                                 { int script;
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2368,11 +2347,11 @@ yyreduce:
 						  else
 						      script = (yyvsp[0].cmd).parameter;
 						  GSRTFsubscript(CTXT, script); }
-#line 2372 "rtfGrammar.tab.m"
+#line 2351 "rtfGrammar.tab.m"
     break;
 
-  case 83:
-#line 403 "rtfGrammar.y"
+  case 96: /* rtfStatement: RTFsuperscript  */
+#line 427 "rtfGrammar.y"
                                                 { int script;
 		
 		                                  if ((yyvsp[0].cmd).isEmpty)
@@ -2380,11 +2359,11 @@ yyreduce:
 						  else
 						      script = (yyvsp[0].cmd).parameter;
 						  GSRTFsuperscript(CTXT, script); }
-#line 2384 "rtfGrammar.tab.m"
+#line 2363 "rtfGrammar.tab.m"
     break;
 
-  case 84:
-#line 410 "rtfGrammar.y"
+  case 97: /* rtfStatement: RTFbold  */
+#line 434 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2392,11 +2371,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFbold(CTXT, on); }
-#line 2396 "rtfGrammar.tab.m"
+#line 2375 "rtfGrammar.tab.m"
     break;
 
-  case 85:
-#line 417 "rtfGrammar.y"
+  case 98: /* rtfStatement: RTFitalic  */
+#line 441 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2404,11 +2383,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFitalic(CTXT, on); }
-#line 2408 "rtfGrammar.tab.m"
+#line 2387 "rtfGrammar.tab.m"
     break;
 
-  case 86:
-#line 424 "rtfGrammar.y"
+  case 99: /* rtfStatement: RTFunderline  */
+#line 448 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2416,11 +2395,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternSolid); }
-#line 2420 "rtfGrammar.tab.m"
+#line 2399 "rtfGrammar.tab.m"
     break;
 
-  case 87:
-#line 431 "rtfGrammar.y"
+  case 100: /* rtfStatement: RTFunderlineDot  */
+#line 455 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2428,11 +2407,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternDot); }
-#line 2432 "rtfGrammar.tab.m"
+#line 2411 "rtfGrammar.tab.m"
     break;
 
-  case 88:
-#line 438 "rtfGrammar.y"
+  case 101: /* rtfStatement: RTFunderlineDash  */
+#line 462 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2440,11 +2419,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternDash); }
-#line 2444 "rtfGrammar.tab.m"
+#line 2423 "rtfGrammar.tab.m"
     break;
 
-  case 89:
-#line 445 "rtfGrammar.y"
+  case 102: /* rtfStatement: RTFunderlineDashDot  */
+#line 469 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2452,11 +2431,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternDashDot); }
-#line 2456 "rtfGrammar.tab.m"
+#line 2435 "rtfGrammar.tab.m"
     break;
 
-  case 90:
-#line 452 "rtfGrammar.y"
+  case 103: /* rtfStatement: RTFunderlineDashDotDot  */
+#line 476 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2464,11 +2443,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternDashDotDot); }
-#line 2468 "rtfGrammar.tab.m"
+#line 2447 "rtfGrammar.tab.m"
     break;
 
-  case 91:
-#line 459 "rtfGrammar.y"
+  case 104: /* rtfStatement: RTFunderlineDouble  */
+#line 483 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2476,17 +2455,17 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleDouble | NSUnderlinePatternSolid); }
-#line 2480 "rtfGrammar.tab.m"
+#line 2459 "rtfGrammar.tab.m"
     break;
 
-  case 92:
-#line 466 "rtfGrammar.y"
+  case 105: /* rtfStatement: RTFunderlineStop  */
+#line 490 "rtfGrammar.y"
                                 { GSRTFunderline(CTXT, NO, NSUnderlineStyleNone); }
-#line 2486 "rtfGrammar.tab.m"
+#line 2465 "rtfGrammar.tab.m"
     break;
 
-  case 93:
-#line 467 "rtfGrammar.y"
+  case 106: /* rtfStatement: RTFunderlineThick  */
+#line 491 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2494,11 +2473,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleThick | NSUnderlinePatternSolid); }
-#line 2498 "rtfGrammar.tab.m"
+#line 2477 "rtfGrammar.tab.m"
     break;
 
-  case 94:
-#line 474 "rtfGrammar.y"
+  case 107: /* rtfStatement: RTFunderlineThickDot  */
+#line 498 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2506,11 +2485,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleThick | NSUnderlinePatternDot); }
-#line 2510 "rtfGrammar.tab.m"
+#line 2489 "rtfGrammar.tab.m"
     break;
 
-  case 95:
-#line 481 "rtfGrammar.y"
+  case 108: /* rtfStatement: RTFunderlineThickDash  */
+#line 505 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2518,11 +2497,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleThick | NSUnderlinePatternDash); }
-#line 2522 "rtfGrammar.tab.m"
+#line 2501 "rtfGrammar.tab.m"
     break;
 
-  case 96:
-#line 488 "rtfGrammar.y"
+  case 109: /* rtfStatement: RTFunderlineThickDashDot  */
+#line 512 "rtfGrammar.y"
                                                         { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2530,11 +2509,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleThick | NSUnderlinePatternDashDot); }
-#line 2534 "rtfGrammar.tab.m"
+#line 2513 "rtfGrammar.tab.m"
     break;
 
-  case 97:
-#line 495 "rtfGrammar.y"
+  case 110: /* rtfStatement: RTFunderlineThickDashDotDot  */
+#line 519 "rtfGrammar.y"
                                                     { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2542,11 +2521,11 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleThick | NSUnderlinePatternDashDotDot); }
-#line 2546 "rtfGrammar.tab.m"
+#line 2525 "rtfGrammar.tab.m"
     break;
 
-  case 98:
-#line 502 "rtfGrammar.y"
+  case 111: /* rtfStatement: RTFunderlineWord  */
+#line 526 "rtfGrammar.y"
                                                 { BOOL on;
 
 		                                  if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
@@ -2554,206 +2533,212 @@ yyreduce:
 						  else
 						      on = NO;
 						  GSRTFunderline(CTXT, on, NSUnderlineStyleSingle | NSUnderlinePatternSolid | NSUnderlineByWordMask); }
-#line 2558 "rtfGrammar.tab.m"
+#line 2537 "rtfGrammar.tab.m"
     break;
 
-  case 99:
-#line 509 "rtfGrammar.y"
+  case 112: /* rtfStatement: RTFstrikethrough  */
+#line 533 "rtfGrammar.y"
                                 {   NSInteger style;
    if ((yyvsp[0].cmd).isEmpty || (yyvsp[0].cmd).parameter)
      style = NSUnderlineStyleSingle | NSUnderlinePatternSolid;
    else
      style = NSUnderlineStyleNone;
    GSRTFstrikethrough(CTXT, style); }
-#line 2569 "rtfGrammar.tab.m"
+#line 2548 "rtfGrammar.tab.m"
     break;
 
-  case 100:
-#line 515 "rtfGrammar.y"
+  case 113: /* rtfStatement: RTFstrikethroughDouble  */
+#line 539 "rtfGrammar.y"
                                 { GSRTFstrikethrough(CTXT, NSUnderlineStyleDouble | NSUnderlinePatternSolid); }
-#line 2575 "rtfGrammar.tab.m"
+#line 2554 "rtfGrammar.tab.m"
     break;
 
-  case 101:
-#line 516 "rtfGrammar.y"
+  case 114: /* rtfStatement: RTFunichar  */
+#line 540 "rtfGrammar.y"
                                                 { GSRTFunicode(CTXT, (yyvsp[0].cmd).parameter); }
-#line 2581 "rtfGrammar.tab.m"
+#line 2560 "rtfGrammar.tab.m"
     break;
 
-  case 102:
-#line 517 "rtfGrammar.y"
+  case 115: /* rtfStatement: RTFplain  */
+#line 541 "rtfGrammar.y"
                                                 { GSRTFdefaultCharacterStyle(CTXT); }
-#line 2587 "rtfGrammar.tab.m"
+#line 2566 "rtfGrammar.tab.m"
     break;
 
-  case 103:
-#line 518 "rtfGrammar.y"
+  case 116: /* rtfStatement: RTFparagraph  */
+#line 542 "rtfGrammar.y"
                                                 { GSRTFparagraph(CTXT); }
-#line 2593 "rtfGrammar.tab.m"
+#line 2572 "rtfGrammar.tab.m"
     break;
 
-  case 104:
-#line 519 "rtfGrammar.y"
+  case 117: /* rtfStatement: RTFrow  */
+#line 543 "rtfGrammar.y"
                                                 { GSRTFparagraph(CTXT); }
-#line 2599 "rtfGrammar.tab.m"
+#line 2578 "rtfGrammar.tab.m"
     break;
 
-  case 105:
-#line 520 "rtfGrammar.y"
+  case 118: /* rtfStatement: RTFreadOnly  */
+#line 544 "rtfGrammar.y"
+                                                { GSRTFreadOnly(CTXT, (yyvsp[0].cmd).isEmpty ? 1 : (yyvsp[0].cmd).parameter); }
+#line 2584 "rtfGrammar.tab.m"
+    break;
+
+  case 119: /* rtfStatement: RTFOtherStatement  */
+#line 545 "rtfGrammar.y"
                                                 { GSRTFgenericRTFcommand(CTXT, (yyvsp[0].cmd)); 
 		                                  free((void*)(yyvsp[0].cmd).name); }
-#line 2606 "rtfGrammar.tab.m"
+#line 2591 "rtfGrammar.tab.m"
     break;
 
-  case 110:
-#line 539 "rtfGrammar.y"
+  case 124: /* $@17: %empty  */
+#line 564 "rtfGrammar.y"
                                                                                         { GSRTFopenBlock(CTXT, YES); }
-#line 2612 "rtfGrammar.tab.m"
+#line 2597 "rtfGrammar.tab.m"
     break;
 
-  case 111:
-#line 539 "rtfGrammar.y"
+  case 125: /* $@18: %empty  */
+#line 564 "rtfGrammar.y"
                                                                                                                                       { GSRTFcloseBlock(CTXT, YES); }
-#line 2618 "rtfGrammar.tab.m"
+#line 2603 "rtfGrammar.tab.m"
     break;
 
-  case 112:
-#line 540 "rtfGrammar.y"
+  case 126: /* rtfNeXTGraphic: '{' RTFNeXTGraphic RTFtext RTFNeXTGraphicWidth RTFNeXTGraphicHeight '}' $@17 rtfIngredients $@18  */
+#line 565 "rtfGrammar.y"
                 {
 			GSRTFNeXTGraphic (CTXT, (yyvsp[-6].text), (yyvsp[-5].cmd).parameter, (yyvsp[-4].cmd).parameter);
 		}
-#line 2626 "rtfGrammar.tab.m"
+#line 2611 "rtfGrammar.tab.m"
     break;
 
-  case 113:
-#line 554 "rtfGrammar.y"
+  case 127: /* $@19: %empty  */
+#line 579 "rtfGrammar.y"
                                                                                                                              { GSRTFopenBlock(CTXT, YES); }
-#line 2632 "rtfGrammar.tab.m"
+#line 2617 "rtfGrammar.tab.m"
     break;
 
-  case 114:
-#line 554 "rtfGrammar.y"
+  case 128: /* $@20: %empty  */
+#line 579 "rtfGrammar.y"
                                                                                                                                                                            { GSRTFcloseBlock(CTXT, YES); }
-#line 2638 "rtfGrammar.tab.m"
+#line 2623 "rtfGrammar.tab.m"
     break;
 
-  case 115:
-#line 555 "rtfGrammar.y"
+  case 129: /* rtfNeXTHelpLink: '{' RTFNeXTHelpLink RTFNeXTmarkername RTFtext RTFNeXTlinkFilename RTFtext RTFNeXTlinkMarkername RTFtext '}' $@19 rtfIngredients $@20  */
+#line 580 "rtfGrammar.y"
                 {
 			GSRTFNeXTHelpLink (CTXT, (yyvsp[-10].cmd).parameter, (yyvsp[-8].text), (yyvsp[-6].text), (yyvsp[-4].text));
 		}
-#line 2646 "rtfGrammar.tab.m"
+#line 2631 "rtfGrammar.tab.m"
     break;
 
-  case 116:
-#line 568 "rtfGrammar.y"
+  case 130: /* $@21: %empty  */
+#line 593 "rtfGrammar.y"
                                                                        { GSRTFopenBlock(CTXT, YES); }
-#line 2652 "rtfGrammar.tab.m"
+#line 2637 "rtfGrammar.tab.m"
     break;
 
-  case 117:
-#line 568 "rtfGrammar.y"
+  case 131: /* $@22: %empty  */
+#line 593 "rtfGrammar.y"
                                                                                                                      { GSRTFcloseBlock(CTXT, YES); }
-#line 2658 "rtfGrammar.tab.m"
+#line 2643 "rtfGrammar.tab.m"
     break;
 
-  case 118:
-#line 569 "rtfGrammar.y"
+  case 132: /* rtfNeXTHelpMarker: '{' RTFNeXTHelpMarker RTFNeXTmarkername RTFtext '}' $@21 rtfIngredients $@22  */
+#line 594 "rtfGrammar.y"
                 {
 			GSRTFNeXTHelpMarker (CTXT, (yyvsp[-6].cmd).parameter, (yyvsp[-4].text));
 		}
-#line 2666 "rtfGrammar.tab.m"
+#line 2651 "rtfGrammar.tab.m"
     break;
 
-  case 123:
-#line 584 "rtfGrammar.y"
+  case 137: /* rtfFonts: rtfFonts '{' rtfFontStatement rtfBlock RTFtext '}'  */
+#line 609 "rtfGrammar.y"
                     { free((void *)(yyvsp[-1].text));}
-#line 2672 "rtfGrammar.tab.m"
+#line 2657 "rtfGrammar.tab.m"
     break;
 
-  case 124:
-#line 589 "rtfGrammar.y"
+  case 138: /* rtfFontStatement: RTFfont rtfFontFamily rtfFontAttrs RTFtext  */
+#line 614 "rtfGrammar.y"
                                                                         { GSRTFregisterFont(CTXT, (yyvsp[0].text), (yyvsp[-2].number), (yyvsp[-3].cmd).parameter);
                                                           free((void *)(yyvsp[0].text)); }
-#line 2679 "rtfGrammar.tab.m"
+#line 2664 "rtfGrammar.tab.m"
     break;
 
-  case 125:
-#line 592 "rtfGrammar.y"
+  case 139: /* rtfFontStatement: RTFfont RTFfamilyBiDi rtfFontFamily rtfFontAttrs RTFtext  */
+#line 617 "rtfGrammar.y"
                                                                                         { GSRTFregisterFont(CTXT, (yyvsp[0].text), (yyvsp[-2].number), (yyvsp[-4].cmd).parameter);
                                                           free((void *)(yyvsp[0].text)); }
-#line 2686 "rtfGrammar.tab.m"
+#line 2671 "rtfGrammar.tab.m"
     break;
 
-  case 126:
-#line 595 "rtfGrammar.y"
+  case 140: /* rtfFontStatement: RTFOtherStatement RTFfont RTFfamilyBiDi rtfFontFamily rtfFontAttrs RTFtext  */
+#line 620 "rtfGrammar.y"
                                                                                                         { GSRTFregisterFont(CTXT, (yyvsp[0].text), (yyvsp[-2].number), (yyvsp[-4].cmd).parameter);
                                                           free((void *)(yyvsp[0].text)); }
-#line 2693 "rtfGrammar.tab.m"
+#line 2678 "rtfGrammar.tab.m"
     break;
 
-  case 133:
-#line 609 "rtfGrammar.y"
+  case 147: /* rtfFontFamily: RTFfamilyNil  */
+#line 634 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyNil - RTFfamilyNil; }
-#line 2699 "rtfGrammar.tab.m"
+#line 2684 "rtfGrammar.tab.m"
     break;
 
-  case 134:
-#line 610 "rtfGrammar.y"
+  case 148: /* rtfFontFamily: RTFfamilyRoman  */
+#line 635 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyRoman - RTFfamilyNil; }
-#line 2705 "rtfGrammar.tab.m"
+#line 2690 "rtfGrammar.tab.m"
     break;
 
-  case 135:
-#line 611 "rtfGrammar.y"
+  case 149: /* rtfFontFamily: RTFfamilySwiss  */
+#line 636 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilySwiss - RTFfamilyNil; }
-#line 2711 "rtfGrammar.tab.m"
+#line 2696 "rtfGrammar.tab.m"
     break;
 
-  case 136:
-#line 612 "rtfGrammar.y"
+  case 150: /* rtfFontFamily: RTFfamilyModern  */
+#line 637 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyModern - RTFfamilyNil; }
-#line 2717 "rtfGrammar.tab.m"
+#line 2702 "rtfGrammar.tab.m"
     break;
 
-  case 137:
-#line 613 "rtfGrammar.y"
+  case 151: /* rtfFontFamily: RTFfamilyScript  */
+#line 638 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyScript - RTFfamilyNil; }
-#line 2723 "rtfGrammar.tab.m"
+#line 2708 "rtfGrammar.tab.m"
     break;
 
-  case 138:
-#line 614 "rtfGrammar.y"
+  case 152: /* rtfFontFamily: RTFfamilyDecor  */
+#line 639 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyDecor - RTFfamilyNil; }
-#line 2729 "rtfGrammar.tab.m"
+#line 2714 "rtfGrammar.tab.m"
     break;
 
-  case 139:
-#line 615 "rtfGrammar.y"
+  case 153: /* rtfFontFamily: RTFfamilyTech  */
+#line 640 "rtfGrammar.y"
                                         { (yyval.number) = RTFfamilyTech - RTFfamilyNil; }
-#line 2735 "rtfGrammar.tab.m"
+#line 2720 "rtfGrammar.tab.m"
     break;
 
-  case 143:
-#line 632 "rtfGrammar.y"
+  case 157: /* rtfColorStatement: RTFred RTFgreen RTFblue RTFtext  */
+#line 657 "rtfGrammar.y"
                      { 
 		       GSRTFaddColor(CTXT, (yyvsp[-3].cmd).parameter, (yyvsp[-2].cmd).parameter, (yyvsp[-1].cmd).parameter);
 		       free((void *)(yyvsp[0].text));
 		     }
-#line 2744 "rtfGrammar.tab.m"
+#line 2729 "rtfGrammar.tab.m"
     break;
 
-  case 144:
-#line 637 "rtfGrammar.y"
+  case 158: /* rtfColorStatement: RTFtext  */
+#line 662 "rtfGrammar.y"
                      { 
 		       GSRTFaddDefaultColor(CTXT);
 		       free((void *)(yyvsp[0].text));
 		     }
-#line 2753 "rtfGrammar.tab.m"
+#line 2738 "rtfGrammar.tab.m"
     break;
 
 
-#line 2757 "rtfGrammar.tab.m"
+#line 2742 "rtfGrammar.tab.m"
 
       default: break;
     }
@@ -2835,6 +2820,7 @@ yyerrorlab:
      label yyerrorlab therefore never appears in user code.  */
   if (0)
     YYERROR;
+  ++yynerrs;
 
   /* Do not reclaim the symbols of the rule whose action triggered
      this YYERROR.  */
@@ -2895,7 +2881,7 @@ yyerrlab1:
 `-------------------------------------*/
 yyacceptlab:
   yyresult = 0;
-  goto yyreturn;
+  goto yyreturnlab;
 
 
 /*-----------------------------------.
@@ -2903,24 +2889,22 @@ yyacceptlab:
 `-----------------------------------*/
 yyabortlab:
   yyresult = 1;
-  goto yyreturn;
+  goto yyreturnlab;
 
 
-#if !defined yyoverflow
-/*-------------------------------------------------.
-| yyexhaustedlab -- memory exhaustion comes here.  |
-`-------------------------------------------------*/
+/*-----------------------------------------------------------.
+| yyexhaustedlab -- YYNOMEM (memory exhaustion) comes here.  |
+`-----------------------------------------------------------*/
 yyexhaustedlab:
   yyerror (ctxt, lctxt, YY_("memory exhausted"));
   yyresult = 2;
-  /* Fall through.  */
-#endif
+  goto yyreturnlab;
 
 
-/*-----------------------------------------------------.
-| yyreturn -- parsing is finished, return the result.  |
-`-----------------------------------------------------*/
-yyreturn:
+/*----------------------------------------------------------.
+| yyreturnlab -- parsing is finished, clean up and return.  |
+`----------------------------------------------------------*/
+yyreturnlab:
   if (yychar != YYEMPTY)
     {
       /* Make sure we have latest lookahead translation.  See comments at
@@ -2947,7 +2931,7 @@ yyreturn:
   return yyresult;
 }
 
-#line 649 "rtfGrammar.y"
+#line 674 "rtfGrammar.y"
 
 
 /*	some C code here	*/

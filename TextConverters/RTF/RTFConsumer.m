@@ -410,6 +410,7 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   RELEASE(colours);
   RELEASE(result);
   RELEASE(documentAttributes);
+  RELEASE(infoText);
   [super dealloc];
 }
 
@@ -633,6 +634,11 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   NSRange insertionRange = NSMakeRange(oldPosition,0);
   NSMutableDictionary *attributes;
 
+  if (infoText != nil)
+    {
+      [infoText appendString: string];
+      return;
+    }
   if (!ignore && textlen)
     {
       RTFAttribute* attr = [self attr];
@@ -930,6 +936,75 @@ void GSRTFcloseBlock (void *ctxt, BOOL ignore)
     {
       [(RTFConsumer *)ctxt pop];
     }
+}
+
+#define INFOTEXT ((RTFConsumer *)ctxt)->infoText
+
+void GSRTFopenInfo (void *ctxt)
+{
+  ASSIGN(INFOTEXT, [NSMutableString string]);
+}
+
+void GSRTFcloseInfo (void *ctxt, RTFinfoKey key)
+{
+  NSString *attribute = nil;
+  id value;
+
+  if (INFOTEXT == nil)
+    {
+      return;
+    }
+  value = [NSString stringWithString: INFOTEXT];
+  DESTROY(INFOTEXT);
+
+  switch (key)
+    {
+      case RTFinfoTitle:
+        attribute = NSTitleDocumentAttribute;
+        break;
+      case RTFinfoSubject:
+        attribute = NSSubjectDocumentAttribute;
+        break;
+      case RTFinfoAuthor:
+        attribute = NSAuthorDocumentAttribute;
+        break;
+      case RTFinfoKeywords:
+        {
+          NSMutableArray *keywords = [NSMutableArray array];
+          NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+          NSEnumerator *e = [[value componentsSeparatedByString: @","]
+                              objectEnumerator];
+          NSString *keyword;
+
+          while ((keyword = [e nextObject]) != nil)
+            {
+              keyword = [keyword stringByTrimmingCharactersInSet: space];
+              if ([keyword length] > 0)
+                {
+                  [keywords addObject: keyword];
+                }
+            }
+          value = keywords;
+          attribute = NSKeywordsDocumentAttribute;
+          break;
+        }
+      case RTFinfoComment:
+        attribute = NSCommentDocumentAttribute;
+        break;
+      case RTFinfoCompany:
+        attribute = NSCompanyDocumentAttribute;
+        break;
+      case RTFinfoCopyright:
+        attribute = NSCopyrightDocumentAttribute;
+        break;
+    }
+  [DOCUMENTATTRIBUTES setObject: value forKey: attribute];
+}
+
+void GSRTFreadOnly (void *ctxt, int readOnly)
+{
+  [DOCUMENTATTRIBUTES setObject: [NSNumber numberWithInt: readOnly]
+                         forKey: NSReadOnlyDocumentAttribute];
 }
 
 void GSRTFmangleText (void *ctxt, const char *text)

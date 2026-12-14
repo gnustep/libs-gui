@@ -44,6 +44,7 @@
   NSMutableAttributedString *result;
   Class _class;
   int ignore;
+  NSMutableString *infoText;
 }
 
 @end
