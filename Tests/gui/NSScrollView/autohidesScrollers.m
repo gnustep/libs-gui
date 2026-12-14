@@ -70,6 +70,13 @@ main(int argc, const char **argv)
       PASS(hasVert == NO && hasHoriz == NO,
         "no scrollers are shown when the document fits");
 
+      /* A document view that fills the clip view can come out a hair larger
+         than it through floating point rounding; that is not overflow. */
+      layoutScrollView(frame, NSMakeSize(800.00001, 600.00001), YES, YES,
+                       &hasVert, &hasHoriz);
+      PASS(hasVert == NO && hasHoriz == NO,
+        "a document larger than the clip view by rounding needs no scroller");
+
       /* The getter reports the configured setting, not the autohidden
          visibility, as on macOS. */
       {
