@@ -170,6 +170,7 @@
 - (NSAttributedString *)_replacementAttributedString
 {
   NSDictionary *attributes;
+  NSAttributedString *attrStr;
   NSMutableString *string;
   unsigned int length;
   unsigned int i;
@@ -187,8 +188,10 @@
   AUTORELEASE (string);
 
   attributes = [self _nonAutoreleasedTypingAttributes];
-  return AUTORELEASE([[NSAttributedString alloc] initWithString: string 
-                                                 attributes: attributes]);
+  attrStr = [[NSAttributedString alloc] initWithString: string
+                                            attributes: attributes];
+  RELEASE(attributes);
+  return AUTORELEASE(attrStr);
 }
 
 - (NSAttributedString*) _drawAttributedString
