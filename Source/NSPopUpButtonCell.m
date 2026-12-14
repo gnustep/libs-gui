@@ -1100,6 +1100,31 @@ static NSImage *_pbc_image[5];
 
 
 /*
+ * Like Cocoa, a closed pop up button shows only the title of the selected
+ * item.  The state image (check mark) belongs to the open menu; drawing it
+ * here, and reserving room for it in front of the title, would make pop ups
+ * look different depending on whether the state of an item was ever changed.
+ */
+- (void) drawStateImageWithFrame: (NSRect)cellFrame
+                          inView: (NSView*)controlView
+{
+}
+
+- (NSRect) titleRectForBounds: (NSRect)cellFrame
+{
+  NSRect titleRect = [super titleRectForBounds: cellFrame];
+
+  /* The menu view reserves a column for the state image in front of the
+   * title.  Undo that column, but keep the edge padding in front of it.
+   */
+  if ([_menuView stateImageWidth] > 0)
+    {
+      titleRect.origin.x -= [_menuView imageAndTitleOffset]
+        - [_menuView stateImageOffset];
+    }
+  return titleRect;
+}
+/*
  * This drawing uses the same code that is used to draw cells in the menu.
  */
 - (void) drawInteriorWithFrame: (NSRect)cellFrame
