@@ -540,13 +540,11 @@ static NSUInteger draggedItemIndex = NSNotFound;
   return _toolbar;
 }
 
-- (void) setBorderMask: (unsigned int)borderMask
+- (NSRect) _clipViewRectInsideBorders
 {
   NSRect toolbarViewFrame = [self frame];
   NSRect rect = NSMakeRect(0, 0, toolbarViewFrame.size.width, 
                            toolbarViewFrame.size.height);
-  
-  _borderMask = borderMask;
   
   // Take in account the border
   if (_borderMask & GSToolbarViewBottomBorder)
@@ -572,8 +570,26 @@ static NSUInteger draggedItemIndex = NSNotFound;
       rect = NSMakeRect(rect.origin.x, rect.origin.y, --rect.size.width, 
                         rect.size.height);
     }
-    
-  [_clipView setFrame: rect];
+  return rect;
+}
+
+- (void) setBorderMask: (unsigned int)borderMask
+{
+  _borderMask = borderMask;
+  [_clipView setFrame: [self _clipViewRectInsideBorders]];
+}
+
+- (void) resizeSubviewsWithOldSize: (NSSize)oldSize
+{
+  NSRect inside;
+  NSRect clipFrame;
+
+  [super resizeSubviewsWithOldSize: oldSize];
+  inside = [self _clipViewRectInsideBorders];
+  clipFrame = [_clipView frame];
+  clipFrame.origin.y = inside.origin.y;
+  clipFrame.size.height = inside.size.height;
+  [_clipView setFrame: clipFrame];
 }
 
 - (void) setToolbar: (NSToolbar *)toolbar 
