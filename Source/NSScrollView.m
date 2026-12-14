@@ -1901,6 +1901,7 @@ GSOppositeEdge(NSRectEdge edge)
   CGFloat footprint;
   CGFloat availWidth;
   CGFloat availHeight;
+  NSSize pixel;
   BOOL needsVert;
   BOOL needsHoriz;
 
@@ -1914,9 +1915,13 @@ GSOppositeEdge(NSRectEdge edge)
   innerBorderWidth = [[NSUserDefaults standardUserDefaults]
                        boolForKey: @"GSScrollViewNoInnerBorder"] ? 0.0 : 1.0;
   footprint = scrollerWidth + innerBorderWidth;
+  pixel = [_contentView convertRectFromBase:
+                              NSMakeRect(0.0, 0.0, 1.0, 1.0)].size;
 
-  availWidth = clipSize.width + (_hasVertScroller ? footprint : 0.0);
-  availHeight = clipSize.height + (_hasHorizScroller ? footprint : 0.0);
+  availWidth = clipSize.width + (_hasVertScroller ? footprint : 0.0)
+    + pixel.width;
+  availHeight = clipSize.height + (_hasHorizScroller ? footprint : 0.0)
+    + pixel.height;
 
   /* Only an axis that the client asked to scroll may get a scroller. Gating
      each axis by its requested flag also keeps a disabled axis out of the

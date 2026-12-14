@@ -6330,6 +6330,9 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (void) superviewFrameChanged: (NSNotification*)aNotification
 {
+  CGFloat pixel = [self convertRectFromBase:
+			      NSMakeRect(0.0, 0.0, 1.0, 1.0)].size.width;
+
   if (_autoresizesAllColumnsToFit == YES)
     {
       CGFloat visible_width = [self convertRect: [_super_view bounds]
@@ -6354,8 +6357,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 	NSLog(@"_superview_width %f", _superview_width);
       */
 
-      if (table_width - _superview_width <= 0.001
-	   && table_width - _superview_width >= -0.001)
+      if (fabs(table_width - _superview_width) < pixel)
 	{
 	  // the last column had been sized to fit
 	  [self sizeToFit];
@@ -6400,8 +6402,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 	NSLog(@"_superview_width %f", _superview_width);
       */
 
-      if (table_width - _superview_width <= 0.001
-	   && table_width - _superview_width >= -0.001)
+      if (fabs(table_width - _superview_width) < pixel)
 	{
 	  // the last column had been sized to fit
 	  [self sizeLastColumnToFit];
