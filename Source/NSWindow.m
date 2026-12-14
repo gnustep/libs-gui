@@ -95,6 +95,7 @@
 #import "GSAutoLayoutEngine.h"
 #import "NSToolbarFrameworkPrivate.h"
 #import "NSViewPrivate.h"
+#import <objc/runtime.h>
 #import "NSWindowPrivate.h"
 
 #define GSI_ARRAY_TYPES 0
@@ -5197,7 +5198,7 @@ current key view.<br />
   return YES;
 }
 
-- (void) setFrameFromString: (NSString*)string
+- (BOOL) _getFrame: (NSRect *)frame fromString: (NSString *)string
 {
   NSScanner *scanner = [NSScanner scannerWithString: string];
   NSRect nRect;
@@ -5212,28 +5213,28 @@ current key view.<br />
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad window frame format - x-coord missing");
-      return;
+      return NO;
     }
   fRect.origin.x = value;
 
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad window frame format - y-coord missing");
-      return;
+      return NO;
     }
   fRect.origin.y = value;
 
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad window frame format - width missing");
-      return;
+      return NO;
     }
   fRect.size.width = value;
 
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad window frame format - height missing");
-      return;
+      return NO;
     }
   fRect.size.height = value;
 
@@ -5269,28 +5270,28 @@ current key view.<br />
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad screen frame format - x-coord missing");
-      return;
+      return NO;
     }
   sRect.origin.x = value;
 
   if ([scanner scanInt: &value] == NO)
     {
       NSLog(@"Bad screen frame format - y-coord missing");
-      return;
+      return NO;
     }
   sRect.origin.y = value;
 
   if (![scanner scanInt: &value])
     {
       NSLog(@"Bad screen frame format - width missing");
-      return;
+      return NO;
     }
   sRect.size.width = value;
 
   if (![scanner scanInt: &value])
     {
       NSLog(@"Bad screen frame format - height missing");
-      return;
+      return NO;
     }
   sRect.size.height = value;
 
@@ -5352,10 +5353,18 @@ current key view.<br />
         }
     }
 
-  /*
-   * Set frame.
-   */
-  [self setFrame: fRect display: (_f.visible) ? YES : NO];
+  *frame = fRect;
+  return YES;
+}
+
+- (void) setFrameFromString: (NSString*)string
+{
+  NSRect frame;
+
+  if ([self _getFrame: &frame fromString: string])
+    {
+      [self setFrame: frame display: (_f.visible) ? YES : NO];
+    }
 }
 
 - (BOOL) setFrameUsingName: (NSString*)name
@@ -5496,6 +5505,19 @@ current key view.<br />
   return NSEqualRects(maxRect, _frame);
 }
 
+- (BOOL) _shouldZoomToFrame: (NSRect)frame
+{
+  if ([_delegate respondsToSelector: @selector(windowShouldZoom:toFrame:)])
+    {
+      return [_delegate windowShouldZoom: self toFrame: frame];
+    }
+  else if ([self respondsToSelector: @selector(windowShouldZoom:toFrame:)])
+    {
+      return [self windowShouldZoom: self toFrame: frame];
+    }
+  return YES;
+}
+
 /**
    Performs the zoom method on the receiver.
 */
@@ -5504,6 +5526,8 @@ current key view.<br />
   // FIXME: We should check for the style and highlight the button
   [self zoom: sender];
 }
+
+static char GSZoomUserFrameKey;
 
 /**
    Zooms the receiver.   This method calls the delegate method
@@ -5532,26 +5556,37 @@ current key view.<br />
     && (fabs(NSMinY(maxRect) - NSMinY(_frame)) < DIST))
     {
       // Already in zoomed mode, reset user frame, if stored
+      NSValue *userFrame = objc_getAssociatedObject(self, &GSZoomUserFrameKey);
+      NSString *saved = nil;
+      NSRect frame;
+
       if (_autosaveName != nil)
         {
-          [self setFrameUsingName: _autosaveName];
+          saved = [[NSUserDefaults standardUserDefaults] objectForKey:
+            [NSString stringWithFormat: @"NSWindow Frame %@", _autosaveName]];
+        }
+
+      if (userFrame != nil)
+        {
+          frame = [userFrame rectValue];
+        }
+      else if (saved == nil || [self _getFrame: &frame fromString: saved] == NO)
+        {
+          return;
+        }
+
+      if ([self _shouldZoomToFrame: frame])
+        {
+          objc_setAssociatedObject(self, &GSZoomUserFrameKey, nil,
+                                   OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+          [self setFrame: frame display: YES];
         }
       return;
     }
 
-  if ([_delegate respondsToSelector: @selector(windowShouldZoom:toFrame:)])
+  if ([self _shouldZoomToFrame: maxRect] == NO)
     {
-      if (![_delegate windowShouldZoom: self toFrame: maxRect])
-        {
-          return;
-        }
-    }
-  else if ([self respondsToSelector: @selector(windowShouldZoom:toFrame:)])
-    {
-      if (![self windowShouldZoom: self toFrame: maxRect])
-        {
-          return;
-        }
+      return;
     }
 
   if (_autosaveName != nil)
@@ -5559,6 +5594,9 @@ current key view.<br />
       [self saveFrameUsingName: _autosaveName];
     }
 
+  objc_setAssociatedObject(self, &GSZoomUserFrameKey,
+                           [NSValue valueWithRect: _frame],
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   [self setFrame: maxRect display: YES];
 }
 
