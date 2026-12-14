@@ -1680,10 +1680,10 @@ static inline NSRect buttonCellFrameFromRect(NSRect cellRect)
           // In previous version we decode _buttonCell, we just discard the decoded value here
           id previouslyEncodedButton;
           [aDecoder decodeValueOfObjCType: @encode(id) at: &previouslyEncodedButton];
+          RELEASE(previouslyEncodedButton);
         }
 
       [aDecoder decodeValueOfObjCType: @encode(id) at: &_popUpList];
-      RETAIN(_popUpList);
       [aDecoder decodeValueOfObjCType: @encode(BOOL) at: &_usesDataSource];
       [aDecoder decodeValueOfObjCType: @encode(BOOL) at: &_hasVerticalScroller];
       [aDecoder decodeValueOfObjCType: @encode(BOOL) at: &_completes];
