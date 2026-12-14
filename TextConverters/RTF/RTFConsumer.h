@@ -44,6 +44,10 @@
   NSMutableAttributedString *result;
   Class _class;
   int ignore;
+  int depth;
+  int infoDepth;
+  NSString *infoKey;
+  NSMutableString *infoText;
 }
 
 @end

@@ -58,6 +58,7 @@
                        attributes: (NSDictionary *)attributes;
 
 - (NSString *)_ASCIIfiedString: (NSString *)string;
+- (NSString *)_infoGroup;
 - (NSString *)_headerString;
 - (NSString *)_trailerString;
 - (NSString *)_bodyString;
@@ -318,6 +319,41 @@
     }
 }
 
+- (NSString *)_infoGroup
+{
+  NSString *words[][2] = {
+    {NSTitleDocumentAttribute, @"\\title "},
+    {NSSubjectDocumentAttribute, @"\\subject "},
+    {NSAuthorDocumentAttribute, @"\\author "},
+    {NSKeywordsDocumentAttribute, @"\\keywords "},
+    {NSCommentDocumentAttribute, @"\\doccomm "},
+    {NSCompanyDocumentAttribute, @"\\*\\company "},
+    {NSCopyrightDocumentAttribute, @"\\*\\copyright "}
+  };
+  NSMutableString *group = [NSMutableString string];
+  unsigned int i;
+
+  for (i = 0; i < sizeof(words) / sizeof(words[0]); i++)
+    {
+      id value = [docDict objectForKey: words[i][0]];
+
+      if ([value isKindOfClass: [NSArray class]])
+        {
+          value = [value componentsJoinedByString: @", "];
+        }
+      if ([value length] > 0)
+        {
+          [group appendFormat: @"{%@%@}", words[i][1],
+                 [self _stringWithRTFCharacters: value]];
+        }
+    }
+  if ([group length] == 0)
+    {
+      return @"";
+    }
+  return [NSString stringWithFormat: @"{\\info%@}\n", group];
+}
+
 - (NSString *)documentAttributes
 {
   if (docDict)
@@ -327,6 +363,12 @@
       NSNumber *num;
 
       result = (NSMutableString *)[NSMutableString string];
+
+      [result appendString: [self _infoGroup]];
+      if ([[docDict objectForKey: NSReadOnlyDocumentAttribute] intValue] > 0)
+        {
+          [result appendString: @"\\readonlydoc1"];
+        }
 
       if ((val = [docDict objectForKey: PAPERSIZE]))
         {
