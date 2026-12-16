@@ -49,6 +49,7 @@
 // after a time.
 static NSMutableArray *_availableColorLists = nil;
 static NSLock *_colorListLock = nil;
+static BOOL _colorListFilesLoaded = NO;
 
 static NSColorList *defaultSystemColorList = nil;
 static NSColorList *themeColorList = nil;
@@ -118,7 +119,17 @@ static NSColorList *themeColorList = nil;
   // Serialize access to color list
   [_colorListLock lock];
 
-  [NSColorList _loadAvailableColorLists: nil];
+  if (_colorListFilesLoaded == NO && [name isEqualToString: @"System"])
+    {
+      if (_availableColorLists == nil)
+	{
+	  _availableColorLists = [[NSMutableArray alloc] init];
+	}
+    }
+  else
+    {
+      [NSColorList _loadAvailableColorLists: nil];
+    }
   e = [_availableColorLists objectEnumerator];
   
   while ((r = (NSColorList *)[e nextObject]) != nil) 
@@ -587,7 +598,7 @@ static NSColorList *themeColorList = nil;
 {
   [_colorListLock lock];
   /* FIXME ... we should ensure that we get housekeeping notifications */
-  if (_availableColorLists != nil && aNotification == nil)
+  if (_colorListFilesLoaded && aNotification == nil)
     {
       // Nothing to do ... already loaded
       [_colorListLock unlock];
@@ -610,6 +621,7 @@ static NSColorList *themeColorList = nil;
 	{
 	  [_availableColorLists removeAllObjects];
 	}
+      _colorListFilesLoaded = YES;
       
       /*
        * Keep any pre-loaded system color list.
@@ -672,6 +684,10 @@ static NSColorList *themeColorList = nil;
 	  [_availableColorLists removeLastObject];
 	}
       ASSIGN(defaultSystemColorList, aList);
+      if (_availableColorLists == nil)
+	{
+	  _availableColorLists = [[NSMutableArray alloc] init];
+	}
       [_availableColorLists addObject: aList];
     }
   [_colorListLock unlock];
@@ -688,6 +704,10 @@ static NSColorList *themeColorList = nil;
 	  [_availableColorLists removeObjectAtIndex: 0];
 	}
       ASSIGN(themeColorList, aList);
+      if (_availableColorLists == nil)
+	{
+	  _availableColorLists = [[NSMutableArray alloc] init];
+	}
       [_availableColorLists insertObject: aList atIndex: 0];
     }
   [_colorListLock unlock];
