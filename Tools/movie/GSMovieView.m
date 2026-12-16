@@ -56,15 +56,12 @@
 
 #define BUFFER_SIZE 2048
 
-// Ignore the warning this will produce as it is intentional.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
-
-// Category smash this method to get the proper types.
-@interface NSMovie (AVCodec)
+@interface GSMovieView (Private)
+- (BOOL) _seekPlaybackToTimeAfterStop: (int64_t)timestamp;
 @end
 
-@implementation NSMovie (AVCodec)
+// NSMovieView subclass that does all of the actual work of decoding...
+@implementation GSMovieView
 
 + (NSArray*) movieUnfilteredFileTypes
 {
@@ -104,34 +101,6 @@
   // Convert to sorted array
   return [[result allObjects] sortedArrayUsingSelector:@selector(compare:)];
 }
-
-@end
-
-@interface NSMovieView (AVCodec)
-@end
-
-@implementation NSMovieView (AVCodec)
-
-// Make sure we have all of the video and audio components, to build this...
-+ (id) allocWithZone: (NSZone *)zone
-{
-  if (self == [NSMovieView class])
-    {
-      return [GSMovieView allocWithZone: zone];
-    }
-  return [super allocWithZone: zone];
-}
-
-@end
-
-#pragma clang diagnostic pop
-
-@interface GSMovieView (Private)
-- (BOOL) _seekPlaybackToTimeAfterStop: (int64_t)timestamp;
-@end
-
-// NSMovieView subclass that does all of the actual work of decoding...
-@implementation GSMovieView
 
 - (instancetype) initWithFrame: (NSRect)frame
 {

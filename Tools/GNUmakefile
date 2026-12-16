@@ -29,6 +29,9 @@ include ../config.make
 include ../Version
 
 SUBPROJECTS = $(BUILD_SPEECH) $(BUILD_SOUND) $(BUILD_SPEECH_RECOGNIZER)
+ifneq ($(filter yes 1,$(BUILD_MOVIE)),)
+SUBPROJECTS += movie
+endif
 TOOL_NAME = make_services set_show_service gopen gclose gcloseall
 SERVICE_NAME = GSspell
 
