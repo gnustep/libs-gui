@@ -946,6 +946,7 @@ autoresize(CGFloat oldContainerSize, CGFloat newContainerSize,
   // The set button has been pushed
   NSFontManager *fm = [NSFontManager sharedFontManager];
 
+  [self makeFirstResponder: self];
   [fm modifyFontViaPanel: self];
 }
 
