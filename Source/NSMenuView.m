@@ -1166,6 +1166,12 @@ static float menuBarHeight = 0.0;
 {
   NSRect aRect;
 
+  if (_needsSizing)
+    {
+      [self setNeedsDisplay: YES];
+      return;
+    }
+
   aRect = [self rectOfItemAtIndex: index];
   aRect.origin.x -= _leftBorderOffset;
   aRect.size.width +=  _leftBorderOffset;
