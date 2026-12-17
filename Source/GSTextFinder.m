@@ -28,7 +28,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSNotification.h>
 #import "AppKit/NSApplication.h"
+#import "AppKit/NSBox.h"
 #import "AppKit/NSButton.h"
+#import "AppKit/NSButtonCell.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphics.h"
 #import "AppKit/NSMatrix.h"
@@ -51,6 +53,7 @@
 - (void) _updateReplaceStringFromPanel;
 - (void) _getFindStringFromPasteboard;
 - (void) _putFindStringToPasteboard;
+- (void) _fitPanelToTitles;
 @end
 
 @implementation GSTextFinder
@@ -445,6 +448,241 @@ static GSTextFinder *sharedTextFinder;
   [self _getFindStringFromPasteboard];
 }
 
+static NSString *
+GSFindPanelString(NSString *title)
+{
+  if ([title length] == 0)
+    {
+      return title;
+    }
+  return [GSGuiBundle() localizedStringForKey: title
+                                        value: title
+                                        table: @"GSFindPanel"];
+}
+
+static void
+GSLocalizeFindPanelView(NSView *view)
+{
+  NSEnumerator *e;
+  NSView *sub;
+
+  if ([view isKindOfClass: [NSBox class]])
+    {
+      NSBox *box = (NSBox *)view;
+
+      [box setTitle: GSFindPanelString([box title])];
+    }
+  else if ([view isKindOfClass: [NSMatrix class]])
+    {
+      NSEnumerator *cells = [[(NSMatrix *)view cells] objectEnumerator];
+      NSCell *cell;
+
+      while ((cell = [cells nextObject]) != nil)
+        {
+          [cell setTitle: GSFindPanelString([cell title])];
+        }
+    }
+  else if ([view isKindOfClass: [NSButton class]])
+    {
+      NSButton *button = (NSButton *)view;
+
+      [button setTitle: GSFindPanelString([button title])];
+    }
+  else if ([view isKindOfClass: [NSTextField class]]
+    && ![(NSTextField *)view isEditable])
+    {
+      NSTextField *label = (NSTextField *)view;
+
+      [label setStringValue: GSFindPanelString([label stringValue])];
+    }
+
+  e = [[view subviews] objectEnumerator];
+  while ((sub = [e nextObject]) != nil)
+    {
+      GSLocalizeFindPanelView(sub);
+    }
+}
+
+static CGFloat
+GSFindPanelFitWidth(NSControl *control)
+{
+  return ceil([[control cell] cellSize].width);
+}
+
+static NSComparisonResult
+GSFindPanelLeftToRight(id a, id b, void *context)
+{
+  CGFloat ax = NSMinX([(NSView *)a frame]);
+  CGFloat bx = NSMinX([(NSView *)b frame]);
+
+  if (ax < bx)
+    {
+      return NSOrderedAscending;
+    }
+  return (ax > bx) ? NSOrderedDescending : NSOrderedSame;
+}
+
+static void
+GSFindPanelPlace(NSView *view, CGFloat x, CGFloat width)
+{
+  NSRect frame = [view frame];
+
+  frame.origin.x = x;
+  frame.size.width = width;
+  [view setFrame: frame];
+}
+
+- (void) _fitPanelToTitles
+{
+  NSView *content = [panel contentView];
+  NSMutableArray *labels = [NSMutableArray array];
+  NSMutableArray *leftButtons = [NSMutableArray array];
+  NSMutableArray *rightButtons = [NSMutableArray array];
+  NSBox *scopeBox = (NSBox *)[[replaceScopeMatrix superview] superview];
+  NSBox *optionsBox = (NSBox *)[[ignoreCaseButton superview] superview];
+  NSEnumerator *e;
+  NSView *view;
+  NSRect contentFrame = [content frame];
+  CGFloat margin, gap, groupGap, labelWidth, fieldX, x, width, need;
+  CGFloat contentWidth, rightWidth;
+  NSRect frame;
+
+  if (findText == nil || replaceText == nil
+    || ![scopeBox isKindOfClass: [NSBox class]]
+    || ![optionsBox isKindOfClass: [NSBox class]])
+    {
+      return;
+    }
+
+  e = [[content subviews] objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      if ([view isKindOfClass: [NSButton class]])
+        {
+          SEL action = [(NSButton *)view action];
+
+          if (sel_isEqual(action, @selector(findPrevious:))
+            || sel_isEqual(action, @selector(findNext:)))
+            {
+              [rightButtons addObject: view];
+            }
+          else
+            {
+              [leftButtons addObject: view];
+            }
+        }
+      else if ([view isKindOfClass: [NSTextField class]]
+        && view != findText && view != replaceText && view != messageText)
+        {
+          [labels addObject: view];
+        }
+    }
+  if ([leftButtons count] == 0 || [rightButtons count] == 0
+    || [labels count] == 0)
+    {
+      return;
+    }
+  [leftButtons sortUsingFunction: GSFindPanelLeftToRight context: NULL];
+  [rightButtons sortUsingFunction: GSFindPanelLeftToRight context: NULL];
+
+  margin = NSMinX([[leftButtons objectAtIndex: 0] frame]);
+  gap = NSMinX([findText frame]) - NSMaxX([[labels lastObject] frame]);
+  if (gap < 1.0)
+    {
+      gap = 5.0;
+    }
+  groupGap = NSMinX([[rightButtons objectAtIndex: 0] frame])
+    - NSMaxX([[leftButtons lastObject] frame]);
+
+  labelWidth = NSWidth([[labels lastObject] frame]);
+  e = [labels objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      labelWidth = MAX(labelWidth, GSFindPanelFitWidth((NSControl *)view));
+    }
+  e = [labels objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      GSFindPanelPlace(view, margin, labelWidth);
+    }
+  GSFindPanelPlace(messageText, margin, labelWidth);
+  fieldX = margin + labelWidth + gap;
+
+  {
+    NSSize cellSize = [replaceScopeMatrix cellSize];
+    NSEnumerator *cells = [[replaceScopeMatrix cells] objectEnumerator];
+    NSCell *cell;
+    CGFloat matrixWidth = cellSize.width;
+
+    while ((cell = [cells nextObject]) != nil)
+      {
+        matrixWidth = MAX(matrixWidth, ceil([cell cellSize].width));
+      }
+    need = matrixWidth - cellSize.width;
+    cellSize.width = matrixWidth;
+    [replaceScopeMatrix setCellSize: cellSize];
+    [replaceScopeMatrix sizeToCells];
+    width = NSWidth([scopeBox frame]) + MAX(0.0, need);
+    width = MAX(width, ceil([[scopeBox titleCell] cellSize].width) + 24.0);
+    GSFindPanelPlace(scopeBox, fieldX, width);
+  }
+
+  need = GSFindPanelFitWidth(ignoreCaseButton)
+    - NSWidth([ignoreCaseButton frame]);
+  frame = [ignoreCaseButton frame];
+  frame.size.width += MAX(0.0, need);
+  [ignoreCaseButton setFrame: frame];
+  width = NSWidth([optionsBox frame]) + MAX(0.0, need);
+  width = MAX(width, ceil([[optionsBox titleCell] cellSize].width) + 24.0);
+  GSFindPanelPlace(optionsBox, NSMaxX([scopeBox frame]) + gap, width);
+
+  x = margin;
+  e = [leftButtons objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      width = MAX(NSWidth([view frame]), GSFindPanelFitWidth((NSControl *)view));
+      GSFindPanelPlace(view, x, width);
+      x += width + gap;
+    }
+  rightWidth = 0.0;
+  e = [rightButtons objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      width = MAX(NSWidth([view frame]), GSFindPanelFitWidth((NSControl *)view));
+      GSFindPanelPlace(view, NSMinX([view frame]), width);
+      rightWidth += width + gap;
+    }
+
+  contentWidth = MAX(NSWidth(contentFrame),
+    NSMaxX([optionsBox frame]) + margin);
+  contentWidth = MAX(contentWidth, x - gap + groupGap + rightWidth - gap + margin);
+  contentWidth = ceil(contentWidth);
+
+  x = contentWidth - margin - rightWidth + gap;
+  e = [rightButtons objectEnumerator];
+  while ((view = [e nextObject]) != nil)
+    {
+      GSFindPanelPlace(view, x, NSWidth([view frame]));
+      x += NSWidth([view frame]) + gap;
+    }
+  GSFindPanelPlace(findText, fieldX, contentWidth - margin - fieldX);
+  GSFindPanelPlace(replaceText, fieldX, contentWidth - margin - fieldX);
+  GSFindPanelPlace(optionsBox, NSMinX([optionsBox frame]),
+    contentWidth - margin - NSMinX([optionsBox frame]));
+
+  if (contentWidth > NSWidth(contentFrame))
+    {
+      NSRect panelFrame = [panel frame];
+      NSRect newFrame = [panel frameRectForContentRect:
+        NSMakeRect(0.0, 0.0, contentWidth, NSHeight(contentFrame))];
+
+      newFrame.origin.x = NSMinX(panelFrame);
+      newFrame.origin.y = NSMaxY(panelFrame) - NSHeight(newFrame);
+      [panel setFrame: newFrame display: NO];
+    }
+  [content setNeedsDisplay: YES];
+}
+
 - (BOOL) _loadPanel
 {
   NSDictionary *table =
@@ -457,12 +695,16 @@ static GSTextFinder *sharedTextFinder;
       return NO;
     }
 
+  [panel setTitle: GSFindPanelString([panel title])];
+  GSLocalizeFindPanelView([panel contentView]);
+
   [findText setStringValue: findString];
   [replaceText setStringValue: replaceString];
   [messageText setStringValue: @""];
 
   // FIXME Setting this in gorm does not have an effect
   [panel setFrameAutosaveName: @"NSFindPanel"];
+  [self _fitPanelToTitles];
 
   // Make sure the Find menu is enabled when the panel's field editor is
   // first responder
