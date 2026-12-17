@@ -1273,7 +1273,8 @@ typedef enum {
   GSAppKitDraggingFinished,
   GSAppKitRegionExposed,
   GSAppKitWindowDeminiaturize,
-  GSAppKitAppHide
+  GSAppKitAppHide,
+  GSAppKitWindowZoom
 } GSAppKitSubtype;
 #endif
 
