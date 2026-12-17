@@ -363,7 +363,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
       _coordinates_valid = YES;
       _rFlags.flipped_view = isFlipped;
 
-      if (!_window && !_super_view)
+      if ((!_window && !_super_view) || self == viewIsPrinting)
         {
           _visibleRect = _bounds;
           [_matrixToWindow makeIdentityMatrix];
@@ -4416,6 +4416,14 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (BOOL) knowsPageRange: (NSRange*)range
 {
+  int first = 1;
+  int last = 0;
+
+  if ([self knowsPagesFirst: &first last: &last] && last >= first)
+    {
+      *range = NSMakeRange(first, last - first + 1);
+      return YES;
+    }
   return NO;
 }
 
