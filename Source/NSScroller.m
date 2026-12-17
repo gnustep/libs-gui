@@ -1306,7 +1306,7 @@ static float	buttonsOffset = 1.0; // buttonsWidth = sw - 2*buttonsOffset
 		  y += buttonsSize;
 		}
 	    }
-	  else
+	  else if (_arrowsPosition != NSScrollerArrowsNone)
 	    {
 	      y += buttonsWidth + buttonsOffset;
 	    }

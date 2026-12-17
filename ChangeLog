@@ -1,3 +1,9 @@
+2026-12-16  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Source/NSScroller.m (-rectForPart:): Do not shift the knob by an
+	arrow when the scroller has no arrows.
+	* Tests/gui/NSScroller/knobWithoutArrows.m: New test.
+
 2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
 
 	* Source/GSDragView.m (-init): Mark the drag window as not opaque.
