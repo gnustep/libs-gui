@@ -36,12 +36,14 @@ NSDictionary *NSDictionaryFromAVPacket(AVPacket *packet)
 {
   NSData *data = [NSData dataWithBytes: packet->data length: packet->size];
   NSNumber *pts = [NSNumber numberWithLongLong: packet->pts];
+  NSNumber *dts = [NSNumber numberWithLongLong: packet->dts];
   NSNumber *duration = [NSNumber numberWithInt: packet->duration];
   NSNumber *flags = [NSNumber numberWithInt: packet->flags];
 
   return [NSDictionary dictionaryWithObjectsAndKeys:
 			 data, @"data",
 		       pts, @"pts",
+		       dts, @"dts",
 		       duration, @"duration",
 		       flags, @"flags",
 		       nil];
@@ -59,6 +61,8 @@ AVPacket AVPacketFromNSDictionary(NSDictionary *dict)
   packet->data = (uint8_t *)[data bytes];
   packet->size = (int)[data length];
   packet->pts = [pts longLongValue];
+  packet->dts = [dict objectForKey: @"dts"] != nil
+    ? [[dict objectForKey: @"dts"] longLongValue] : AV_NOPTS_VALUE;
   packet->duration = [duration intValue];
   packet->flags = [flags intValue];
 
