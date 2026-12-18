@@ -220,6 +220,7 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                             @"NSCell", @"customCell",
                             @"NSCustomObject5", @"customObject",
                             @"IBOutletConnection", @"outlet",
+                            @"IBOutletCollectionConnection", @"outletCollection",
                             @"IBActionConnection", @"action",
                             @"NSNibBindingConnector", @"binding",
                             @"NSWindowTemplate", @"window",
@@ -247,7 +248,8 @@ static NSArray      *XmlBoolDefaultYes  = nil;
                                             @"row", @"column", nil];
           RETAIN(XmlReferenceAttributes);
 
-          XmlConnectionRecordTags = [NSArray arrayWithObjects: @"action", @"outlet", @"binding", nil];
+          XmlConnectionRecordTags = [NSArray arrayWithObjects: @"action", @"outlet",
+            @"outletCollection", @"binding", nil];
           RETAIN(XmlConnectionRecordTags);
 
           XmlConstraintRecordTags = [NSArray arrayWithObject: @"constraint"];
