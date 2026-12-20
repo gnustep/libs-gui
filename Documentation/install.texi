@@ -50,6 +50,44 @@ shell prompt. You may want to use some of the optional arguments to the
 @file{configure} program. Type @code{configure --help} for a list. GNUstep
 specific options are at the end of this list (if any).
 
+@subsection Haiku
+
+Install GNUstep Make, an Objective-C runtime, and GNUstep Base before
+configuring the GUI library.  GNUstep Make must provide Haiku shared-library
+and bundle linking rules.  If a bundle link fails with
+@samp{-pthread: command not found}, the installed Make package lacks those
+rules; rebuild it with Haiku target support before building Base and GUI.
+Build Base with XML support enabled, since GUI's interface loaders use
+classes such as @code{NSXMLElement}.  A Base library configured with
+@option{--disable-xml} cannot load the GUI shared library.
+
+The Haiku packages containing shared
+libraries do not necessarily include their development headers.  Install
+the development packages for the image libraries as well:
+
+@example
+pkgman install tiff_devel libjpeg_turbo_devel libpng16_devel
+@end example
+
+Haiku uses @env{LIBRARY_PATH} to locate shared libraries at runtime.
+When this variable is set, retain the system library directories so that
+tools such as @command{make} and @command{clang} can still run.  Set it
+before sourcing @file{GNUstep.sh}, which adds the GNUstep library
+directories.  For example, with GNUstep installed in @file{~/GNUstep}:
+
+@example
+export LIBRARY_PATH="$@{LIBRARY_PATH:+$LIBRARY_PATH:@}/boot/system/non-packaged/lib:/boot/system/lib"
+. ~/GNUstep/System/Library/Makefiles/GNUstep.sh
+./configure
+make
+@end example
+
+ICU and Aspell are optional.  Install their development packages to
+enable them, or use @option{--disable-icu} and @option{--disable-aspell}
+when configuring without them.  A window-system backend from
+@samp{gnustep-back} is also needed to run GUI applications after installing
+this library.
+
 @node Compilation, Installing, Configuration, Top
 @section Compilation
 

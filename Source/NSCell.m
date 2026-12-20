@@ -3140,7 +3140,9 @@ static NSColor *dtxtCol;
     {
       NSAttributedString *attrstring = AUTORELEASE([[NSAttributedString alloc] initWithString: aString
                                                                                    attributes: attributes]);
-      return [self _drawAttributedText: attrstring inFrame: cellFrame];
+      RELEASE (attributes);
+      [self _drawAttributedText: attrstring inFrame: cellFrame];
+      return;
     }
 
   /** Important: text should always be vertically centered without
