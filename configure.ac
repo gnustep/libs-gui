@@ -611,18 +611,47 @@ AC_ARG_ENABLE(speech,
   [  --disable-speech          Disable speech server],,
   enable_speech=yes)
 BUILD_SPEECH=
+SPEECH_ENGINES=
+SPEECH_LIBS=
 
-# has flite, for speech synthesis.
+# Load eSpeak NG at runtime so Flite remains usable if it is removed.
+if test "$enable_speech" = yes; then
+  saved_LIBS="$LIBS"
+  AC_SEARCH_LIBS([dlopen], [dl], [
+    AC_CACHE_CHECK([for the eSpeak NG runtime], [gui_cv_espeak_ng], [
+      AC_RUN_IFELSE([AC_LANG_PROGRAM([[#include "Tools/speech/ESpeakNG.h"]],
+        [[void *lib = openESpeakNG();
+          return !lib || !dlsym(lib, "espeak_Initialize");]])],
+        [gui_cv_espeak_ng=yes], [gui_cv_espeak_ng=no],
+        [AC_CHECK_LIB([espeak-ng], [espeak_Initialize],
+          [gui_cv_espeak_ng=yes], [gui_cv_espeak_ng=no])])
+    ])
+    if test "$gui_cv_espeak_ng" = yes; then
+      SPEECH_ENGINES=ESpeakNGSpeechEngine.m
+      if test "$ac_cv_search_dlopen" != "none required"; then
+        SPEECH_LIBS="$ac_cv_search_dlopen"
+      fi
+    fi
+  ])
+  LIBS="$saved_LIBS"
+fi
+
+# Flite requires a compiled-in voice.
 AC_CHECK_LIB(flite, new_utterance, have_speech=yes, have_speech=no)
 AC_CHECK_HEADERS(flite/flite.h, have_flite=yes, have_flite=no)
 if test "$have_flite" = yes -a "$have_speech" = yes -a "$enable_speech" = yes; then
-   BUILD_SPEECH="speech say"
    FLITE_BASE_LIBS="-lflite_usenglish -lflite_cmulex -lflite"
    AC_CHECK_LIB(flite_cmu_us_kal16, register_cmu_us_kal16, have_kal16=yes, have_kal16=no, $FLITE_BASE_LIBS)
-   if test $have_kal16 = no; then
-      BUILD_SPEECH=
+   if test "$have_kal16" = yes; then
+      SPEECH_ENGINES="$SPEECH_ENGINES FliteSpeechEngine.m"
+      SPEECH_LIBS="$SPEECH_LIBS -lflite_cmu_us_kal16 $FLITE_BASE_LIBS"
    fi
 fi
+if test -n "$SPEECH_ENGINES"; then
+  BUILD_SPEECH="speech say"
+fi
+AC_SUBST(SPEECH_ENGINES)
+AC_SUBST(SPEECH_LIBS)
 AC_SUBST(BUILD_SPEECH)
 
 #--------------------------------------------------------------------

@@ -1,10 +1,17 @@
 #import "GSSpeechEngine.h"
 
-/**
- * Dummy implementation of a speech engine.  Doesn't do anything.
- */
 @implementation GSSpeechEngine
-+ (GSSpeechEngine*)defaultSpeechEngine { return [[self new] autorelease]; }
++ (GSSpeechEngine*)defaultSpeechEngine
+{
+  GSSpeechEngine *engine = [NSClassFromString(@"ESpeakNGSpeechEngine") new];
+
+  if (engine == nil)
+    {
+      engine = [NSClassFromString(@"FliteSpeechEngine") new];
+    }
+  return [engine autorelease];
+}
+
 - (void)startSpeaking: (NSString*)aString notifyWhenDone: (id)anObject{}
 - (void)stopSpeaking {}
 - (BOOL)isSpeaking { return NO; }
