@@ -3,6 +3,9 @@
 	* Source/NSOutlineView.m (-frameOfOutlineCellAtRow:): Measure the
 	disclosure triangle from the outline column, not from column 0.
 	* Tests/gui/NSOutlineView/outlineColumnFrame.m: New test.
+	* Source/NSScroller.m (-rectForPart:): Do not shift the knob by an
+	arrow when the scroller has no arrows.
+	* Tests/gui/NSScroller/knobWithoutArrows.m: New test.
 
 2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
 
