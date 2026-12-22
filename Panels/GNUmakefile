@@ -28,7 +28,7 @@ PACKAGE_NAME = gnustep-gui
 GNUSTEP_LOCAL_ADDITIONAL_MAKEFILES=../gui.make
 include $(GNUSTEP_MAKEFILES)/common.make
 
-LANGUAGES = English Italian Spanish
+LANGUAGES = English French Italian Spanish
 LOCALIZED_RESOURCE_COMPONENTS = \
   GSDataLinkPanel.gorm \
   GSPageLayout.gorm \
