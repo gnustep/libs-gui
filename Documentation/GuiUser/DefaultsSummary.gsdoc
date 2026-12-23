@@ -228,9 +228,10 @@
 	  <term>GSSuppressAppIcon</term>
 	  <desc>
           <p>
-	  A boolean value, <code>NO</code> by default. Specifies wether the
-	  application icon window should not be displayed. Set to <code>YES</code>
-	  for background server applications.
+	  A boolean value, <code>NO</code> by default. Specifies whether the
+	  application icon window is left out. When set to <code>YES</code>
+	  the window is not created at all, as wanted for background server
+	  applications and for desktops that do not show application icons.
           </p>
 	  </desc>
 	  <term>GSControlKeyString</term>
