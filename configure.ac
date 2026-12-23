@@ -681,11 +681,10 @@ AS_IF([test "x$enable_movie" = "xyes"], [
     if test -n "$PKG_CONFIG"; then
       if $PKG_CONFIG --exists libavformat libavutil libswscale libswresample; then
         have_movie_pkgs=yes
-      else
-        CPPFLAGS="${orig_CPPFLAGS}"
-        LIBS="${orig_LIBS}"
       fi
     fi
+    CPPFLAGS="${orig_CPPFLAGS}"
+    LIBS="${orig_LIBS}"
   fi
 ])
 AC_SUBST(MOVIE_BASE_LIBS)

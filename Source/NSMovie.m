@@ -37,6 +37,7 @@
 
 #import "AppKit/NSMovie.h"
 #import "AppKit/NSPasteboard.h"
+#import "GSGuiPrivate.h"
 
 NSString *_writeDataToTempFile(NSData *data)
 {
@@ -58,11 +59,23 @@ NSString *_writeDataToTempFile(NSData *data)
 
 + (NSArray *) movieUnfilteredFileTypes
 {
+  Class	c = GSMovieViewClass();
+
+  if (c != Nil)
+    {
+      return [c movieUnfilteredFileTypes];
+    }
   return [NSArray array];
 }
 
 + (NSArray *) movieUnfilteredPasteboardTypes
 {
+  Class	c = GSMovieViewClass();
+
+  if (c != Nil)
+    {
+      return [c movieUnfilteredPasteboardTypes];
+    }
   return [NSArray array];
 }
 
