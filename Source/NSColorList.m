@@ -49,6 +49,9 @@
 // after a time.
 static NSMutableArray *_availableColorLists = nil;
 static NSLock *_colorListLock = nil;
+static BOOL _colorListFilesLoaded = NO;
+static NSColorList *_fileSystemColorList = nil;
+static NSString *_fileSystemColorListPath = nil;
 
 static NSColorList *defaultSystemColorList = nil;
 static NSColorList *themeColorList = nil;
@@ -60,6 +63,8 @@ static NSColorList *themeColorList = nil;
  * lists have already been loaded, and only load if they haven't been.
  */
 + (void) _loadAvailableColorLists: (NSNotification*)aNotification;
+
++ (void) _loadSystemColorList;
 
 /* Set the default system color list ... to be used if no system color
  * list has been loaded from file.  This should always be the last of
@@ -115,10 +120,22 @@ static NSColorList *themeColorList = nil;
   NSColorList  *r;
   NSEnumerator *e;
 
+  if ([name isEqualToString: @"System"])
+    {
+      [NSColor whiteColor]; // NB This ensures that the System color list is defined
+    }
+
   // Serialize access to color list
   [_colorListLock lock];
 
-  [NSColorList _loadAvailableColorLists: nil];
+  if (_colorListFilesLoaded == NO && [name isEqualToString: @"System"])
+    {
+      [NSColorList _loadSystemColorList];
+    }
+  else
+    {
+      [NSColorList _loadAvailableColorLists: nil];
+    }
   e = [_availableColorLists objectEnumerator];
   
   while ((r = (NSColorList *)[e nextObject]) != nil) 
@@ -587,7 +604,7 @@ static NSColorList *themeColorList = nil;
 {
   [_colorListLock lock];
   /* FIXME ... we should ensure that we get housekeeping notifications */
-  if (_availableColorLists != nil && aNotification == nil)
+  if (_colorListFilesLoaded && aNotification == nil)
     {
       // Nothing to do ... already loaded
       [_colorListLock unlock];
@@ -610,6 +627,7 @@ static NSColorList *themeColorList = nil;
 	{
 	  [_availableColorLists removeAllObjects];
 	}
+      _colorListFilesLoaded = YES;
       
       /*
        * Keep any pre-loaded system color list.
@@ -643,10 +661,19 @@ static NSColorList *themeColorList = nil;
 	      if ([[file pathExtension] isEqualToString: @"clr"])
 		{
 		  NSString	*name;
+		  NSString	*path;
 
 		  name = [file stringByDeletingPathExtension];
-		  newList = [[NSColorList alloc] initWithName: name
-		    fromFile: [dir stringByAppendingPathComponent: file]];
+		  path = [dir stringByAppendingPathComponent: file];
+		  if ([path isEqualToString: _fileSystemColorListPath])
+		    {
+		      newList = RETAIN(_fileSystemColorList);
+		    }
+		  else
+		    {
+		      newList = [[NSColorList alloc] initWithName: name
+							 fromFile: path];
+		    }
 		  [_availableColorLists addObject: newList];
 		  RELEASE(newList);
 		}
@@ -657,8 +684,49 @@ static NSColorList *themeColorList = nil;
         {
 	  [_availableColorLists addObject: defaultSystemColorList];
 	}
+      DESTROY(_fileSystemColorList);
+      DESTROY(_fileSystemColorListPath);
       [_colorListLock unlock];
     }
+}
+
++ (void) _loadSystemColorList
+{
+  [_colorListLock lock];
+  if (_availableColorLists == nil)
+    {
+      NSString		*dir;
+      NSEnumerator	*e;
+      NSFileManager	*fm = [NSFileManager defaultManager];
+
+      _availableColorLists = [[NSMutableArray alloc] init];
+      if (themeColorList != nil)
+	{
+	  [_availableColorLists addObject: themeColorList];
+	}
+
+      e = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
+	NSAllDomainsMask, YES) objectEnumerator];
+      while ((dir = (NSString *)[e nextObject]))
+	{
+	  dir = [dir stringByAppendingPathComponent: @"Colors"];
+	  if ([[fm directoryContentsAtPath: dir] containsObject: @"System.clr"])
+	    {
+	      ASSIGN(_fileSystemColorListPath,
+		[dir stringByAppendingPathComponent: @"System.clr"]);
+	      _fileSystemColorList = [[NSColorList alloc]
+		initWithName: @"System" fromFile: _fileSystemColorListPath];
+	      [_availableColorLists addObject: _fileSystemColorList];
+	      break;
+	    }
+	}
+
+      if (defaultSystemColorList != nil)
+	{
+	  [_availableColorLists addObject: defaultSystemColorList];
+	}
+    }
+  [_colorListLock unlock];
 }
 
 + (void) _setDefaultSystemColorList: (NSColorList*)aList
