@@ -1,57 +1,49 @@
 #import "ObjectTesting.h"
 #import <Foundation/NSData.h>
 #import <Foundation/NSAutoreleasePool.h>
-#import <Foundation/NSDictionary.h>
 #import <AppKit/NSBitmapImageRep.h>
 #import <AppKit/NSGraphics.h>
+
+@interface NSBitmapImageRep (jpegProbeLeak)
++ (BOOL) _bitmapIsJPEG: (NSData *)imageData;
+@end
 
 #if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
 #include <malloc.h>
 
 /*
- * Compare heap growth from N PNG probes with growth from N TIFF probes in
- * the same process.  mallinfo2().uordblks tracks the allocator's high-water
- * mark, so absolute growth per format is often nonzero in CI even without a
- * leak (arenas are retained).  The #1010 leak only affects TIFF (JPEG probe
- * before TIFF decode), so excess TIFF growth over PNG should stay small once
- * the source manager is freed on the JPEG error path.
+ * Heap growth from repeated +_bitmapIsJPEG: on non-JPEG bytes.  This is the
+ * code path that leaked the libjpeg source manager (#1010); TIFF decoding is
+ * not involved.  mallinfo2().uordblks is high-water arena usage, so allow
+ * modest slack but catch ~72-byte-per-call leaks (500 calls is about 36 KiB).
  */
 static long
-tiffHeapExcessOverPng (NSData *tiff, NSData *png, int calls)
+heapGrowthForJpegProbe (NSData *data, int calls)
 {
-  struct mallinfo2 before, mid, after;
+  struct mallinfo2 before, after;
   int i;
 
   for (i = 0; i < 20; i++)
     {
       NSAutoreleasePool *pool = [NSAutoreleasePool new];
-      [NSBitmapImageRep imageRepsWithData: png];
-      [NSBitmapImageRep imageRepsWithData: tiff];
+      [NSBitmapImageRep _bitmapIsJPEG: data];
       [pool release];
     }
   before = mallinfo2 ();
   for (i = 0; i < calls; i++)
     {
       NSAutoreleasePool *pool = [NSAutoreleasePool new];
-      [NSBitmapImageRep imageRepsWithData: png];
-      [pool release];
-    }
-  mid = mallinfo2 ();
-  for (i = 0; i < calls; i++)
-    {
-      NSAutoreleasePool *pool = [NSAutoreleasePool new];
-      [NSBitmapImageRep imageRepsWithData: tiff];
+      [NSBitmapImageRep _bitmapIsJPEG: data];
       [pool release];
     }
   after = mallinfo2 ();
-  return ((long) after.uordblks - (long) mid.uordblks)
-       - ((long) mid.uordblks - (long) before.uordblks);
+  return (long) after.uordblks - (long) before.uordblks;
 }
 #endif
 
 /*
- * Regression for gnustep/libs-gui #1010: +imageRepsWithData: on TIFF data
- * must not leak the libjpeg source manager allocated while probing for JPEG.
+ * Regression for gnustep/libs-gui #1010: +_bitmapIsJPEG: on TIFF data must not
+ * leak the libjpeg source manager allocated while probing for JPEG.
  */
 int
 main ()
@@ -60,11 +52,14 @@ main ()
 #if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
   NSBitmapImageRep *rep;
   NSData           *tiff;
-  NSData           *png;
-  long              excess;
+  long              growth;
   const int         calls = 500;
-  /* The leaked manager is ~72 bytes per TIFF call; allow some paired noise. */
-  const long        maxExcessBytes = (long) calls * 32L;
+  /*
+   * With the source manager freed on the error path, repeated probes only
+   * bump glibc arena high-water (roughly 50 KiB here).  Without the fix an
+   * extra ~80 bytes per call leaks (~40 KiB over 500 calls).
+   */
+  const long        maxGrowthBytes = (long) calls * 140L;
 
   rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL
                                                 pixelsWide: 4
@@ -77,15 +72,13 @@ main ()
                                                bytesPerRow: 0
                                               bitsPerPixel: 0];
   tiff = [rep TIFFRepresentation];
-  png = [rep representationUsingType: NSPNGFileType
-                          properties: [NSDictionary dictionary]];
 
-  excess = tiffHeapExcessOverPng (tiff, png, calls);
+  growth = heapGrowthForJpegProbe (tiff, calls);
 
-  PASS (excess <= maxExcessBytes,
-        "TIFF +imageRepsWithData: does not leak more than PNG "
-        "(excess %ld bytes over %d calls, limit %ld)",
-        excess, calls, maxExcessBytes);
+  PASS (growth <= maxGrowthBytes,
+        "+_bitmapIsJPEG: does not leak on non-JPEG TIFF data "
+        "(growth %ld bytes over %d calls, limit %ld)",
+        growth, calls, maxGrowthBytes);
 
   DESTROY (rep);
 #else
