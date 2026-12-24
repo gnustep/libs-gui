@@ -282,15 +282,27 @@ static font_role_info_t font_roles[RoleMax]={
 static BOOL did_init_font_roles;
 
 /*
-Called by getNSFont, since font_roles is only accessed from that function
-(or fontNameForRole, which is only called by getNSFont). This assures that the
-function is called before the table is used, and that it's called _after_ the
-backend has been loaded (or, if it isn't, the _fontWithName:... calls will
-fail anyway).
+Called by getNSFont and -_replacementFontName, since font_roles is only
+accessed from those (or fontNameForRole, which is only called by getNSFont).
+This assures that the function is called before the table is used, and that
+it's called _after_ the backend has been loaded (or, if it isn't, the
+_fontWithName:... calls will fail anyway).
 */
 static void init_font_roles(void)
 {
-  GSFontEnumerator *e = [GSFontEnumerator sharedEnumerator];
+  GSFontEnumerator *e;
+
+  if (did_init_font_roles)
+    {
+      return;
+    }
+  [roleLock lock];
+  if (did_init_font_roles)
+    {
+      [roleLock unlock];
+      return;
+    }
+  e = [GSFontEnumerator sharedEnumerator];
 
   /* Retain the returned names: they are kept for the lifetime of the process
      and used again later (e.g. in newKeyForFont).  A backend that returns an
@@ -300,6 +312,8 @@ static void init_font_roles(void)
   ASSIGN(font_roles[RoleBoldSystemFont].defaultFont, [e defaultBoldSystemFontName]);
   ASSIGN(font_roles[RoleUserFixedPitchFont].defaultFont,
          [e defaultFixedPitchFontName]);
+  did_init_font_roles = YES;
+  [roleLock unlock];
 }
 
 
@@ -345,16 +359,7 @@ static NSFont *getNSFont(CGFloat fontSize, int role)
 
   NSCAssert(role > RoleExplicit && role < RoleMax, @"Invalid font role.");
 
-  if (!did_init_font_roles)
-    {
-      [roleLock lock];
-      if (!did_init_font_roles)
-	{
-	  init_font_roles();
-	  did_init_font_roles = YES;
-	}
-      [roleLock unlock];
-    }
+  init_font_roles();
 
   font_role = role * 2;
 
@@ -812,6 +817,7 @@ static void setNSFont(NSString *key, NSFont *font)
 */
 - (NSString*) _replacementFontName
 {
+  init_font_roles();
   if (([fontName isEqualToString: @"Helvetica"] &&
        ![font_roles[RoleSystemFont].defaultFont isEqualToString: @"Helvetica"])
       || ([fontName isEqualToString: @"LucidaGrande"]))
