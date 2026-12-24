@@ -25,16 +25,13 @@
 #import "GSSpeechRecognitionEngine.h"
 #import <Foundation/NSDistributedNotificationCenter.h>
 
+#ifdef HAVE_POCKETSPHINX_ENDPOINTER
+#include <pocketsphinx.h>
+#include <portaudio.h>
+#else
 #include <sphinxbase/err.h>
 #include <sphinxbase/ad.h>
 #include <pocketsphinx/pocketsphinx.h>
-
-/**
- * Implementation of a speech engine using pocketsphinx.  This should be the default
- * for resource-constrained platforms.
- */
-
-#define MODELDIR "/share/pocketsphinx/model"
 
 static const arg_t cont_args_def[] = {
     POCKETSPHINX_OPTIONS,
@@ -62,17 +59,12 @@ static const arg_t cont_args_def[] = {
     CMDLN_EMPTY_OPTION
 };
 
+#endif
+
 @interface PocketsphinxSpeechRecognitionEngine : GSSpeechRecognitionEngine
 {
   ps_decoder_t *ps;
-  cmd_ln_t *config;
-  FILE *fh;
-  char const *uttid;
-  int16 buf[512];
-  int rv;
-  int32 score;
   NSThread *_listeningThread;
-  id<NSSpeechRecognizerDelegate> _delegate;
 }
 @end
 
@@ -82,26 +74,47 @@ static const arg_t cont_args_def[] = {
 {
   if ((self = [super init]) != nil)
     {
-      char *arg[3];
-      arg[0] = "";
-      arg[1] = "-inmic";
-      arg[2] = "yes";
+#ifdef HAVE_POCKETSPHINX_ENDPOINTER
+      ps_config_t *config = ps_config_init(NULL);
 
-      config = cmd_ln_parse_r(NULL, cont_args_def, 3, arg, TRUE);
-      // turn off pocketsphinx output
-      err_set_logfp(NULL);
-      err_set_debug_level(0);
-      ps_default_search_args(config);
-      ps = ps_init(config);
+      if (config != NULL)
+        {
+          ps_config_set_str(config, "loglevel", "ERROR");
+          ps_default_search_args(config);
+          ps = ps_init(config);
+          ps_config_free(config);
+        }
+#else
+      char *arg[] = { "", "-inmic", "yes" };
+      cmd_ln_t *config = cmd_ln_parse_r(NULL, cont_args_def, 3, arg, TRUE);
+
+      if (config != NULL)
+        {
+          err_set_logfp(NULL);
+          err_set_debug_level(0);
+          ps_default_search_args(config);
+          ps = ps_init(config);
+          cmd_ln_free_r(config);
+        }
+#endif
       if (ps == NULL)
         {
-          cmd_ln_free_r(config);
-          NSLog(@"Could not start server");
+          NSLog(@"Could not initialize PocketSphinx");
+          RELEASE(self);
           return nil;
         }
-      _listeningThread = nil;
     }
   return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(_listeningThread);
+  if (ps != NULL)
+    {
+      ps_free(ps);
+    }
+  [super dealloc];
 }
 
 - (void) _recognizedWord: (NSString *)word
@@ -112,6 +125,117 @@ static const arg_t cont_args_def[] = {
                 userInfo: nil];
 }
 
+- (void) finishUtterance
+{
+  const char *hyp;
+
+  if (ps_end_utt(ps) < 0)
+    {
+      return;
+    }
+  hyp = ps_get_hyp(ps, NULL);
+  if (hyp != NULL)
+    {
+      NSString *word = [[NSString alloc] initWithUTF8String: hyp];
+
+      [self performSelectorOnMainThread: @selector(_recognizedWord:)
+                             withObject: word
+                          waitUntilDone: NO];
+      RELEASE(word);
+    }
+}
+
+#ifdef HAVE_POCKETSPHINX_ENDPOINTER
+- (void) recognize
+{
+  int rate = ps_config_int(ps_get_config(ps), "samprate");
+  ps_endpointer_t *ep = ps_endpointer_init(0, 0, PS_VAD_LOOSE, rate, 0);
+  PaStream *stream = NULL;
+  PaError error;
+  size_t size;
+  int16 *frame;
+  BOOL started = NO;
+
+  if (ep == NULL)
+    {
+      NSLog(@"Could not initialize PocketSphinx speech detection");
+      return;
+    }
+  size = ps_endpointer_frame_size(ep);
+  frame = malloc(size * sizeof(*frame));
+  if (frame == NULL)
+    {
+      ps_endpointer_free(ep);
+      return;
+    }
+
+  error = Pa_Initialize();
+  if (error != paNoError)
+    {
+      goto done;
+    }
+  error = Pa_OpenDefaultStream(&stream, 1, 0, paInt16, rate, size, NULL, NULL);
+  if (error != paNoError)
+    {
+      goto terminate;
+    }
+  error = Pa_StartStream(stream);
+  while (error == paNoError && ![[NSThread currentThread] isCancelled])
+    {
+      const int16 *speech;
+
+      // The endpointer requires exactly one complete frame per call.
+      error = Pa_ReadStream(stream, frame, size);
+      if (error == paInputOverflowed)
+        {
+          // PortAudio dropped older samples but filled the current frame.
+          error = paNoError;
+        }
+      if (error != paNoError)
+        {
+          break;
+        }
+      speech = ps_endpointer_process(ep, frame);
+      if (speech == NULL)
+        {
+          continue;
+        }
+      if (!started)
+        {
+          if (ps_start_utt(ps) < 0)
+            {
+              NSLog(@"Failed to start utterance");
+              break;
+            }
+          started = YES;
+        }
+      if (ps_process_raw(ps, speech, size, 0, 0) < 0)
+        {
+          NSLog(@"Failed to decode speech");
+          break;
+        }
+      if (!ps_endpointer_in_speech(ep))
+        {
+          [self finishUtterance];
+          started = NO;
+        }
+    }
+  if (started)
+    {
+      ps_end_utt(ps);
+    }
+  Pa_CloseStream(stream);
+terminate:
+  Pa_Terminate();
+done:
+  if (error != paNoError)
+    {
+      NSLog(@"Speech recognition audio error: %s", Pa_GetErrorText(error));
+    }
+  free(frame);
+  ps_endpointer_free(ep);
+}
+#else
 /*
  * NOTE: This code is derived from continuous.c under pocketsphinx 
  *       which is MIT licensed
@@ -128,7 +252,7 @@ static const arg_t cont_args_def[] = {
   int16 adbuf[2048];
   BOOL utt_started, in_speech;
   int32 k;
-  char const *hyp;
+  cmd_ln_t *config = ps_get_config(ps);
 
   NSDebugLog(@"** Starting speech recognition loop");
   if ((ad = ad_open_dev(cmd_ln_str_r(config, "-adcdev"),
@@ -142,19 +266,21 @@ static const arg_t cont_args_def[] = {
   if (ad_start_rec(ad) < 0)
     {
       NSLog(@"Failed to start recording");
+      ad_close(ad);
       return;
     }
   
   if (ps_start_utt(ps) < 0)
     {
       NSLog(@"Failed to start utterance");
+      ad_close(ad);
       return;
     }
   
   utt_started = NO;
   NSDebugLog(@"Ready.... <%@, %d>", _listeningThread, [_listeningThread isCancelled]);
   
-  while([_listeningThread isCancelled] == NO && _listeningThread != nil)
+  while (![[NSThread currentThread] isCancelled])
     {
       if ((k = ad_read(ad, adbuf, 2048)) < 0)
         {
@@ -174,18 +300,7 @@ static const arg_t cont_args_def[] = {
       if (!in_speech && utt_started)
         {
           /* speech -> silence transition, time to start new utterance  */
-          ps_end_utt(ps);
-          hyp = ps_get_hyp(ps, NULL);
-          if (hyp != NULL)
-            {
-              NSString *recognizedString = [NSString stringWithCString: hyp
-                                                              encoding: NSUTF8StringEncoding];
-              [self performSelectorOnMainThread: @selector(_recognizedWord:)
-                                     withObject: recognizedString
-                                  waitUntilDone: NO];
-              NSDebugLog(@"Word: %s", hyp);
-            }
-          
+          [self finishUtterance];
           if (ps_start_utt(ps) < 0)
             {
               NSLog(@"Failed to start utterance");
@@ -202,11 +317,21 @@ static const arg_t cont_args_def[] = {
   ad_close(ad);
 }
 
+#endif
+
+- (void) listen
+{
+  NSAutoreleasePool *pool = [NSAutoreleasePool new];
+
+  [self recognize];
+  [pool drain];
+}
+
 - (void) start
 {
   _listeningThread =
     [[NSThread alloc] initWithTarget: self
-                            selector: @selector(recognize)
+                            selector: @selector(listen)
                               object: nil];
   [_listeningThread setName: @"Speech Recognition Loop"];
   NSLog(@"Starting - Thread info for speech recognition server %@", _listeningThread);

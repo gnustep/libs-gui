@@ -7256,76 +7256,89 @@ fi
 
 BUILD_SPEECH_RECOGNIZER=
 
-# has pocketsphinx, for speech recognition.
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for ps_start_utt in -lpocketsphinx" >&5
-printf %s "checking for ps_start_utt in -lpocketsphinx... " >&6; }
-if test ${ac_cv_lib_pocketsphinx_ps_start_utt+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e) ac_check_lib_save_LIBS=$LIBS
-LIBS="-lpocketsphinx  $LIBS"
-cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+# PocketSphinx 5 replaces SphinxBase audio capture and ps_get_in_speech.
+# Probe the API since the older Debian packages report version "5prealpha".
+if test "$enable_speech_recognizer" = yes && test -n "$PKG_CONFIG"; then
+  saved_CPPFLAGS="$CPPFLAGS"
+  saved_LIBS="$LIBS"
+  for audio in portaudio-2.0 sphinxbase; do
+    if ! $PKG_CONFIG --exists pocketsphinx $audio; then
+      continue
+    fi
+    ps_cflags=`$PKG_CONFIG --cflags pocketsphinx $audio`
+    ps_libs=`$PKG_CONFIG --libs pocketsphinx $audio`
+    CPPFLAGS="$ps_cflags $saved_CPPFLAGS"
+    LIBS="$ps_libs $saved_LIBS"
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for PocketSphinx with $audio" >&5
+printf %s "checking for PocketSphinx with $audio... " >&6; }
+    if test "$audio" = portaudio-2.0; then
+      cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 /* end confdefs.h.  */
 
-/* Override any GCC internal prototype to avoid an error.
-   Use char because int might match the return type of a GCC
-   builtin and then its argument prototype would still apply.
-   The 'extern "C"' is for builds by C++ compilers;
-   although this is not generally supported in C code supporting it here
-   has little cost and some practical benefit (sr 110532).  */
-#ifdef __cplusplus
-extern "C"
-#endif
-char ps_start_utt (void);
+        #include <pocketsphinx.h>
+        #include <portaudio.h>
+
 int
 main (void)
 {
-return ps_start_utt ();
+
+        ps_config_t *config = ps_config_init(NULL);
+        ps_endpointer_t *ep = ps_endpointer_init(0, 0, 0, 0, 0);
+        return Pa_Initialize() || !config || !ep;
+
   ;
   return 0;
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"
 then :
-  ac_cv_lib_pocketsphinx_ps_start_utt=yes
+  have_decoder=yes
 else case e in #(
-  e) ac_cv_lib_pocketsphinx_ps_start_utt=no ;;
+  e) have_decoder=no ;;
 esac
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
     conftest$ac_exeext conftest.$ac_ext
-LIBS=$ac_check_lib_save_LIBS ;;
-esac
-fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_pocketsphinx_ps_start_utt" >&5
-printf '%s\n' "$ac_cv_lib_pocketsphinx_ps_start_utt" >&6; }
-if test "x$ac_cv_lib_pocketsphinx_ps_start_utt" = xyes
-then :
-  have_speech_recognizer=yes
-else case e in #(
-  e) have_speech_recognizer=no ;;
-esac
-fi
+      ps_cflags="$ps_cflags -DHAVE_POCKETSPHINX_ENDPOINTER"
+    else
+      cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
 
-       for ac_header in pocketsphinx/pocketsphinx_export.h
-do :
-  ac_fn_c_check_header_compile "$LINENO" "pocketsphinx/pocketsphinx_export.h" "ac_cv_header_pocketsphinx_pocketsphinx_export_h" "$ac_includes_default"
-if test "x$ac_cv_header_pocketsphinx_pocketsphinx_export_h" = xyes
+        #include <sphinxbase/ad.h>
+        #include <pocketsphinx/pocketsphinx.h>
+
+int
+main (void)
+{
+
+        return !ad_open_dev(NULL, 16000) || ps_get_in_speech(NULL);
+
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
 then :
-  printf '%s\n' "#define HAVE_POCKETSPHINX_POCKETSPHINX_EXPORT_H 1" >>confdefs.h
- have_pocketsphinx=yes
+  have_decoder=yes
 else case e in #(
-  e) have_pocketsphinx=no ;;
+  e) have_decoder=no ;;
 esac
 fi
-
-done
-if test "$have_pocketsphinx" = yes -a "$have_speech_recognizer" = yes -a "$enable_speech_recognizer" = yes; then
-   BUILD_SPEECH_RECOGNIZER="speech_recognizer"
-   RECOGNIZER_BASE_LIBS=`$PKG_CONFIG --libs pocketsphinx sphinxbase`
-   RECOGNIZER_BASE_CFLAGS=`$PKG_CONFIG --cflags pocketsphinx sphinxbase`
-   RECOGNIZER_ENGINE_CLASS=PocketsphinxSpeechRecognitionEngine.m
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+    fi
+    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $have_decoder" >&5
+printf '%s\n' "$have_decoder" >&6; }
+    if test "$have_decoder" = yes; then
+      BUILD_SPEECH_RECOGNIZER="speech_recognizer"
+      RECOGNIZER_BASE_LIBS="$ps_libs"
+      RECOGNIZER_BASE_CFLAGS="$ps_cflags"
+      RECOGNIZER_ENGINE_CLASS=PocketsphinxSpeechRecognitionEngine.m
+      break
+    fi
+  done
+  CPPFLAGS="$saved_CPPFLAGS"
+  LIBS="$saved_LIBS"
 fi
 
 

@@ -103,7 +103,7 @@ static int _clients = 0;
       return nil;
     }
   
-  _engine = [GSSpeechRecognitionEngine defaultSpeechRecognitionEngine];
+  _engine = RETAIN([GSSpeechRecognitionEngine defaultSpeechRecognitionEngine]);
   if (nil == _engine)
     {
       [self release];
