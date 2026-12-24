@@ -1,3 +1,10 @@
+2026-12-24  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Source/NSBitmapImageRep+JPEG.m (+_bitmapIsJPEG:): Keep the libjpeg
+	source manager in a volatile pointer so the setjmp error path can
+	free it when probing non-JPEG data with optimization enabled.
+	* Tests/gui/NSBitmapImageRep/jpegProbeLeak.m: New regression test.
+
 2026-12-16  Joel Town Road <13539685+hippi345@users.noreply.github.com>
 
 	* Source/NSOutlineView.m (-frameOfOutlineCellAtRow:): Measure the
