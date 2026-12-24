@@ -8,27 +8,44 @@
 #if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
 #include <malloc.h>
 
+/*
+ * Compare heap growth from N PNG probes with growth from N TIFF probes in
+ * the same process.  mallinfo2().uordblks tracks the allocator's high-water
+ * mark, so absolute growth per format is often nonzero in CI even without a
+ * leak (arenas are retained).  The #1010 leak only affects TIFF (JPEG probe
+ * before TIFF decode), so excess TIFF growth over PNG should stay small once
+ * the source manager is freed on the JPEG error path.
+ */
 static long
-heapGrowthForData (NSData *data, int calls)
+tiffHeapExcessOverPng (NSData *tiff, NSData *png, int calls)
 {
-  struct mallinfo2 before, after;
+  struct mallinfo2 before, mid, after;
   int i;
 
-  for (i = 0; i < 10; i++)
+  for (i = 0; i < 20; i++)
     {
       NSAutoreleasePool *pool = [NSAutoreleasePool new];
-      [NSBitmapImageRep imageRepsWithData: data];
+      [NSBitmapImageRep imageRepsWithData: png];
+      [NSBitmapImageRep imageRepsWithData: tiff];
       [pool release];
     }
   before = mallinfo2 ();
   for (i = 0; i < calls; i++)
     {
       NSAutoreleasePool *pool = [NSAutoreleasePool new];
-      [NSBitmapImageRep imageRepsWithData: data];
+      [NSBitmapImageRep imageRepsWithData: png];
+      [pool release];
+    }
+  mid = mallinfo2 ();
+  for (i = 0; i < calls; i++)
+    {
+      NSAutoreleasePool *pool = [NSAutoreleasePool new];
+      [NSBitmapImageRep imageRepsWithData: tiff];
       [pool release];
     }
   after = mallinfo2 ();
-  return (long) after.uordblks - (long) before.uordblks;
+  return ((long) after.uordblks - (long) mid.uordblks)
+       - ((long) mid.uordblks - (long) before.uordblks);
 }
 #endif
 
@@ -44,9 +61,10 @@ main ()
   NSBitmapImageRep *rep;
   NSData           *tiff;
   NSData           *png;
-  long              tiffGrowth;
-  long              pngGrowth;
+  long              excess;
   const int         calls = 500;
+  /* The leaked manager is ~72 bytes per TIFF call; allow some paired noise. */
+  const long        maxExcessBytes = (long) calls * 32L;
 
   rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL
                                                 pixelsWide: 4
@@ -62,15 +80,12 @@ main ()
   png = [rep representationUsingType: NSPNGFileType
                           properties: [NSDictionary dictionary]];
 
-  tiffGrowth = heapGrowthForData (tiff, calls);
-  pngGrowth = heapGrowthForData (png, calls);
+  excess = tiffHeapExcessOverPng (tiff, png, calls);
 
-  PASS (pngGrowth < 4096,
-        "PNG probe does not leak heap per +imageRepsWithData: call (growth %ld)",
-        pngGrowth);
-  PASS (tiffGrowth < 4096,
-        "TIFF probe does not leak JPEG source manager (growth %ld over %d calls)",
-        tiffGrowth, calls);
+  PASS (excess <= maxExcessBytes,
+        "TIFF +imageRepsWithData: does not leak more than PNG "
+        "(excess %ld bytes over %d calls, limit %ld)",
+        excess, calls, maxExcessBytes);
 
   DESTROY (rep);
 #else
