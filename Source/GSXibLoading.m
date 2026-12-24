@@ -581,6 +581,34 @@
 
 @end
 
+@implementation IBOutletCollectionConnection
+
+- (NSNibConnector *) nibConnector
+{
+  NSNibConnector *connector = [[GSOutletCollectionConnector alloc] init];
+
+  [connector setSource: source];
+  [connector setDestination: destination];
+  [connector setLabel: label];
+  return connector;
+}
+
+- (void) establishConnection
+{
+  NSNibConnector *connector = [self nibConnector];
+
+  @try
+    {
+      [connector establishConnection];
+    }
+  @finally
+    {
+      RELEASE(connector);
+    }
+}
+
+@end
+
 @implementation IBBindingConnection
 
 - (void) dealloc
