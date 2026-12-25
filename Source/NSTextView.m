@@ -5729,7 +5729,8 @@ other than copy/paste or dragging. */
 
 		  glyphIndex =
 		    [_layoutManager
-		      glyphRangeForCharacterRange: NSMakeRange(startIndex, 1)
+		      glyphRangeForCharacterRange:
+			NSMakeRange(startIndexNoFraction, 1)
 		      actualCharacterRange: NULL].location;
 		  lfRect =
 		    [_layoutManager
