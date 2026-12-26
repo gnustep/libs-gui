@@ -66,6 +66,8 @@
  *       - reserved: Reserved bits for future use.
  */
 
+@class NSArray;
+@class NSString;
 @class NSTextField;
 @class NSMovie;
 
@@ -292,6 +294,26 @@ APPKIT_EXPORT_CLASS
  * GNUstep extension, get current position in the movie.
  */
 - (double) currentPosition;
+
+/**
+ * GNUstep extension. Return the supported embedded text subtitle tracks.
+ * Each dictionary contains an NSNumber for "index" and strings for
+ * "language" and "title". Missing metadata is represented by empty strings.
+ * Returns an empty array when no tracks are available.
+ */
+- (NSArray *) subtitleStreams;
+
+/** GNUstep extension. Return the selected stream index, or -1 (off). */
+- (int) subtitleStreamIndex;
+
+/**
+ * GNUstep extension. Select a stream by its index or disable subtitles
+ * with -1. Return NO for an unsupported index and retain the selection.
+ */
+- (BOOL) setSubtitleStreamIndex: (int)index;
+
+/** GNUstep extension. Return the current plain text or an empty string. */
+- (NSString *) currentSubtitleText;
 
 @end
 

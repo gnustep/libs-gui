@@ -87,6 +87,8 @@ APPKIT_EXPORT_CLASS
   int _frameCount;
   NSUInteger _frameGeneration;
   CGFloat _fps;
+  NSTimer *_subtitleTimer;
+  int64_t _resumeTime; /* Decode keyframe preroll without presenting it. */
 }
 
 // Initialization...

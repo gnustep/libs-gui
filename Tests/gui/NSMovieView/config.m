@@ -27,6 +27,13 @@ main(int argc, const char **argv)
   PASS([v isPlaying] == NO, "a new movie view is not playing");
   PASS([v movie] == nil, "a new movie view has no movie");
 
+  PASS([[v subtitleStreams] count] == 0, "an empty view lists no tracks");
+  PASS([v subtitleStreamIndex] == -1 && [[v currentSubtitleText] length] == 0,
+    "subtitles are initially off");
+  PASS(![v setSubtitleStreamIndex: 0] && [v subtitleStreamIndex] == -1,
+    "selecting a missing track leaves subtitles off");
+  PASS([v setSubtitleStreamIndex: -1], "disabling subtitles is always valid");
+
   /* round-trips */
   [v setRate: 0.5];
   PASS([v rate] == 0.5, "the rate round-trips");
