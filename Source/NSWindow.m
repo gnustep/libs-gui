@@ -4582,6 +4582,10 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
               [NSApp hide: self];
               break;
 
+            case GSAppKitWindowZoom:
+              [self performZoom: NSApp];
+              break;
+
             case GSAppKitWindowFocusIn:
               if (_f.is_miniaturized)
 		{
