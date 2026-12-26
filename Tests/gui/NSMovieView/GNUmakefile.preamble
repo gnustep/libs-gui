@@ -1,3 +1,5 @@
+# Resolve gui.make before config.make defines the optional codec libraries.
+GUI_LIBS := $(GUI_LIBS)
 include ../../../config.make
 
 # The private classes live in a loadable bundle. Compile its sources into
