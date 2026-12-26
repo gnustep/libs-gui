@@ -95,6 +95,7 @@
 #import "GSAutoLayoutEngine.h"
 #import "NSToolbarFrameworkPrivate.h"
 #import "NSViewPrivate.h"
+#import <objc/runtime.h>
 #import "NSWindowPrivate.h"
 
 #define GSI_ARRAY_TYPES 0
@@ -5505,6 +5506,8 @@ current key view.<br />
   [self zoom: sender];
 }
 
+static char GSZoomUserFrameKey;
+
 /**
    Zooms the receiver.   This method calls the delegate method
    windowShouldZoom:toFrame: to determine if the window should
@@ -5531,8 +5534,17 @@ current key view.<br />
     && (fabs(NSMinX(maxRect) - NSMinX(_frame)) < DIST)
     && (fabs(NSMinY(maxRect) - NSMinY(_frame)) < DIST))
     {
-      // Already in zoomed mode, reset user frame, if stored
-      if (_autosaveName != nil)
+      NSValue *userFrame = objc_getAssociatedObject(self, &GSZoomUserFrameKey);
+
+      if (userFrame != nil)
+        {
+          NSRect frame = [userFrame rectValue];
+
+          objc_setAssociatedObject(self, &GSZoomUserFrameKey, nil,
+                                   OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+          [self setFrame: frame display: YES];
+        }
+      else if (_autosaveName != nil)
         {
           [self setFrameUsingName: _autosaveName];
         }
@@ -5559,6 +5571,9 @@ current key view.<br />
       [self saveFrameUsingName: _autosaveName];
     }
 
+  objc_setAssociatedObject(self, &GSZoomUserFrameKey,
+                           [NSValue valueWithRect: _frame],
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   [self setFrame: maxRect display: YES];
 }
 
