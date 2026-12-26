@@ -410,6 +410,8 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   RELEASE(colours);
   RELEASE(result);
   RELEASE(documentAttributes);
+  RELEASE(infoKey);
+  RELEASE(infoText);
   [super dealloc];
 }
 
@@ -633,6 +635,11 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   NSRange insertionRange = NSMakeRange(oldPosition,0);
   NSMutableDictionary *attributes;
 
+  if (infoText != nil)
+    {
+      [infoText appendString: string];
+      return;
+    }
   if (!ignore && textlen)
     {
       RTFAttribute* attr = [self attr];
@@ -841,8 +848,48 @@ void GSRTFerror (void *ctxt, void *lctxt, const char *msg)
   NSDebugLLog(@"RTFParser",@"Syntax error in RTF: %s", msg);
 }
 
+#define INFOKEY ((RTFConsumer *)ctxt)->infoKey
+#define INFOTEXT ((RTFConsumer *)ctxt)->infoText
+#define INFODEPTH ((RTFConsumer *)ctxt)->infoDepth
+#define DEPTH ((RTFConsumer *)ctxt)->depth
+
+static NSString *infoAttributeForWord(const char *word)
+{
+  if (strcmp(word, "title") == 0)
+    {
+      return NSTitleDocumentAttribute;
+    }
+  if (strcmp(word, "subject") == 0)
+    {
+      return NSSubjectDocumentAttribute;
+    }
+  if (strcmp(word, "author") == 0)
+    {
+      return NSAuthorDocumentAttribute;
+    }
+  if (strcmp(word, "keywords") == 0)
+    {
+      return NSKeywordsDocumentAttribute;
+    }
+  if (strcmp(word, "doccomm") == 0)
+    {
+      return NSCommentDocumentAttribute;
+    }
+  if (strcmp(word, "company") == 0)
+    {
+      return NSCompanyDocumentAttribute;
+    }
+  if (strcmp(word, "copyright") == 0)
+    {
+      return NSCopyrightDocumentAttribute;
+    }
+  return nil;
+}
+
 void GSRTFgenericRTFcommand (void *ctxt, RTFcmd cmd)
 {
+  NSString *key;
+
   NSDebugLLog(@"RTFParser", @"encountered rtf cmd:%s", cmd.name);
   if (!cmd.isEmpty) 
     NSDebugLLog(@"RTFParser", @" argument is %d\n", cmd.parameter);
@@ -887,6 +934,19 @@ void GSRTFgenericRTFcommand (void *ctxt, RTFcmd cmd)
                   forKey: NSViewSizeDocumentAttribute];
         }
     }
+
+  if (strcmp(cmd.name, "readonlydoc") == 0)
+    {
+      [DOCUMENTATTRIBUTES
+        setObject: [NSNumber numberWithInt: cmd.isEmpty ? 1 : cmd.parameter]
+           forKey: NSReadOnlyDocumentAttribute];
+    }
+  else if ((key = infoAttributeForWord(cmd.name)) != nil && INFOKEY == nil)
+    {
+      ASSIGN(INFOKEY, key);
+      ASSIGN(INFOTEXT, [NSMutableString string]);
+      INFODEPTH = DEPTH;
+    }
 }
 
 //Start: we're doing some initialization
@@ -909,6 +969,7 @@ int GSRTFgetPosition(void *ctxt)
 
 void GSRTFopenBlock (void *ctxt, BOOL ignore)
 {
+  DEPTH++;
   if (!IGNORE)
     {
       [(RTFConsumer *)ctxt push];
@@ -922,6 +983,33 @@ void GSRTFopenBlock (void *ctxt, BOOL ignore)
 
 void GSRTFcloseBlock (void *ctxt, BOOL ignore)
 {
+  if (INFOKEY != nil && DEPTH == INFODEPTH)
+    {
+      id value = [NSString stringWithString: INFOTEXT];
+
+      if ([INFOKEY isEqualToString: NSKeywordsDocumentAttribute])
+        {
+          NSMutableArray *keywords = [NSMutableArray array];
+          NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+          NSEnumerator *e = [[value componentsSeparatedByString: @","]
+                              objectEnumerator];
+          NSString *keyword;
+
+          while ((keyword = [e nextObject]) != nil)
+            {
+              keyword = [keyword stringByTrimmingCharactersInSet: space];
+              if ([keyword length] > 0)
+                {
+                  [keywords addObject: keyword];
+                }
+            }
+          value = keywords;
+        }
+      [DOCUMENTATTRIBUTES setObject: value forKey: INFOKEY];
+      DESTROY(INFOKEY);
+      DESTROY(INFOTEXT);
+    }
+  DEPTH--;
   if (ignore)
     {
       IGNORE--;
