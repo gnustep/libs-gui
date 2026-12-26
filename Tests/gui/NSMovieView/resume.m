@@ -1,9 +1,8 @@
 #import "Testing.h"
-#import "../../../Source/config.h"
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
-#import "../../../Source/GSMovieView.h"
-#import "../../../Source/GSAudioPlayer.h"
-#import "../../../Source/GSAVUtils.h"
+#ifdef TEST_AVCODEC
+#import "GSMovieView.h"
+#import "GSAudioPlayer.h"
+#import "GSAVUtils.h"
 #include <libavutil/opt.h>
 
 @interface ResumeMovieView : GSMovieView
@@ -99,7 +98,7 @@ int
 main(void)
 {
   START_SET("Movie resume preroll")
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
+#ifdef TEST_AVCODEC
   ResumeMovieView *view = [[ResumeMovieView alloc]
     initWithFrame: NSMakeRect(0, 0, 16, 16)];
   ResumeAudioPlayer *audio = [[ResumeAudioPlayer alloc] init];
@@ -135,6 +134,9 @@ main(void)
   packet->pts = packet->dts = 48000;
   PASS([audio decodePacket: packet] == 0,
     "audio frames before the resume position are silent");
+  packet->pts = AV_NOPTS_VALUE;
+  PASS([audio decodePacket: packet] == 0,
+    "audio preroll with only a decode timestamp stays silent");
   packet->pts = packet->dts = 69600;
   PASS([audio decodePacket: packet] == 2400,
     "only the latter half of an audio frame crossing resume is played");

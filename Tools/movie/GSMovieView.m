@@ -64,15 +64,12 @@
 
 #define BUFFER_SIZE 2048
 
-// Ignore the warning this will produce as it is intentional.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
-
-// Category smash this method to get the proper types.
-@interface NSMovie (AVCodec)
+@interface GSMovieView (Private)
+- (BOOL) _seekPlaybackToTimeAfterStop: (int64_t)timestamp;
 @end
 
-@implementation NSMovie (AVCodec)
+// NSMovieView subclass that does all of the actual work of decoding...
+@implementation GSMovieView
 
 + (NSArray*) movieUnfilteredFileTypes
 {
@@ -113,34 +110,6 @@
   return [[result allObjects] sortedArrayUsingSelector:@selector(compare:)];
 }
 
-@end
-
-@interface NSMovieView (AVCodec)
-@end
-
-@implementation NSMovieView (AVCodec)
-
-// Make sure we have all of the video and audio components, to build this...
-+ (id) allocWithZone: (NSZone *)zone
-{
-  if (self == [NSMovieView class])
-    {
-      return [GSMovieView allocWithZone: zone];
-    }
-  return [super allocWithZone: zone];
-}
-
-@end
-
-#pragma clang diagnostic pop
-
-@interface GSMovieView (Private)
-- (BOOL) _seekPlaybackToTimeAfterStop: (int64_t)timestamp;
-@end
-
-// NSMovieView subclass that does all of the actual work of decoding...
-@implementation GSMovieView
-
 - (instancetype) initWithFrame: (NSRect)frame
 {
   self = [super initWithFrame: frame];
@@ -178,8 +147,6 @@
 
 - (void)dealloc
 {
-  [_subtitleTimer invalidate];
-  DESTROY(_subtitleTimer);
   // Stop all playback and clean up
   [self stop: nil];
   [self _stopFeed];
@@ -213,11 +180,7 @@
       sws_freeContext(_swsCtx);
     }
 
-  // Close format context
-  if (_formatCtx)
-    {
-      avformat_close_input(&_formatCtx);
-    }
+  [self close];
 
   // Destroy objects
   DESTROY(_videoPackets);
@@ -374,8 +337,9 @@
       [_videoThread start];
     }
 
-  [self performSelectorOnMainThread: @selector(_startSubtitleTimer)
-                         withObject: nil waitUntilDone: NO];
+  if ([self subtitleStreamIndex] >= 0)
+    [self performSelectorOnMainThread: @selector(_startSubtitleTimer)
+                           withObject: nil waitUntilDone: NO];
 
   // Start audio playback
   if (_audioPlayer && _audioStreamIndex >= 0)
@@ -426,11 +390,8 @@
       [_audioPlayer stop];
     }
 
-  // Cancel and wait for video thread
   if (_videoThread)
     {
-      [_videoThread cancel];
-
       // Do not reuse or free the decoder until its worker has exited.
       while (![_videoThread isFinished])
 	{
@@ -440,12 +401,10 @@
       DESTROY(_videoThread);
     }
 
-  // Cancel and wait for feed thread so later seeks do not race
+  // Wait for the feed thread so later seeks do not race
   // against av_read_frame() on the same format context.
   if (_feedThread)
     {
-      [_feedThread cancel];
-
       while (![_feedThread isFinished])
 	{
 	  usleep(1000);
@@ -496,6 +455,8 @@
   _videoStreamIndex = -1;
   _audioStreamIndex = -1;
   _stream = NULL;
+  _lastPts = 0;
+  DESTROY(_currentFrame);
   _resumeTime = AV_NOPTS_VALUE;
   _reachedEOF = NO;
   _frameGeneration++;
@@ -784,16 +745,19 @@
 
 - (void) drawRect: (NSRect)dirtyRect
 {
+  NSString *subtitle;
+  CGFloat inset = 12;
+
   [super drawRect: dirtyRect];
   if (_currentFrame)
     {
       [_currentFrame drawInRect: [self bounds]];
     }
-  NSString *subtitle = [self currentSubtitleText];
-  if ([subtitle length])
+  subtitle = [self currentSubtitleText];
+  if ([subtitle length] && NSWidth([self bounds]) > 4 * inset
+      && NSHeight([self bounds]) > 2 * inset)
     {
       NSRect bounds = [self bounds];
-      CGFloat inset = 12;
       NSMutableParagraphStyle *style = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
       [style setAlignment: NSCenterTextAlignment];
       NSDictionary *attributes = [NSDictionary dictionaryWithObjectsAndKeys:
@@ -998,12 +962,14 @@
 	      [self submitPacket: &packet];
 	    }
 
-	  if (packet.stream_index == _audioStreamIndex)
+	  else if (packet.stream_index == _audioStreamIndex)
 	    {
 	      [_audioPlayer submitPacket: &packet];
 	    }
-
-	  [_audioPlayer submitSubtitlePacket: &packet];
+	  else
+	    {
+	      [_audioPlayer submitSubtitlePacket: &packet];
+	    }
 
 	  av_packet_unref(&packet);
 	  i++;
@@ -1074,7 +1040,6 @@
 			   NULL, NULL, NULL);
 
   _timeBase = formatCtx->streams[videoStreamIndex]->time_base;
-  _videoPackets = [[NSMutableArray alloc] init];
   _flags.playing = NO;
   _started = NO;
   _videoClockStartTime = 0;
@@ -1349,7 +1314,7 @@
     {
       int64_t pts = _videoFrame->best_effort_timestamp;
       if (pts == AV_NOPTS_VALUE)
-        pts = packet->pts;
+        pts = packet->pts != AV_NOPTS_VALUE ? packet->pts : packet->dts;
       if (_resumeTime != AV_NOPTS_VALUE && pts != AV_NOPTS_VALUE
           && av_rescale_q(pts, _timeBase, AV_TIME_BASE_Q) < _resumeTime)
         continue;
@@ -1482,7 +1447,7 @@
 {
   if (_videoStreamIndex < 0 && [_audioPlayer isAudioStarted])
     return [_audioPlayer currentPlaybackTime];
-  if (_lastPts != AV_NOPTS_VALUE)
+  if (_stream && _lastPts != AV_NOPTS_VALUE)
     {
       return av_rescale_q(_lastPts, _timeBase, (AVRational){1, 1000000});
     }
@@ -1562,22 +1527,32 @@
 
 - (BOOL) setSubtitleStreamIndex: (int)index
 {
-  BOOL wasPlaying = [self isPlaying];
-  int64_t position = [self getCurrentTimestamp];
-  if (wasPlaying) [self stop: nil];
-  BOOL selected = [_audioPlayer setSubtitleStreamIndex: index];
-  /* Refill the demuxer queues so a newly selected track is not skipped by
-   * packets already read ahead. */
-  if (selected && _formatCtx) [self seekToTime: position];
-  [self setNeedsDisplay: YES];
-  if (wasPlaying) [self start: nil];
+  BOOL wasPlaying;
+  BOOL selected;
+
+  if (index == [self subtitleStreamIndex])
+    return YES;
+
+  /* Stop rewinds the demuxer to the playback clock and clears read-ahead.
+   * A second seek would discard the preroll cutoff saved by stop. */
+  wasPlaying = [self isPlaying];
+  if (wasPlaying)
+    [self stop: nil];
+  selected = [_audioPlayer setSubtitleStreamIndex: index];
+  if (selected)
+    [self setNeedsDisplay: YES];
+  if (wasPlaying)
+    [self start: nil];
   return selected;
 }
 
 - (NSString *) currentSubtitleText
 {
-  if ([_audioPlayer subtitleStreamIndex] < 0) return @"";
-  int64_t timestamp = [self isUsingSynchronizedAudio]
+  int64_t timestamp;
+
+  if ([_audioPlayer subtitleStreamIndex] < 0)
+    return @"";
+  timestamp = [self isUsingSynchronizedAudio]
     ? [_audioPlayer currentPlaybackTime] : [self getCurrentTimestamp];
   return [_audioPlayer subtitleTextAtTime: timestamp];
 }
@@ -1616,8 +1591,6 @@
 {
   [self stop: nil];
   [self _stopFeed];
-  [_subtitleTimer invalidate];
-  DESTROY(_subtitleTimer);
   [_audioPlayer flushSubtitles];
   [self setNeedsDisplay: YES];
 }

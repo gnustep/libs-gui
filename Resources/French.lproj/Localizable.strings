@@ -105,7 +105,7 @@ add comments above this one
 /* Flag: untranslated */
 /* File: ../Source/GSTextFinder.m:381 */
 /* Flag: untranslated */
-"Not found" = "Not found";
+"Not found" = "Introuvable";
 
 /* File: ../Source/NSAttributedString.m:1062 */
 /* Comment: Error description */
@@ -141,7 +141,7 @@ add comments above this one
 
 /* File: ../Source/GSTextFinder.m:408 */
 /* Flag: untranslated */
-"%d replaced" = "%d replaced";
+"%d replaced" = "%d remplac\U00E9(s)";
 
 /* File: ../Source/GSToolbarView.m:896 */
 /* Flag: untranslated */

@@ -113,13 +113,6 @@ APPKIT_EXPORT_CLASS
 - (int64_t) getDuration;
 - (void) displayCurrentFrame;
 
-/* Embedded text subtitles; indices are demuxer stream indices, -1 disables.
- * See GSAudioPlayer for the stream dictionary keys. */
-- (NSArray *) subtitleStreams;
-- (int) subtitleStreamIndex;
-- (BOOL) setSubtitleStreamIndex: (int)index;
-- (NSString *) currentSubtitleText;
-
 // Playback status
 - (NSString *) playbackStatus;
 

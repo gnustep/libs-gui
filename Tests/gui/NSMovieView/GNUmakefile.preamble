@@ -1,6 +1,17 @@
-# Use the same optional FFmpeg dependencies as the movie backend.
 include ../../../config.make
+
+# The private classes live in a loadable bundle. Compile its sources into
+# the tests that subclass them, leaving config independent of FFmpeg.
+ifneq ($(filter yes 1,$(BUILD_MOVIE)),)
+vpath %.m ../../../Tools/movie
+movie_flags = -DTEST_AVCODEC -I../../../Tools/movie $(MOVIE_BASE_CFLAGS)
+subtitles_OBJC_FILES += GSAudioPlayer.m GSAVUtils.m
+volume_OBJC_FILES += GSMovieView.m GSAudioPlayer.m GSAVUtils.m
+resume_OBJC_FILES += GSMovieView.m GSAudioPlayer.m GSAVUtils.m
+subtitles_OBJCFLAGS += $(movie_flags)
+volume_OBJCFLAGS += $(movie_flags)
+resume_OBJCFLAGS += $(movie_flags)
 subtitles_TOOL_LIBS += $(MOVIE_BASE_LIBS)
 volume_TOOL_LIBS += $(MOVIE_BASE_LIBS)
-
 resume_TOOL_LIBS += $(MOVIE_BASE_LIBS)
+endif

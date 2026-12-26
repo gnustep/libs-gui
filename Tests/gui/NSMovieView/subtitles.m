@@ -1,7 +1,6 @@
 #import "Testing.h"
-#import "../../../Source/config.h"
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
-#import "../../../Source/GSAudioPlayer.h"
+#ifdef TEST_AVCODEC
+#import "GSAudioPlayer.h"
 
 static void
 submit(GSAudioPlayer *player, int stream, int64_t pts, const char *text)
@@ -20,7 +19,7 @@ submit(GSAudioPlayer *player, int stream, int64_t pts, const char *text)
 int main(void)
 {
   START_SET("Movie subtitles")
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
+#ifdef TEST_AVCODEC
   AVFormatContext *format = avformat_alloc_context();
   AVStream *stream = avformat_new_stream(format, NULL);
   stream->codecpar->codec_type = AVMEDIA_TYPE_SUBTITLE;
@@ -34,7 +33,7 @@ int main(void)
   [player prepareSubtitlesWithFormatContext: format];
   PASS([player subtitleStreamIndex] == -1, "subtitles default to off");
   NSArray *tracks = [player subtitleStreams];
-  PASS([tracks count] == 1 && [[tracks[0] objectForKey: @"language"] isEqual: @"eng"],
+  PASS([tracks count] == 1 && [[[tracks objectAtIndex: 0] objectForKey: @"language"] isEqual: @"eng"],
     "only supported text tracks are listed, with language metadata");
   PASS([player setSubtitleStreamIndex: 0], "select a text track");
   PASS(![player setSubtitleStreamIndex: 1] && [player subtitleStreamIndex] == 0,

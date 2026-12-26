@@ -46,20 +46,18 @@
 #define GS_HAVE_FFMPEG_CH_LAYOUT 0
 #endif
 
+#if !GS_HAVE_FFMPEG_CH_LAYOUT
 static uint64_t
 GSInputChannelLayout(AVCodecContext *codecCtx)
 {
-#if GS_HAVE_FFMPEG_CH_LAYOUT
-  return codecCtx->ch_layout.u.mask;
-#else
   uint64_t layout = codecCtx->channel_layout;
   if (layout == 0)
     {
       layout = av_get_default_channel_layout(codecCtx->channels);
     }
   return layout;
-#endif
 }
+#endif
 
 @implementation GSAudioPlayer
 - (instancetype) init
@@ -71,6 +69,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
       _stateLock = [[NSRecursiveLock alloc] init];
       _subtitleLock = [[NSLock alloc] init];
       _subtitleCues = [[NSMutableArray alloc] init];
+      _volume = 1.0;
       [self reset];
     }
   return self;
@@ -79,6 +78,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 - (void)dealloc
 {
   [self reset];
+  DESTROY(_audioPackets);
   DESTROY(_subtitleLock);
   DESTROY(_subtitleCues);
   DESTROY(_audioPacketsLock);
@@ -136,7 +136,6 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
   _audioClock = 0;
   _audioStartPTS = 0;
   _flags.playing = NO;
-  _volume = 1.0;
   _playbackRate = 1.0;
   _flags.started = NO;
   _loopMode = NSQTMovieNormalPlayback;
@@ -320,9 +319,10 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 	    AVPacket packet = AVPacketFromNSDictionary(dict);
 	    int64_t packetTime;
 
-	    if (packet.pts != AV_NOPTS_VALUE)
+	    if (packet.pts != AV_NOPTS_VALUE || packet.dts != AV_NOPTS_VALUE)
 	      {
-		packetTime = av_rescale_q(packet.pts,
+		int64_t pts = packet.pts != AV_NOPTS_VALUE ? packet.pts : packet.dts;
+		packetTime = av_rescale_q(pts,
 					  _timeBase,
 					  (AVRational){1, 1000000});
 	      }
@@ -415,7 +415,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
       int64_t skipTime = 0;
 
       if (frameTime == AV_NOPTS_VALUE)
-        frameTime = packet->pts;
+        frameTime = packet->pts != AV_NOPTS_VALUE ? packet->pts : packet->dts;
       if (_resumeTime != AV_NOPTS_VALUE && frameTime != AV_NOPTS_VALUE)
         {
           frameTime = av_rescale_q(frameTime, _timeBase, AV_TIME_BASE_Q);

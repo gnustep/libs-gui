@@ -175,6 +175,8 @@ typedef struct _tableViewFlags
 - (NSView*)  _renderedViewForPath: (NSIndexPath*)path;
 - (void) _setRenderedView: (NSView*)view forPath: (NSIndexPath*)path;
 - (void) _layoutViewBasedRows;
+- (NSTableRowView *) _placedRowViewAtRow: (NSInteger)row;
+- (void) _removeRowViewsOutOfSight;
 - (void) _registerPrototypeViews: (NSArray *)prototypeViews;
 @end
 
@@ -2211,6 +2213,17 @@ static void computeNewSelection
   [aColumn setTableView: self];
   if ([[aColumn _prototypeCellViews] count] > 0)
     {
+      NSEnumerator *en = [[aColumn _prototypeCellViews] objectEnumerator];
+      NSView *view;
+
+      /* "Automatic" in Interface Builder: the column's identifier. */
+      while ((view = [en nextObject]) != nil)
+        {
+          if ([view identifier] == nil)
+            {
+              [view setIdentifier: [aColumn identifier]];
+            }
+        }
       [self _registerPrototypeViews: [aColumn _prototypeCellViews]];
     }
   [_tableColumns addObject: aColumn];
@@ -5118,6 +5131,7 @@ This method is deprecated, use -columnIndexesInRect:. */
   NSInteger startingColumn;
   NSInteger endingColumn;
   NSInteger columnIndex;
+  NSTableRowView *rowView;
   id dataSource = [self dataSource];
 
   // If we have no data source, there is nothing to do...
@@ -5136,38 +5150,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 		     endingColumn: &endingColumn
 		       inClipRect: clipRect];
 
-  // Create and position the row view for this row
-  id rowView = [self rowViewAtRow: rowIndex
-		  makeIfNecessary: YES];
-  
-
-  
-  if (rowView != nil)
-    {
-      NSRect cellFrame = [self frameOfCellAtColumn: 0
-					     row: rowIndex];
-      CGFloat x = 0.0;
-      CGFloat y = cellFrame.origin.y;
-      CGFloat w = [self frame].size.width;
-	CGFloat h = [self _rowHeightForRow: rowIndex];
-
-      NSRect rvFrame = NSMakeRect(x, y, w, h);
-      NSAutoresizingMaskOptions options = NSViewWidthSizable
-	| NSViewMaxYMargin;
-
-
-
-      // Add as subview if not already added
-      if ([[self subviews] containsObject: rowView] == NO)
-	{
-	  [self addSubview: rowView];
-	  [rowView setAutoresizingMask: options];
-
-	}
-      
-      // Always update the frame to ensure correct positioning
-      [rowView setFrame: rvFrame];
-    }
+  rowView = [self _placedRowViewAtRow: rowIndex];
 
   /* Create and add the cell views for each column in the row */
   for (columnIndex = startingColumn; columnIndex <= endingColumn; columnIndex++)
@@ -7015,6 +6998,8 @@ For a more detailed explanation, -setSortDescriptors:. */
     {
       result = [(NSArray *)[theBinding destinationValue]
 		    objectAtIndex: index];
+      result = [theBinding transformValue: result
+			      withOptions: [theBinding->info objectForKey: NSOptionsKey]];
     }
   else if ([_dataSource respondsToSelector:
 		       @selector(tableView:objectValueForTableColumn:row:)])
@@ -7273,10 +7258,25 @@ For a more detailed explanation, -setSortDescriptors:. */
     }
 }
 
+- (NSIndexPath *) _pathForView: (NSView *)view
+{
+  for (; view != nil && view != self; view = [view superview])
+    {
+      NSIndexPath *path = [_pathsToViews objectForKey: view];
+
+      if (path != nil)
+	{
+	  return path;
+	}
+    }
+  return nil;
+}
+
 - (NSInteger) columnForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path item];
+  NSIndexPath *path = [self _pathForView: view];
+
+  return path == nil ? -1 : (NSInteger)[path item];
 }
 
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes
@@ -7291,8 +7291,23 @@ For a more detailed explanation, -setSortDescriptors:. */
 
 - (NSInteger) rowForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path section];
+  NSIndexPath *path = [self _pathForView: view];
+  NSView *v;
+
+  if (path != nil)
+    {
+      return [path section];
+    }
+  for (v = view; v != nil && v != self; v = [v superview])
+    {
+      if ([v isKindOfClass: [NSTableRowView class]])
+	{
+	  NSNumber *row = [[_rowViews allKeysForObject: v] lastObject];
+
+	  return row == nil ? -1 : [row integerValue];
+	}
+    }
+  return -1;
 }
 
 - (NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier)identifier owner: (id)owner
@@ -7385,6 +7400,61 @@ For a more detailed explanation, -setSortDescriptors:. */
   return rv;
 }
 
+- (NSTableRowView *) _placedRowViewAtRow: (NSInteger)row
+{
+  NSTableRowView *rowView = [self rowViewAtRow: row makeIfNecessary: YES];
+
+  if (rowView != nil)
+    {
+      if ([rowView superview] != self)
+	{
+	  [self addSubview: rowView];
+	  [rowView setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
+	}
+      [rowView setFrame: [self rectOfRow: row]];
+    }
+  return rowView;
+}
+
+- (void) _removeRowViewsOutOfSight
+{
+  NSRect visible = [self visibleRect];
+  NSResponder *responder = [[self window] firstResponder];
+  NSEnumerator *enumerator = [[_rowViews allKeys] objectEnumerator];
+  NSNumber *rowNumber;
+
+  while ((rowNumber = [enumerator nextObject]) != nil)
+    {
+      NSInteger row = [rowNumber integerValue];
+      NSTableRowView *rowView = [_rowViews objectForKey: rowNumber];
+      NSInteger column;
+
+      if (NSIntersectsRect(visible, [self rectOfRow: row]))
+	{
+	  continue;
+	}
+      if ([responder isKindOfClass: [NSView class]]
+	  && [(NSView *)responder isDescendantOf: rowView])
+	{
+	  continue;
+	}
+      for (column = 0; column < _numberOfColumns; column++)
+	{
+	  NSIndexPath *path = [NSIndexPath indexPathForItem: column
+						 inSection: row];
+	  NSView *view = [_renderedViewPaths objectForKey: path];
+
+	  if (view != nil)
+	    {
+	      [_pathsToViews removeObjectForKey: view];
+	      [_renderedViewPaths removeObjectForKey: path];
+	    }
+	}
+      [rowView removeFromSuperview];
+      [_rowViews removeObjectForKey: rowNumber];
+    }
+}
+
 - (void) _layoutViewBasedRows
 {
   NSEnumerator *enumerator;
@@ -7414,10 +7484,7 @@ For a more detailed explanation, -setSortDescriptors:. */
 	  continue;
 	}
 
-      rowFrame = NSMakeRect (0.0,
-			     [self _yOriginForRow: row],
-			     [self frame].size.width,
-			     [self _rowHeightForRow: row]);
+      rowFrame = [self rectOfRow: row];
       [rowView setFrame: rowFrame];
 
       for (column = 0; column < _numberOfColumns; column++)
@@ -7476,6 +7543,26 @@ For a more detailed explanation, -setSortDescriptors:. */
 	}
 
       [self _setRenderedView: view forPath: path];
+      if (view != nil)
+	{
+	  NSTableRowView *rowView = [self _placedRowViewAtRow: row];
+
+	  [rowView addSubview: view];
+	  if (rowView != nil
+	      && NSIntersectsRect([self visibleRect], [rowView frame]) == NO)
+	    {
+	      NSArray *modes = [NSArray arrayWithObjects: NSDefaultRunLoopMode,
+		NSModalPanelRunLoopMode, NSEventTrackingRunLoopMode, nil];
+
+	      [NSObject cancelPreviousPerformRequestsWithTarget: self
+		selector: @selector(_removeRowViewsOutOfSight)
+		  object: nil];
+	      [self performSelector: @selector(_removeRowViewsOutOfSight)
+			 withObject: nil
+			 afterDelay: 0.0
+			    inModes: modes];
+	    }
+	}
     }
 
   if ([[view superview] isKindOfClass: [NSTableRowView class]])
@@ -7513,6 +7600,12 @@ For a more detailed explanation, -setSortDescriptors:. */
   while ((view = [en nextObject]) != nil)
     {
       NSUserInterfaceItemIdentifier identifier = [view identifier];
+
+      if (identifier == nil)
+        {
+          NSWarnMLog(@"Ignoring a cell view prototype without an identifier");
+          continue;
+        }
       [_registeredViews setObject: view
 			   forKey: identifier];
     }

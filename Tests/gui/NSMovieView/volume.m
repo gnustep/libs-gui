@@ -1,13 +1,13 @@
 #import "Testing.h"
-#import "../../../Source/config.h"
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
-#import "../../../Source/GSMovieView.h"
-#import "../../../Source/GSAudioPlayer.h"
+#ifdef TEST_AVCODEC
+#import "GSMovieView.h"
+#import "GSAudioPlayer.h"
 
 /* Exercise the real playback and subtitle transitions without media I/O. */
 @interface VolumeMovieView : GSMovieView
 
 - (GSAudioPlayer *) audioPlayer;
+- (BOOL) hasResumeTime;
 
 @end
 
@@ -23,6 +23,8 @@
       _stream->codecpar->codec_type = AVMEDIA_TYPE_SUBTITLE;
       _stream->codecpar->codec_id = AV_CODEC_ID_SUBRIP;
       _stream->time_base = (AVRational){1, 1000};
+      _timeBase = _stream->time_base;
+      _lastPts = 1500;
       _audioStreamIndex = -1;
       [_audioPlayer prepareSubtitlesWithFormatContext: _formatCtx];
     }
@@ -44,12 +46,19 @@
 
 - (BOOL) _seekPlaybackToTimeAfterStop: (int64_t)timestamp
 {
+  _resumeTime = timestamp;
   return YES;
 }
 
 - (BOOL) seekToTime: (int64_t)timestamp
 {
+  _resumeTime = AV_NOPTS_VALUE;
   return YES;
+}
+
+- (BOOL) hasResumeTime
+{
+  return _resumeTime == 1500000;
 }
 
 @end
@@ -70,7 +79,7 @@ int
 main(void)
 {
   START_SET("Movie playback volume")
-#ifdef HAVE_LIBAVCODEC_AVCODEC_H
+#ifdef TEST_AVCODEC
   VolumeMovieView *view = [[VolumeMovieView alloc]
     initWithFrame: NSMakeRect(0, 0, 320, 240)];
   unsigned int i;
@@ -86,6 +95,7 @@ main(void)
       checkVolume(view, volume, muted);
       PASS([view setSubtitleStreamIndex: 0], "enable subtitles during playback");
       checkVolume(view, volume, muted);
+      PASS([view hasResumeTime], "selecting a track preserves the resume cutoff");
       PASS([view setSubtitleStreamIndex: -1], "disable subtitles during playback");
       checkVolume(view, volume, muted);
       [view stop: nil];
@@ -93,6 +103,9 @@ main(void)
       checkVolume(view, volume, muted);
       [view stop: nil];
     }
+  [view setMovie: nil];
+  checkVolume(view, 0.0, YES);
+  PASS([[view subtitleStreams] count] == 0, "unloading detaches tracks");
   RELEASE(view);
 #else
   SKIP("FFmpeg support is not configured")

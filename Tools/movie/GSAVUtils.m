@@ -37,7 +37,7 @@ NSDictionary *NSDictionaryFromAVPacket(AVPacket *packet)
   NSData *data = [NSData dataWithBytes: packet->data length: packet->size];
   NSNumber *pts = [NSNumber numberWithLongLong: packet->pts];
   NSNumber *dts = [NSNumber numberWithLongLong: packet->dts];
-  NSNumber *duration = [NSNumber numberWithInt: packet->duration];
+  NSNumber *duration = [NSNumber numberWithLongLong: packet->duration];
   NSNumber *flags = [NSNumber numberWithInt: packet->flags];
 
   return [NSDictionary dictionaryWithObjectsAndKeys:
@@ -56,15 +56,17 @@ AVPacket AVPacketFromNSDictionary(NSDictionary *dict)
   NSNumber *duration = [dict objectForKey: @"duration"];
   NSNumber *flags = [dict objectForKey: @"flags"];
 
-  AVPacket *packet = av_packet_alloc();
+  NSNumber *dts = [dict objectForKey: @"dts"];
+  AVPacket packet = {0};
 
-  packet->data = (uint8_t *)[data bytes];
-  packet->size = (int)[data length];
-  packet->pts = [pts longLongValue];
-  packet->dts = [dict objectForKey: @"dts"] != nil
-    ? [[dict objectForKey: @"dts"] longLongValue] : AV_NOPTS_VALUE;
-  packet->duration = [duration intValue];
-  packet->flags = [flags intValue];
+  /* The queue owns the bytes for the duration of the decode call. */
+  packet.data = (uint8_t *)[data bytes];
+  packet.size = (int)[data length];
+  packet.pts = [pts longLongValue];
+  packet.dts = dts ? [dts longLongValue] : AV_NOPTS_VALUE;
+  packet.duration = [duration longLongValue];
+  packet.flags = [flags intValue];
+  packet.pos = -1;
 
-  return *packet;
+  return packet;
 }
