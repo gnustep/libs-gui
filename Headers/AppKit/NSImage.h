@@ -501,6 +501,9 @@ APPKIT_EXPORT_CLASS
 @interface NSBundle (NSImageAdditions)
 
 - (NSString*) pathForImageResource: (NSString*)name;
+#if OS_API_VERSION(MAC_OS_X_VERSION_10_6, GS_API_LATEST)
+- (NSImage *) imageForResource: (NSString *)name;
+#endif
 
 @end
 

@@ -36,6 +36,7 @@
 #import <AppKit/AppKitDefines.h>
 
 @class NSString;
+@class NSBundle;
 @class NSDictionary;
 @class NSPasteboard;
 @class NSImage;
@@ -888,6 +889,10 @@ APPKIT_EXPORT_CLASS
 #endif
 
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_13, GS_API_LATEST)
+/** Look up a named color in an unpacked asset catalog. A nil bundle
+ * selects the main bundle. */
++ (NSColor *)colorNamed:(NSString *)name;
++ (NSColor *)colorNamed:(NSString *)name bundle:(NSBundle *)bundle;
 - (NSColor *)colorUsingType:(NSColorType)type;
 - (NSColorType)type;
 #endif

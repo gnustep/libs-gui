@@ -308,6 +308,7 @@ NSWindow.m \
 NSWindowController.m \
 NSWorkspace.m \
 GSAnimator.m \
+GSAssetCatalog.m \
 GSAutocompleteWindow.m \
 GSControllerTreeProxy.m \
 GSDisplayServer.m \

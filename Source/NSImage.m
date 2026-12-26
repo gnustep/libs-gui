@@ -56,6 +56,7 @@
 #import "AppKit/DPSOperators.h"
 #import "GNUstepGUI/GSDisplayServer.h"
 #import "GSThemePrivate.h"
+#import "GSAssetCatalog.h"
 
 BOOL NSImageForceCaching = NO; /* use on missmatch */
 
@@ -315,8 +316,12 @@ fixupImageNameAndType(NSString **name, NSString **type)
   return path;   
 }
 
-- (NSString*) pathForImageResource: (NSString*)name
+/* A catalog can supply several representations for one resource. Return
+ * its lowest-scale path for callers that only need a filename. */
+- (NSString *) _pathForImageResource: (NSString *)name
+                        catalogImage: (NSImage **)catalogImage
 {
+  NSString      *originalName = name;
   NSString      *ext = nil;
   NSString      *path = nil;
   NSString      *ident;
@@ -340,6 +345,12 @@ fixupImageNameAndType(NSString **name, NSString **type)
                              inBundle: self];
       if (nil == path)
         {
+          path = [GSAssetCatalog pathForImageNamed: originalName
+                                          inBundle: self
+                                             image: catalogImage];
+        }
+      if (nil == path)
+        {
           path = [self _pathForThemeImageNamed: name ofType: ext];
           if (nil == path)
             {
@@ -348,6 +359,24 @@ fixupImageNameAndType(NSString **name, NSString **type)
         }
     }
   return path;
+}
+
+- (NSString *) pathForImageResource: (NSString *)name
+{
+  return [self _pathForImageResource: name catalogImage: NULL];
+}
+
+- (NSImage *) imageForResource: (NSString *)name
+{
+  NSImage *image = nil;
+  NSString *path = [self _pathForImageResource: name catalogImage: &image];
+
+  if (image == nil && [path length] != 0)
+    image = AUTORELEASE([[[[GSTheme theme] imageClass] alloc]
+      initByReferencingFile: path]);
+  if ([name hasSuffix: @"Template"])
+    [image setTemplate: YES];
+  return image;
 }
 
 @end
@@ -486,22 +515,11 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
 
   if (image == nil && realName != nil)
     {
-      NSString  *path = [[NSBundle mainBundle] pathForImageResource: realName];
-
-      if ([path length] != 0) 
+      image = [[NSBundle mainBundle] imageForResource: realName];
+      if (image != nil)
         {
-	  image = [[[[GSTheme theme] imageClass] alloc]
-		    initByReferencingFile: path];
-          if (image != nil)
-            {
-              [image setName: realName];
-              image->_flags.archiveByName = YES;
-	      if ([realName hasSuffix: @"Template"])
-		{
-		  [image setTemplate: YES];
-		}
-              AUTORELEASE(image);
-            }
+          [image setName: realName];
+          image->_flags.archiveByName = YES;
         }
     }
 
@@ -2279,11 +2297,19 @@ iterate_reps_for_types(NSArray* imageReps, SEL method)
   while ((name = [e nextObject]) != nil)
     {
       NSImage *image = [nameDict objectForKey: name];
-      NSString *path = [[NSBundle mainBundle] pathForImageResource: name];
+      NSImage *catalogImage = nil;
+      NSString *path = [[NSBundle mainBundle] _pathForImageResource: name
+                                                       catalogImage: &catalogImage];
 
-      //NSLog(@"Loaded image %@ from %@", name, path);
-
-      if (path != nil)
+      if (catalogImage != nil)
+        {
+          [image->_reps removeAllObjects];
+          DESTROY(image->_fileName);
+          image->_flags.syncLoad = NO;
+          [image setSize: [catalogImage size]];
+          [image addRepresentations: [catalogImage representations]];
+        }
+      else if (path != nil)
 	{
 	  /* Reset the existing image to use the contents of
 	   * the specified file.

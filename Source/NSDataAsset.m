@@ -31,6 +31,7 @@
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSString.h>
 #import <AppKit/NSDataAsset.h>
+#import "GSAssetCatalog.h"
 
 @interface NSDataAsset (Private)
 - (BOOL) _loadData;
@@ -194,6 +195,8 @@ typeIdentifierForExtension(NSString *ext)
             break;
         }
     }
+  if (resourcePath == nil)
+    resourcePath = [GSAssetCatalog dataPathForName: _name inBundle: _bundle];
   if (resourcePath != nil)
     {
       NSData *data = [NSData dataWithContentsOfFile: resourcePath];
