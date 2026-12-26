@@ -37,13 +37,16 @@
 
 #import "AppKit/NSApplication.h"
 #import "AppKit/NSButtonCell.h"
+#import "AppKit/NSColor.h"
 #import "AppKit/NSEvent.h"
+#import "AppKit/NSGraphics.h"
 #import "AppKit/NSImage.h"
 #import "AppKit/NSMenu.h"
 #import "AppKit/NSMenuView.h"
 #import "AppKit/NSPopUpButtonCell.h"
 #import "AppKit/NSSearchField.h"
 #import "AppKit/NSSearchFieldCell.h"
+#import "AppKit/NSText.h"
 #import "AppKit/NSWindow.h"
 
 #import "GSGuiPrivate.h"
@@ -127,6 +130,35 @@
   // only if all components are opaque
   return [super isOpaque] && [_cancel_button_cell isOpaque] &&
       [_search_button_cell isOpaque];
+}
+
+/* On macOS a bezeled search field has a rounded bezel, and that bezel paints
+   the text area itself: -drawsBackground and -backgroundColor are ignored for
+   rounded-bezel text fields. GNUstep bezels only draw the edges, so paint the
+   interior here, regardless of what the archive says about the background. */
+- (void) _drawBackgroundWithFrame: (NSRect)cellFrame
+			   inView: (NSView*)controlView
+{
+  if ([self isBezeled])
+    {
+      [[NSColor textBackgroundColor] set];
+      NSRectFill([self drawingRectForBounds: cellFrame]);
+    }
+  else
+    {
+      [super _drawBackgroundWithFrame: cellFrame inView: controlView];
+    }
+}
+
+- (NSText *) setUpFieldEditorAttributes: (NSText *)textObject
+{
+  textObject = [super setUpFieldEditorAttributes: textObject];
+  if ([self isBezeled])
+    {
+      [textObject setDrawsBackground: YES];
+      [textObject setBackgroundColor: [NSColor textBackgroundColor]];
+    }
+  return textObject;
 }
 
 - (void) drawWithFrame: (NSRect)cellFrame inView: (NSView*)controlView
