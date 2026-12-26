@@ -29,9 +29,12 @@
    Boston, MA 02110-1301, USA.
 */
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSKeyValueCoding.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSString.h>
 #import "AppKit/NSNibOutletConnector.h"
+#import "GNUstepGUI/GSXibLoading.h"
 
 @implementation	NSNibOutletConnector
 
@@ -76,6 +79,42 @@
       NSLog(@"Error while establishing connection %@: %@", self, [localException reason]);
     }
   NS_ENDHANDLER;
+}
+
+@end
+
+@implementation GSOutletCollectionConnector
+
+- (void) establishConnection
+{
+  if (_src == nil || _dst == nil || [_tag length] == 0)
+    return;
+
+  id existing = [_src valueForKey: _tag];
+  NSMutableArray *members;
+
+  if (existing != nil && ![existing isKindOfClass: [NSArray class]])
+    [NSException raise: NSInvalidArgumentException
+                format: @"Outlet collection %@ is not an array", _tag];
+  members = existing == nil ? [NSMutableArray array]
+    : [NSMutableArray arrayWithArray: existing];
+  if ([members indexOfObjectIdenticalTo: _dst] != NSNotFound)
+    return;
+  [members addObject: _dst];
+
+  /* Keep the archived endpoint as the member, even if the setter throws.
+   * Use the ordinary outlet setter/ivar path for assigning the array. */
+  id member = RETAIN(_dst);
+  @try
+    {
+      [self setDestination: AUTORELEASE([members copy])];
+      [super establishConnection];
+    }
+  @finally
+    {
+      [self setDestination: member];
+      RELEASE(member);
+    }
 }
 
 @end

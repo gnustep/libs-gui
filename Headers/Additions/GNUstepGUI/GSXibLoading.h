@@ -31,6 +31,7 @@
 #ifndef _GNUstep_H_GSXibLoading
 #define _GNUstep_H_GSXibLoading
 
+#import <AppKit/NSNibOutletConnector.h>
 #import <Foundation/NSObject.h>
 #import <Foundation/NSKeyedArchiver.h>
 #import "GNUstepGUI/GSXibKeyedUnarchiver.h"
@@ -39,6 +40,12 @@
 @class NSNibBindingConnector;
 @class GSXibElement;
 @class NSNibConnector;
+
+/** One member of an outlet collection. The destination remains an individual
+ * object so normal nib instantiation resolves templates and placeholders. */
+@interface GSOutletCollectionConnector : NSNibOutletConnector
+
+@end
 
 // Hack: This allows the class name FirstResponder in NSCustomObject and
 // correctly returns nil as the corresponding object.
@@ -93,6 +100,10 @@
 @interface IBOutletConnection: IBConnection
 {
 }
+@end
+
+@interface IBOutletCollectionConnection : IBOutletConnection
+
 @end
 
 @interface IBBindingConnection: IBConnection
