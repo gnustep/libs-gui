@@ -8,6 +8,9 @@ GSSpeechServer \- GNUstep Speech Server
 handles all speech-engine agnostic operations in a GNUstep
 environment.  It is an initial/experimental implementation and is not
 fully functional yet.
+.PP
+When built with both engines, the server tries eSpeak NG first and
+falls back to Flite if it cannot load or initialize eSpeak NG.
 .SH OPTIONS
 .B GSSpeechServer
 doesn't accept any options; it runs as a user daemon and is launched

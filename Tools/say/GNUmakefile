@@ -2,8 +2,6 @@ ETOILE_CORE_MODULE = YES
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-GSSPEECHENGINE = Flite
-
 VERSION = 0.1
 TOOL_NAME = say 
 

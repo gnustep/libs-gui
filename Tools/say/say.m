@@ -3,13 +3,31 @@
 #include <getopt.h>
 
 @interface SpeechDelegate : NSObject
+{
+  BOOL finished;
+  BOOL succeeded;
+}
+- (int)waitForCompletion;
 @end
 
 @implementation SpeechDelegate
 - (void)speechSynthesizer: (NSSpeechSynthesizer*)sender 
         didFinishSpeaking: (BOOL)success
 {
-  exit((int)success);
+  succeeded = success;
+  finished = YES;
+}
+
+- (int)waitForCompletion
+{
+  NSRunLoop *loop = [NSRunLoop currentRunLoop];
+
+  // Allow the distributed objects callback to return before exiting.
+  while (!finished)
+    {
+      [loop runMode: NSDefaultRunLoopMode beforeDate: [NSDate distantFuture]];
+    }
+  return succeeded ? 0 : 1;
 }
 @end
 
@@ -21,6 +39,9 @@ int main(int argc, char **argv)
   NSString *voice = nil;
   NSString *inFile = nil;
   NSSpeechSynthesizer *say;
+  SpeechDelegate *delegate;
+  BOOL started;
+  int result;
   int ch;
   int i;
 
@@ -62,17 +83,19 @@ int main(int argc, char **argv)
     }
 
   say = [[NSSpeechSynthesizer alloc] initWithVoice: voice];
-  [say setDelegate: [SpeechDelegate new]];
+  delegate = [SpeechDelegate new];
+  [say setDelegate: delegate];
   if (nil != outFile)
     {
-      [say startSpeakingString: words toURL: [NSURL fileURLWithPath: outFile]];
+      started = [say startSpeakingString: words toURL: [NSURL fileURLWithPath: outFile]];
     }
   else
     {
-      [say startSpeakingString: words];
+      started = [say startSpeakingString: words];
     }
-  [[NSRunLoop currentRunLoop] run];
-  // Not reached.
+  result = started ? [delegate waitForCompletion] : 1;
+  [say setDelegate: nil];
+  [delegate release];
   RELEASE(p);
-  return 0;
+  return result;
 }

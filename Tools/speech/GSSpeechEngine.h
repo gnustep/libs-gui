@@ -2,11 +2,10 @@
 
 /**
  * GSSpeechEngine is an abstract speech server.  One concrete subclass should
- * be implemented for each speech engine.  Currently, only one may be compiled
- * in to the speech server at any given time.  This limitation may be removed
- * in future if pluggable speech engines are considered beneficial.
+ * be implemented for each speech engine.
  */
 @interface GSSpeechEngine : NSObject
++ (GSSpeechEngine*)defaultSpeechEngine;
 /**
  * Begin speaking the specified string.
  */
@@ -43,10 +42,4 @@
  * used to notify the original caller.
  */
 - (void)didFinishSpeaking: (BOOL)didFinish;
-@end
-@interface GSSpeechEngine (Default)
-/**
- * Returns a new instance of the default speech engine.
- */
-+ (GSSpeechEngine*)defaultSpeechEngine;
 @end

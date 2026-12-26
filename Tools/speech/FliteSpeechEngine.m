@@ -117,10 +117,3 @@ cst_voice *register_cmu_us_kal16();
   [super dealloc];
 }
 @end
-
-@implementation GSSpeechEngine (Flite)
-+ (GSSpeechEngine*)defaultSpeechEngine
-{
-  return [[[FliteSpeechEngine alloc] init] autorelease];
-}
-@end
