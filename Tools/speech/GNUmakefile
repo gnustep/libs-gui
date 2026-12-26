@@ -1,18 +1,15 @@
 ETOILE_CORE_MODULE = YES
 
 include $(GNUSTEP_MAKEFILES)/common.make
+include ../../config.make
 
 # Set the default.  Eventually this should be conditional.
 GSSPEECHENGINE = Flite
 
 VERSION = 0.1
 
-# This is an app not a tool because, eventually, it will present the user
-# interface for the GUI part of the speech engine.
-APP_NAME = GSSpeechServer
-GSSpeechServer_APPLICATION_ICON = SpeechSynthesizer.png
-
-GSSpeechServer_RESOURCE_FILES = SpeechSynthesizer.png
+# Background server, launched on demand by the speech API.
+SERVICE_NAME = GSSpeechServer
 
 GSSpeechServer_LANGUAGES = English
 
@@ -21,7 +18,6 @@ GSSpeechServer_OBJC_FILES = \
 	GSSpeechServer.m \
 	GSSpeechSynthesizer.m \
 	main.m
-
 
 ifeq ($(GSSPEECHENGINE), Flite)
 FLITE_BASE_LIBS = -lflite_usenglish -lflite_cmulex -lflite
@@ -35,4 +31,10 @@ GSSpeechServer_LIB_DIRS += -L../../Source/$(GNUSTEP_OBJ_DIR) \
 	$(FLITE_BASE_LIBS)
 endif
 
-include $(GNUSTEP_MAKEFILES)/application.make
+ifeq ($(CROSS_COMPILING),yes)
+GNUSTEP_MAKE_SERVICES = :
+else
+GNUSTEP_MAKE_SERVICES = ../$(GNUSTEP_OBJ_DIR)/make_services
+endif
+
+include $(GNUSTEP_MAKEFILES)/service.make

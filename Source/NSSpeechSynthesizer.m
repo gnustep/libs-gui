@@ -33,7 +33,7 @@
 #import <Foundation/NSThread.h>
 #import <Foundation/NSError.h>
 #import <Foundation/NSConnection.h>
-#import "AppKit/NSWorkspace.h"
+#import "GSSpeechServerLaunch.h"
 #import "AppKit/NSSpeechSynthesizer.h"
 
 // Keys for properties...
@@ -116,10 +116,7 @@ static Class NSSpeechSynthesizerClass;
                                                               host: nil] retain];
   if (nil == server)
     {
-      NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-      [ws launchApplication: @"GSSpeechServer"
-                   showIcon: NO
-                 autolaunch: NO];
+      GSSpeechServerLaunch(@"GSSpeechServer");
     }
 }
 
