@@ -1,3 +1,56 @@
+2026-12-16  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Source/NSOutlineView.m (-frameOfOutlineCellAtRow:): Measure the
+	disclosure triangle from the outline column, not from column 0.
+	* Tests/gui/NSOutlineView/outlineColumnFrame.m: New test.
+	* Source/NSScroller.m (-rectForPart:): Do not shift the knob by an
+	arrow when the scroller has no arrows.
+	* Tests/gui/NSScroller/knobWithoutArrows.m: New test.
+
+2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
+
+	* Source/GSDragView.m (-init): Mark the drag window as not opaque.
+	* Source/GSSlideView.m (-init): Give the slide window a transparent
+	background and mark it as not opaque.  Both windows show only an
+	image on a transparent background, so a backend may give them
+	smooth edges under a compositing manager instead of cutting them
+	to the image with a shape mask, which leaves the edges jagged.
+	* Tests/gui/GSDragView/opaque.m: New test.
+
+2026-11-29 Richard Frith-Macdonald <rfm@gnu.org>
+
+	* Documentation/announce.texi:
+	* Documentation/install.texi:
+	* Documentation/news.texi:
+	* ANNOUNCE:
+	* INSTALL:
+	* NEWS:
+	* README:
+	* Version:
+	Make 0.33.0 release
+
+2026-11-20 In-Ho Yi <chajath@gmail.com>
+
+	* Source/NSWindow.m (-deminiaturize:): Post
+	NSWindowDidDeminiaturizeNotification.  The miniaturized flag is
+	cleared before -makeKeyAndOrderFront:, so the call to
+	-_didDeminiaturize: never did anything and the notification was
+	not posted when deminiaturizing from the miniwindow.
+
+2026-11-15 Fred Kiefer <FredKiefer@gmx.de>
+
+	* Source/GSLayoutManager.m: Only execute _sanityChecks when
+	GSLAYOUTMANAGER_SANITY_CHECKS is defined.
+	Idea by Daniel Boyd <danieljboyd@icloud.com>.
+
+2026-11-06 Daniel Boyd <danieljboyd@icloud.com>
+
+	* Source/NSControl.m (-setEnabled:): Do nothing when the state is
+	already flag.  NSToolbarItem's -validate calls this after every
+	event, so every toolbar button was marked for display after every
+	event, whatever its state.
+	* Tests/gui/NSControl/setEnabledDisplay.m: New test.
+
 2026-11-05  Daniel Boyd <danieljboyd@icloud.com>
 
 	* Source/NSView.m (-addTrackingRect:owner:userData:assumeInside:):
@@ -25,6 +78,7 @@
 	* Documentation/GuiUser/DefaultsSummary.gsdoc: Describe the new
 	default.
 	* Tests/gui/NSMenuView/aim_triangle.m: New regression test.
+
 2026-10-24  Simon Peter <probonopd@users.noreply.github.com>
 
 	* Source/GSToolbarCustomizationPalette.m
@@ -105,6 +159,18 @@
 2026-08-25 Fred Kiefer <FredKiefer@gmx.de>
 
 	* Source/NSCell.m (-initWithCoder:): Map old alignment values to new ones.
+
+2026-08-11 Todd White <todd.white@thalion.global>
+
+	* Headers/AppKit/NSDataLinkManager.h:
+	* Source/NSDataLinkManager.m: Watch the source file of a data
+	link with whatever the platform provides.  inotify reports the
+	file; on Windows a change notification handle reports its
+	directory, and every link taking its source from there is
+	reported; where there is neither, a timer compares each file's
+	modification date and size.  Before this the manager built and
+	accepted links on a platform with no inotify and never asked
+	the delegate, so a link never refreshed.
 
 2026-08-11 Todd White <todd.white@thalion.global>
 

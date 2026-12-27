@@ -272,6 +272,7 @@
 	  attributes = [self _nonAutoreleasedTypingAttributes];
 	  newAttribs = [NSMutableDictionary
 			   dictionaryWithDictionary: attributes];
+	  RELEASE(attributes);
 	  [newAttribs setObject: [NSColor disabledControlTextColor]
 		      forKey: NSForegroundColorAttributeName];
 

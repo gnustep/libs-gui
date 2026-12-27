@@ -3617,6 +3617,10 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
   NSRect drawingRect;
   NSInteger i;
   NSTableColumn *outlineTableColumn = [outlineView outlineTableColumn];
+  const BOOL rowSelected
+    = [[outlineView selectedRowIndexes] containsIndex: rowIndex];
+  NSColor *selectedTextColor = [self colorNamed: @"highlightedTableRowTextColor"
+					  state: GSThemeNormalState];
 
   /* Using columnAtPoint: here would make it called twice per row per drawn
      rect - so we avoid it and do it natively */
@@ -3664,7 +3668,28 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
 				     rowIndex: rowIndex];
 	}
       
+      // As in -drawTableViewRow:clipRect:inView:, use the theme's text color
+      // for selected cells.
+      const BOOL highlight = (selectedTextColor != nil
+	&& (rowSelected || [outlineView isColumnSelected: i])
+	&& [cell isKindOfClass: [NSTextFieldCell class]]);
+      NSColor *textColor = nil;
+
+      if (highlight)
+	{
+	  // The data cell is shared between rows, so restore its color later.
+	  textColor = RETAIN([(NSTextFieldCell *)cell textColor]);
+	  [(NSTextFieldCell *)cell setTextColor: selectedTextColor];
+	}
+
       [cell drawWithFrame: drawingRect inView: outlineView];
+
+      if (highlight)
+	{
+	  [(NSTextFieldCell *)cell setTextColor: textColor];
+	  RELEASE(textColor);
+	}
+
       if (i == editedColumn && rowIndex == editedRow)
         {
           [cell _setInEditing: NO];

@@ -436,11 +436,18 @@ static NSImage *unexpandable  = nil;
 - (NSRect) frameOfOutlineCellAtRow: (NSInteger)row
 {
   NSRect frameRect;
+  NSUInteger column;
 
   if (![self isExpandable: [self itemAtRow: row]])
     return NSZeroRect;
 
-  frameRect = [self frameOfCellAtColumn: 0
+  column = [_tableColumns indexOfObject: _outlineTableColumn];
+  if (column == NSNotFound)
+    {
+      column = 0;
+    }
+
+  frameRect = [self frameOfCellAtColumn: column
 				    row: row];
 
   if (_indentationMarkerFollowsCell)

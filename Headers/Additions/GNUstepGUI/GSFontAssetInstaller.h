@@ -26,7 +26,9 @@
 #define GSFONTASSETINSTALLER_H
 
 #import <Foundation/NSObject.h>
+#import <AppKit/AppKitDefines.h>
 
+APPKIT_EXPORT_CLASS
 @interface GSFontAssetInstaller : NSObject
 
 + (GSFontAssetInstaller *) sharedFontInstaller;

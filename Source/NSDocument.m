@@ -1490,12 +1490,13 @@ originalContentsURL: (NSURL *)orig
   _printOp_didRunSelector = sel;
   [op runOperationModalForWindow: [self windowForSheet]
       delegate: self 
-      didRunSelector: @selector(_runModalPrintOperationDidSucceed:contextInfo:)
+      didRunSelector: @selector(_printOperationDidRun:success:contextInfo:)
       contextInfo: context];
 }
 
-- (void) _runModalPrintOperationDidSucceed: (BOOL)success
-                               contextInfo: (void *)context
+- (void) _printOperationDidRun: (NSPrintOperation *)printOperation
+                       success: (BOOL)success
+                   contextInfo: (void *)context
 {
   id delegate = _printOp_delegate;
   SEL didRunSelector = _printOp_didRunSelector;

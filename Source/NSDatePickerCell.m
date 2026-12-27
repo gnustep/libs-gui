@@ -54,6 +54,10 @@
 #import "AppKit/NSWindow.h"
 #import "GNUstepGUI/GSTheme.h"
 
+#ifndef M_PI
+#define M_PI 3.1415926535897932384626434
+#endif
+
 @interface NSDatePickerCell (Private)
 - (void) _updateDateFormat;
 - (NSArray *) _editableFields;

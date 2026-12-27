@@ -363,7 +363,7 @@ GSSetDragTypes(NSView* obj, NSArray *types)
       _coordinates_valid = YES;
       _rFlags.flipped_view = isFlipped;
 
-      if (!_window && !_super_view)
+      if ((!_window && !_super_view) || self == viewIsPrinting)
         {
           _visibleRect = _bounds;
           [_matrixToWindow makeIdentityMatrix];
@@ -2658,6 +2658,16 @@ static void autoresize(CGFloat oldContainerSize,
                       isect = [subview convertRect: isect fromView: self];
                       [subview displayIfNeededInRectIgnoringOpacity: isect];
                     }
+                  else if (NSIsEmptyRect(subviewFrame))
+                    {
+                      /* A subview with no area has nothing to draw, and is
+                         never reached by the line above, so it would keep
+                         itself and every view over it waiting for a display
+                         that cannot happen.  Let it settle its own flag.
+                      */
+                      [subview displayIfNeededInRectIgnoringOpacity:
+                        NSZeroRect];
+                    }
 
                   if (subview->_rFlags.needs_display)
                     {
@@ -2784,6 +2794,17 @@ static void autoresize(CGFloat oldContainerSize,
                 {
                   isect = [subview convertRect: isect fromView: self];
                   [subview displayRectIgnoringOpacity: isect
+                                            inContext: context];
+                }
+              else if (NSIsEmptyRect(subviewFrame)
+                && subview->_rFlags.needs_display == YES)
+                {
+                  /* A subview with no area has nothing to draw and is never
+                     reached by the line above, so it would keep itself and
+                     every view over it waiting for a display that cannot
+                     happen.  Let it settle its own flag.
+                  */
+                  [subview displayRectIgnoringOpacity: NSZeroRect
                                             inContext: context];
                 }
               /*
@@ -4389,6 +4410,14 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (BOOL) knowsPageRange: (NSRange*)range
 {
+  int first = 1;
+  int last = 0;
+
+  if ([self knowsPagesFirst: &first last: &last] && last >= first)
+    {
+      *range = NSMakeRange(first, last - first + 1);
+      return YES;
+    }
   return NO;
 }
 
@@ -4535,19 +4564,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (void) endPage
 {
-  int nup;
   NSPrintOperation *printOp = [NSPrintOperation currentOperation];
   NSGraphicsContext *ctxt = [printOp context];
-  NSDictionary *dict = [[printOp printInfo] dictionary];
 
   // Balance gsave in beginPageInRect:
   DPSgrestore(ctxt);
-
-  nup = [[dict objectForKey: NSPrintPagesPerSheet] intValue];
-  if (nup > 1)
-    {
-      DPSPrintf(ctxt, "__GSpagesaveobject restore\n\n");
-    }
 
   // [self unlockFocus];
 }
@@ -4649,60 +4670,10 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 - (void) beginPageInRect: (NSRect)aRect 
              atPlacement: (NSPoint)location
 {
-  int nup;
-  NSRect bounds;
   NSPrintOperation *printOp = [NSPrintOperation currentOperation];
   NSGraphicsContext *ctxt = [printOp context];
-  NSDictionary *dict = [[printOp printInfo] dictionary];
 
-  if (NSIsEmptyRect(aRect))
-    {
-      if ([dict objectForKey: @"NSPrintPaperBounds"])
-        {
-          bounds = [[dict objectForKey: @"NSPrintPaperBounds"] rectValue];
-        }
-      else
-        {
-          // FIXME: What should we use here?
-          bounds = aRect;
-        }
-    }
-  else
-    {
-      bounds = aRect;
-    }
-
-  nup = [[dict objectForKey: NSPrintPagesPerSheet] intValue];
-  if (nup > 1)
-    {
-      int page;
-      float xoff, yoff;
-      float scale;
-
-      DPSPrintf(ctxt, "/__GSpagesaveobject save def\n");
-
-      scale = [[dict objectForKey: @"NSNupScale"] floatValue];
-      page = [printOp currentPage] 
-          - [[dict objectForKey: NSPrintFirstPage] intValue];
-      page = page % nup;
-      if (nup == 2)
-        xoff = page;
-      else
-        xoff = (page % (nup/2));
-      xoff *= NSWidth(bounds) * scale;
-      if (nup == 2)
-        yoff = 0;
-      else
-        yoff = (int)((nup-page-1) / (nup/2));
-      yoff *= NSHeight(bounds) * scale;
-      DPStranslate(ctxt, xoff, yoff);
-      DPSgsave(ctxt);
-      DPSscale(ctxt, scale, scale);
-    }
-  else
-    {
-      DPSgsave(ctxt);
-    }
+  DPSgsave(ctxt);
 
   /* Translate to placement */
   if (location.x != 0 || location.y != 0)
@@ -4896,6 +4867,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
        * _previousKeyView = 0;
        */
       
+      if ([aDecoder containsValueForKey: @"NSIdentifier"])
+        {
+          [self setIdentifier: [aDecoder decodeObjectForKey: @"NSIdentifier"]];
+        }
+
       // previous and next key views...
       prevKeyView = [aDecoder decodeObjectForKey: @"NSPreviousKeyView"];
       nextKeyView = [aDecoder decodeObjectForKey: @"NSNextKeyView"];
