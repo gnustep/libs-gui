@@ -953,6 +953,26 @@ static BOOL menuBarVisible = YES;
 
 - (void) _updateMenuWithDelegate
 {
+  if (_menu.delegateUpdating)
+    {
+      return;
+    }
+  _menu.delegateUpdating = 1;
+  NS_DURING
+    {
+      [self _askDelegateToUpdate];
+    }
+  NS_HANDLER
+    {
+      _menu.delegateUpdating = 0;
+      [localException raise];
+    }
+  NS_ENDHANDLER
+  _menu.delegateUpdating = 0;
+}
+
+- (void) _askDelegateToUpdate
+{
   if ([_delegate respondsToSelector: @selector(menuNeedsUpdate:)])
     {
       [_delegate menuNeedsUpdate: self];
