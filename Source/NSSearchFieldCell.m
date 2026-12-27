@@ -278,6 +278,7 @@
 - (void) resetCancelButtonCell
 {
   NSButtonCell *c;
+  NSImage *image;
 
   c = [self cancelButtonCell];
   // configure the button
@@ -287,7 +288,11 @@
   [c setBezeled: NO];
   [c setEditable: NO];
   [c setImagePosition: NSImageOnly];
-  [c setImage: [NSImage imageNamed: @"GSStop"]];
+  // Preserve GSStop's colors without changing the shared template image.
+  image = [[NSImage imageNamed: @"GSStop"] copy];
+  [image setTemplate: NO];
+  [c setImage: image];
+  RELEASE(image);
   [c setAction: @selector(clearSearch:)];
   [c setTarget: self];
   [c setKeyEquivalent: @"\e"];

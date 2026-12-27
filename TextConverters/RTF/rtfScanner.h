@@ -58,6 +58,11 @@ typedef enum {
 	GSRTFfamilyTech
 } RTFfontFamily;
 
+typedef enum {
+	RTFinfoTitle, RTFinfoSubject, RTFinfoAuthor, RTFinfoKeywords,
+	RTFinfoComment, RTFinfoCompany, RTFinfoCopyright
+} RTFinfoKey;
+
 
 void	lexInitContext(RTFscannerCtxt *lctxt, void *customContext, int (*getcharFunction)(void*));
 

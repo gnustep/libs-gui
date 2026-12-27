@@ -40,7 +40,7 @@
 @implementation NSCustomImageRep
 
 /**<p> Initializes a new NSCustomImageRep with. When a -draw message is
-   recieved it send aSelector message to the delegate anObject.
+   received it send aSelector message to the delegate anObject.
    The delegate is not retained, so it is the caller's responsibility
    to ensure the delegate remains valid for the life of the receiver.</p>
    <p>See Also: -delegate -drawSelector [NSImageRep-draw]</p>

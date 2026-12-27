@@ -4,7 +4,7 @@
 	(
 		{
 			NSExecutable = GSspell; 
-			NSLanguages = (AmericanEnglish); 
+			NSLanguages = (AmericanEnglish, English); 
 			NSSpellChecker = GNU;
 		}
 	);

@@ -57,6 +57,10 @@ int GSRTFgetPosition(void *ctxt);
 void GSRTFopenBlock(void *ctxt, BOOL ignore);
 void GSRTFcloseBlock(void *ctxt, BOOL ignore);
 
+void GSRTFopenInfo(void *ctxt);
+void GSRTFcloseInfo(void *ctxt, RTFinfoKey key);
+void GSRTFreadOnly(void *ctxt, int readOnly);
+
 /* handle errors */
 void GSRTFerror(void *ctxt, void *lctxt, const char *msg);
 

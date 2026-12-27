@@ -52,7 +52,7 @@ endif
 ADDITIONAL_OBJCFLAGS = -Wall
 
 # Additional flags to pass to the C compiler
-ADDITIONAL_CFLAGS += $(MOVIE_BASE_CFLAGS) $(SOUND_CFLAGS)
+# ADDITIONAL_CFLAGS =
 
 # Additional include directories the compiler should search
 ADDITIONAL_INCLUDE_DIRS += -I../Headers/Additions -I../Headers \
@@ -77,7 +77,6 @@ ADDITIONAL_INSTALL_DIRS = $(GNUSTEP_HEADERS)/AppKit $(GNUSTEP_HEADERS)/Cocoa
 # GNUstep make expects the target-prefixed form for library targets.
 
 libgnustep-gui_LIBRARIES_DEPEND_UPON = -l$(FOUNDATION_LIBRARY_NAME) $(ADDITIONAL_DEPENDS) \
-					  $(MOVIE_BASE_LIBS) $(SOUND_LIBS) \
 					  $(OBJC_LIBS)
 
 # Keep the generic variable in sync for compatibility with older make setups.
