@@ -84,7 +84,8 @@ main (void)
       delegate = [Delegate new];
 
       theOperation = [NSPrintOperation printOperationWithView: view];
-      [theOperation setShowsPrintPanel: NO];
+      /* Exercise cancellation through ReproPanel, rather than bypassing it. */
+      [theOperation setShowsPrintPanel: YES];
       [theOperation setShowsProgressPanel: NO];
       panel = [[ReproPanel alloc] init];
       [theOperation setPrintPanel: panel];

@@ -25,8 +25,6 @@
  Boston, MA 02110-1301, USA.
  */
 
-#import <objc/runtime.h>
-
 #import <Foundation/NSArray.h>
 #import <Foundation/NSBundle.h>
 #import <Foundation/NSKeyedArchiver.h>
@@ -44,16 +42,24 @@
 
 @implementation NSViewController
 
-/* Weak association from a view back to its controller, so the view can drive
+/* Non-owning association from a view back to its controller, so the view can drive
    the controller's appearance transitions as it moves between windows.  A
    responder-chain link cannot be used for this because -[NSView addSubview:]
    resets a view's next responder to its superview. */
-static void *viewControllerAssociationKey = &viewControllerAssociationKey;
+static NSMapTable *viewControllers;
+
++ (void) initialize
+{
+  if (self == [NSViewController class])
+    {
+      viewControllers = NSCreateMapTable(NSNonOwnedPointerMapKeyCallBacks,
+        NSNonOwnedPointerMapValueCallBacks, 0);
+    }
+}
 
 + (NSViewController *) _viewControllerForView: (NSView *)aView
 {
-  return (NSViewController *)objc_getAssociatedObject(aView,
-    viewControllerAssociationKey);
+  return (NSViewController *)NSMapGet(viewControllers, aView);
 }
 
 - (id)initWithNibName:(NSString *)nibNameOrNil
@@ -207,14 +213,15 @@ static void *viewControllerAssociationKey = &viewControllerAssociationKey;
     {
       if (view != nil)
 	{
-	  objc_setAssociatedObject(view, viewControllerAssociationKey,
-	    nil, OBJC_ASSOCIATION_ASSIGN);
+          if (NSMapGet(viewControllers, view) == self)
+            {
+              NSMapRemove(viewControllers, view);
+            }
 	}
       ASSIGN(view, aView);
       if (aView != nil)
 	{
-	  objc_setAssociatedObject(aView, viewControllerAssociationKey,
-	    self, OBJC_ASSOCIATION_ASSIGN);
+          NSMapInsert(viewControllers, aView, self);
 	}
     }
 }
