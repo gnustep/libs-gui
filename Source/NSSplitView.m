@@ -1285,6 +1285,9 @@ static inline NSPoint centerSizeInRect(NSSize innerSize, NSRect outerRect)
   /* resize the subviews accordingly */
   [prev setFrame: r];
   [next setFrame: r1];
+
+  [nc postNotificationName: NSSplitViewDidResizeSubviewsNotification
+                    object: self];
 }
 
 

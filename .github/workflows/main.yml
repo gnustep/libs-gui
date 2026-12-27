@@ -203,6 +203,11 @@ jobs:
           # gnustep-2.2 runtime requires ld.gold or lld
           update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" 10
 
+      - name: Install movie dependencies
+        run: |
+          apt-get -q -y install libavcodec-dev libavformat-dev libavutil-dev \
+            libswscale-dev libswresample-dev libao-dev
+
       - name: Install dependencies
         env:
           TOOLS_MAKE_BRANCH: ${{github.event.inputs.tools_make_branch}}
@@ -230,6 +235,7 @@ jobs:
       - name: Run tests
         run: |
           . $INSTALL_PATH/share/GNUstep/Makefiles/GNUstep.sh
+          grep -Eq '^BUILD_MOVIE[[:space:]]*=[[:space:]]*1' config.make
           # Start the distributed notification server up front. Tests that post a
           # distributed notification otherwise race its on-demand launch, which
           # intermittently times out on a headless runner.

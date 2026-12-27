@@ -297,7 +297,74 @@ GSIsEastAsianWrapCharacter(unichar c)
   return (c >= 0x2E80 && c <= 0x9FFF)   /* CJK radicals through CJK Unified Ideographs */
       || (c >= 0xAC00 && c <= 0xD7AF)   /* Hangul Syllables */
       || (c >= 0xF900 && c <= 0xFAFF)   /* CJK Compatibility Ideographs */
+      || (c >= 0xFF01 && c <= 0xFF60)
       || (c >= 0xFF65 && c <= 0xFF9F);  /* Halfwidth Katakana */
+}
+
+static inline BOOL
+GSCannotStartLine(unichar c)
+{
+  switch (c)
+    {
+      case 0x3001: case 0x3002:
+      case 0xFF0C: case 0xFF0E:
+      case 0x30FB: case 0xFF1A: case 0xFF1B:
+      case 0xFF01: case 0xFF1F: case 0x203C: case 0x2047: case 0x2048:
+      case 0x2049:
+      case 0x3009: case 0x300B: case 0x300D: case 0x300F: case 0x3011:
+      case 0x3015: case 0x3017: case 0x3019: case 0x301B:
+      case 0x301E: case 0x301F:
+      case 0xFF09: case 0xFF3D: case 0xFF5D: case 0xFF60:
+      case 0x2019: case 0x201D:
+      case 0x30FC: case 0x301C: case 0x2010: case 0x2013:
+      case 0x30A0:
+      case 0x2025: case 0x2026:
+      case 0x3005: case 0x303B:
+      case 0x309D: case 0x309E: case 0x30FD: case 0x30FE:
+      case 0x3099: case 0x309A: case 0x309B: case 0x309C:
+      case 0x3041: case 0x3043: case 0x3045: case 0x3047: case 0x3049:
+      case 0x3063: case 0x3083: case 0x3085: case 0x3087: case 0x308E:
+      case 0x3095: case 0x3096:
+      case 0x30A1: case 0x30A3: case 0x30A5: case 0x30A7: case 0x30A9:
+      case 0x30C3: case 0x30E3: case 0x30E5: case 0x30E7: case 0x30EE:
+      case 0x30F5: case 0x30F6:
+      case 0x31F0: case 0x31F1: case 0x31F2: case 0x31F3: case 0x31F4:
+      case 0x31F5: case 0x31F6: case 0x31F7: case 0x31F8: case 0x31F9:
+      case 0x31FA: case 0x31FB: case 0x31FC: case 0x31FD: case 0x31FE:
+      case 0x31FF:
+      case 0xFF61: case 0xFF63: case 0xFF64: case 0xFF67: case 0xFF68:
+      case 0xFF69: case 0xFF6A: case 0xFF6B: case 0xFF6C: case 0xFF6D:
+      case 0xFF6E: case 0xFF6F: case 0xFF70: case 0xFF65:
+      case '%': case 0xFF05: case 0x2030:
+      case 0x00B0: case 0x2032: case 0x2033: case 0x2103:
+      case 0x00A2: case 0xFFE0:
+      case ')': case ']': case '}': case ',': case '.': case ':': case ';':
+      case '!': case '?':
+        return YES;
+      default:
+        return NO;
+    }
+}
+
+static inline BOOL
+GSCannotEndLine(unichar c)
+{
+  switch (c)
+    {
+      case 0x3008: case 0x300A: case 0x300C: case 0x300E: case 0x3010:
+      case 0x3014: case 0x3016: case 0x3018: case 0x301A:
+      case 0x301D:
+      case 0xFF08: case 0xFF3B: case 0xFF5B: case 0xFF5F:
+      case 0xFF62:
+      case 0x2018: case 0x201C:
+      case '(': case '[': case '{':
+      case '$': case 0xFF04: case 0x00A3: case 0xFFE1:
+      case 0x00A5: case 0xFFE5: case 0x20AC:
+      case 0xFF03: case 0x2116:
+        return YES;
+      default:
+        return NO;
+    }
 }
 
 /*
@@ -342,8 +409,15 @@ GSIsEastAsianWrapCharacter(unichar c)
           glyphEntry->size.width = 0;
           return glyphIndex + 1 + cacheBase;
         }
-      /* Each East Asian glyph is treated as a word when wrapping words. */
-      else if (GSIsEastAsianWrapCharacter(character))
+      else if ((GSIsEastAsianWrapCharacter(character)
+                || (glyphEntry->characterIndex > 0
+                    && GSIsEastAsianWrapCharacter(
+                         [string characterAtIndex:
+                                   glyphEntry->characterIndex - 1])))
+               && !GSCannotStartLine(character)
+               && !(glyphEntry->characterIndex > 0
+                    && GSCannotEndLine([string characterAtIndex:
+                                          glyphEntry->characterIndex - 1])))
          {
            glyphEntry->dontShow = NO;
            if (glyphIndex > 0)

@@ -173,8 +173,15 @@ NSGraphicsContext	*GSCurrentContext(void)
   NSThread *th = GSCurrentThread();
 
 # if     defined(_NONFRAGILE_ABI)
-  object_setIvar(th,
-    class_getInstanceVariable(object_getClass(th), "_gcontext"), context);
+  Ivar	ivar = class_getInstanceVariable(object_getClass(th), "_gcontext");
+  id	old = object_getIvar(th, ivar);
+
+  if (old != context)
+    {
+      RETAIN(context);
+      object_setIvar(th, ivar, context);
+      RELEASE(old);
+    }
 # else
   ASSIGN(th->_gcontext, context);
 # endif

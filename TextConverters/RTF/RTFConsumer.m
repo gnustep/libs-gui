@@ -32,6 +32,7 @@
 #import "RTFConsumer.h"
 #import "RTFConsumerFunctions.h"
 #import "RTFProducer.h"
+#include <math.h>
 
 /*  we have to satisfy the scanner with a stream reading function */
 typedef struct {
@@ -73,6 +74,8 @@ readString (StringContext *ctxt)
   int script;
 
   float real_fi, real_li;
+  int lineHeight;
+  BOOL lineHeightIsMultiple;
 }
 
 - (NSFont*) currentFont;
@@ -207,6 +210,8 @@ readString (StringContext *ctxt)
   DESTROY(paragraph);
   paragraph = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
   real_fi = real_li = 0.0;
+  lineHeight = 0;
+  lineHeightIsMultiple = NO;
 
   tabChanged = NO;
   changed = YES;
@@ -405,6 +410,7 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   RELEASE(colours);
   RELEASE(result);
   RELEASE(documentAttributes);
+  RELEASE(infoText);
   [super dealloc];
 }
 
@@ -628,6 +634,11 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
   NSRange insertionRange = NSMakeRange(oldPosition,0);
   NSMutableDictionary *attributes;
 
+  if (infoText != nil)
+    {
+      [infoText appendString: string];
+      return;
+    }
   if (!ignore && textlen)
     {
       RTFAttribute* attr = [self attr];
@@ -823,12 +834,6 @@ static BOOL classInheritsFromNSMutableAttributedString (Class c)
 #define BGCOLOUR CTXT->bgColour
 #define ULCOLOUR CTXT->ulColour
 
-#define PAPERSIZE @"PaperSize"
-#define LEFTMARGIN @"LeftMargin"
-#define RIGHTMARGIN @"RightMargin"
-#define TOPMARGIN @"TopMargin"
-#define BUTTOMMARGIN @"ButtomMargin"
-
 /*
   we must implement from the rtfConsumerFunctions.h file (Supporting files)
   this includes the yacc error handling and output
@@ -847,6 +852,47 @@ void GSRTFgenericRTFcommand (void *ctxt, RTFcmd cmd)
   NSDebugLLog(@"RTFParser", @"encountered rtf cmd:%s", cmd.name);
   if (!cmd.isEmpty) 
     NSDebugLLog(@"RTFParser", @" argument is %d\n", cmd.parameter);
+
+  // Preserve view settings and paragraph spacing emitted by the producer.
+  if (!IGNORE && !cmd.isEmpty)
+    {
+      NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
+
+      if (strcmp(cmd.name, "viewkind") == 0)
+        [dict setObject: [NSNumber numberWithInt: cmd.parameter]
+                forKey: NSViewModeDocumentAttribute];
+      else if (strcmp(cmd.name, "viewscale") == 0)
+        [dict setObject: [NSNumber numberWithInt: cmd.parameter]
+                forKey: NSViewZoomDocumentAttribute];
+      else if (strcmp(cmd.name, "slmult") == 0)
+        {
+          CTXT->lineHeightIsMultiple = (cmd.parameter != 0);
+          GSRTFlineSpace(ctxt, CTXT->lineHeight);
+        }
+      else if (strcmp(cmd.name, "slleading") == 0)
+        {
+          [PARAGRAPH setLineSpacing: twips2points(cmd.parameter)];
+          CHANGED = YES;
+        }
+      else if (strcmp(cmd.name, "sb") == 0)
+        {
+          [PARAGRAPH setParagraphSpacingBefore: twips2points(cmd.parameter)];
+          CHANGED = YES;
+        }
+      else if (strcmp(cmd.name, "vieww") == 0
+               || strcmp(cmd.name, "viewh") == 0)
+        {
+          NSValue *value = [dict objectForKey: NSViewSizeDocumentAttribute];
+          NSSize size = value ? [value sizeValue] : NSZeroSize;
+
+          if (strcmp(cmd.name, "vieww") == 0)
+            size.width = twips2points(cmd.parameter);
+          else
+            size.height = twips2points(cmd.parameter);
+          [dict setObject: [NSValue valueWithSize: size]
+                  forKey: NSViewSizeDocumentAttribute];
+        }
+    }
 }
 
 //Start: we're doing some initialization
@@ -890,6 +936,75 @@ void GSRTFcloseBlock (void *ctxt, BOOL ignore)
     {
       [(RTFConsumer *)ctxt pop];
     }
+}
+
+#define INFOTEXT ((RTFConsumer *)ctxt)->infoText
+
+void GSRTFopenInfo (void *ctxt)
+{
+  ASSIGN(INFOTEXT, [NSMutableString string]);
+}
+
+void GSRTFcloseInfo (void *ctxt, RTFinfoKey key)
+{
+  NSString *attribute = nil;
+  id value;
+
+  if (INFOTEXT == nil)
+    {
+      return;
+    }
+  value = [NSString stringWithString: INFOTEXT];
+  DESTROY(INFOTEXT);
+
+  switch (key)
+    {
+      case RTFinfoTitle:
+        attribute = NSTitleDocumentAttribute;
+        break;
+      case RTFinfoSubject:
+        attribute = NSSubjectDocumentAttribute;
+        break;
+      case RTFinfoAuthor:
+        attribute = NSAuthorDocumentAttribute;
+        break;
+      case RTFinfoKeywords:
+        {
+          NSMutableArray *keywords = [NSMutableArray array];
+          NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+          NSEnumerator *e = [[value componentsSeparatedByString: @","]
+                              objectEnumerator];
+          NSString *keyword;
+
+          while ((keyword = [e nextObject]) != nil)
+            {
+              keyword = [keyword stringByTrimmingCharactersInSet: space];
+              if ([keyword length] > 0)
+                {
+                  [keywords addObject: keyword];
+                }
+            }
+          value = keywords;
+          attribute = NSKeywordsDocumentAttribute;
+          break;
+        }
+      case RTFinfoComment:
+        attribute = NSCommentDocumentAttribute;
+        break;
+      case RTFinfoCompany:
+        attribute = NSCompanyDocumentAttribute;
+        break;
+      case RTFinfoCopyright:
+        attribute = NSCopyrightDocumentAttribute;
+        break;
+    }
+  [DOCUMENTATTRIBUTES setObject: value forKey: attribute];
+}
+
+void GSRTFreadOnly (void *ctxt, int readOnly)
+{
+  [DOCUMENTATTRIBUTES setObject: [NSNumber numberWithInt: readOnly]
+                         forKey: NSReadOnlyDocumentAttribute];
 }
 
 void GSRTFmangleText (void *ctxt, const char *text)
@@ -982,7 +1097,7 @@ void GSRTFpaperWidth (void *ctxt, int width)
 {
   float fwidth = twips2points(width);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
-  NSValue *val = [dict objectForKey: PAPERSIZE];
+  NSValue *val = [dict objectForKey: NSPaperSizeDocumentAttribute];
   NSSize size;
 
   if (val == nil)
@@ -994,14 +1109,15 @@ void GSRTFpaperWidth (void *ctxt, int width)
       size = [val sizeValue];
       size.width = fwidth;
     }
-  [dict setObject: [NSValue valueWithSize: size]  forKey: PAPERSIZE];
+  [dict setObject: [NSValue valueWithSize: size]
+          forKey: NSPaperSizeDocumentAttribute];
 }
 
 void GSRTFpaperHeight (void *ctxt, int height)
 {
   float fheight = twips2points(height);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
-  NSValue *val = [dict objectForKey: PAPERSIZE];
+  NSValue *val = [dict objectForKey: NSPaperSizeDocumentAttribute];
   NSSize size;
 
   if (val == nil)
@@ -1013,7 +1129,8 @@ void GSRTFpaperHeight (void *ctxt, int height)
       size = [val sizeValue];
       size.height = fheight;
     }
-  [dict setObject: [NSValue valueWithSize: size]  forKey: PAPERSIZE];
+  [dict setObject: [NSValue valueWithSize: size]
+          forKey: NSPaperSizeDocumentAttribute];
 }
 
 void GSRTFmarginLeft (void *ctxt, int margin)
@@ -1021,7 +1138,8 @@ void GSRTFmarginLeft (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: LEFTMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSLeftMarginDocumentAttribute];
 }
 
 void GSRTFmarginRight (void *ctxt, int margin)
@@ -1029,7 +1147,8 @@ void GSRTFmarginRight (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: RIGHTMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSRightMarginDocumentAttribute];
 }
 
 void GSRTFmarginTop (void *ctxt, int margin)
@@ -1037,7 +1156,8 @@ void GSRTFmarginTop (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: TOPMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSTopMarginDocumentAttribute];
 }
 
 void GSRTFmarginButtom (void *ctxt, int margin)
@@ -1045,7 +1165,8 @@ void GSRTFmarginButtom (void *ctxt, int margin)
   float fmargin = twips2points(margin);
   NSMutableDictionary *dict = DOCUMENTATTRIBUTES;
 
-  [dict setObject: [NSNumber numberWithFloat: fmargin]  forKey: BUTTOMMARGIN];
+  [dict setObject: [NSNumber numberWithFloat: fmargin]
+          forKey: NSBottomMarginDocumentAttribute];
 }
 
 void GSRTFfirstLineIndent (void *ctxt, int indent)
@@ -1093,7 +1214,7 @@ void GSRTFrightIndent (void *ctxt, int indent)
   float findent = twips2points(indent);
 
   // for attributed strings only positiv indent is allowed
-  if ((findent >= 0.0) && ([para tailIndent] != findent))
+  if ((findent >= 0.0) && ([para tailIndent] != -findent))
     {
       [para setTailIndent: -findent];
       CHANGED = YES;
@@ -1169,24 +1290,18 @@ void GSRTFspaceAbove (void *ctxt, int space)
 void GSRTFlineSpace (void *ctxt, int space)
 {
   NSMutableParagraphStyle *para = PARAGRAPH;
-  float fspace = twips2points(space);
 
-  if (space == 1000)
-    {
-      [para setMinimumLineHeight: 0.0];
-      [para setMaximumLineHeight: 0.0];
-      CHANGED = YES;
-    }
-  else if (fspace < 0.0)
-    {
-      [para setMaximumLineHeight: -fspace];
-      CHANGED = YES;
-    }
+  CTXT->lineHeight = space;
+  [para setMinimumLineHeight: 0];
+  [para setMaximumLineHeight: 0];
+  [para setLineHeightMultiple: 0];
+  if (CTXT->lineHeightIsMultiple)
+    [para setLineHeightMultiple: fabs((double)space) / 240.0];
+  else if (space < 0)
+    [para setMaximumLineHeight: -twips2points(space)];
   else
-    {
-      [para setMinimumLineHeight: fspace];
-      CHANGED = YES;
-    }
+    [para setMinimumLineHeight: twips2points(space)];
+  CHANGED = YES;
 }
 
 void GSRTFdefaultParagraph (void *ctxt)
