@@ -917,6 +917,8 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
     {
       [self performSelectorOnMainThread: @selector(_runModalOperation:)
                              withObject: context waitUntilDone: NO];
+      if ([NSPrintOperation currentOperation] == self)
+        [NSPrintOperation setCurrentOperation: nil];
       return;
     }
   CREATE_AUTORELEASE_POOL(pool);
