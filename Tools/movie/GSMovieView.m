@@ -273,6 +273,7 @@
   NSDebugLog(@"[GSMovieView] Starting video playback | Timestamp: %ld, lastPts = %ld",
 	av_gettime(), _lastPts);
 
+  DESTROY(_pausedSubtitleText);
   _flags.playing = YES;
   _started = NO; // Reset for synchronization
   _videoClockStartTime = 0;
@@ -322,8 +323,9 @@
       [_feedThread start];
     }
 
-  // Start video processing thread
-  if (_videoThread == nil || [_videoThread isFinished])
+  // Audio-only playback needs no video worker.
+  if (_videoStreamIndex >= 0
+      && (_videoThread == nil || [_videoThread isFinished]))
     {
       // Clean up old thread reference if it finished
       if (_videoThread && [_videoThread isFinished])
@@ -375,6 +377,7 @@
       stopTime = [self getCurrentTimestamp];
     }
 
+  ASSIGNCOPY(_pausedSubtitleText, [_audioPlayer subtitleTextAtTime: stopTime]);
   _flags.playing = NO;
   [_subtitleTimer invalidate];
   DESTROY(_subtitleTimer);
@@ -441,6 +444,7 @@
 
   // Stop current playback
   [self stop: nil];
+  DESTROY(_pausedSubtitleText);
 
   [_audioPlayer reset];
 
@@ -985,6 +989,7 @@
 
 - (void) close
 {
+  DESTROY(_pausedSubtitleText);
   [_audioPlayer prepareSubtitlesWithFormatContext: NULL];
   if (_formatCtx != NULL)
     {
@@ -1351,6 +1356,7 @@
 
   if (result >= 0)
     {
+      DESTROY(_pausedSubtitleText);
       // Clear existing video packets
       [self _clearVideoPackets];
 
@@ -1447,6 +1453,9 @@
 {
   if (_videoStreamIndex < 0 && [_audioPlayer isAudioStarted])
     return [_audioPlayer currentPlaybackTime];
+  if (_flags.playing && _videoClockStartTime != 0
+      && ![self isUsingSynchronizedAudio])
+    return _videoClockStartPTS + (av_gettime() - _videoClockStartTime);
   if (_stream && _lastPts != AV_NOPTS_VALUE)
     {
       return av_rescale_q(_lastPts, _timeBase, (AVRational){1, 1000000});
@@ -1474,7 +1483,7 @@
 
 - (void) displayCurrentFrame
 {
-  if (!_formatCtx)
+  if (!_formatCtx || _videoStreamIndex < 0)
     {
       return;
     }
@@ -1540,7 +1549,10 @@
     [self stop: nil];
   selected = [_audioPlayer setSubtitleStreamIndex: index];
   if (selected)
-    [self setNeedsDisplay: YES];
+    {
+      DESTROY(_pausedSubtitleText);
+      [self setNeedsDisplay: YES];
+    }
   if (wasPlaying)
     [self start: nil];
   return selected;
@@ -1552,6 +1564,8 @@
 
   if ([_audioPlayer subtitleStreamIndex] < 0)
     return @"";
+  if (!_flags.playing && _pausedSubtitleText != nil)
+    return _pausedSubtitleText;
   timestamp = [self isUsingSynchronizedAudio]
     ? [_audioPlayer currentPlaybackTime] : [self getCurrentTimestamp];
   return [_audioPlayer subtitleTextAtTime: timestamp];
@@ -1592,6 +1606,7 @@
   [self stop: nil];
   [self _stopFeed];
   [_audioPlayer flushSubtitles];
+  DESTROY(_pausedSubtitleText);
   [self setNeedsDisplay: YES];
 }
 

@@ -92,6 +92,32 @@
 
 @end
 
+static int
+stretchedSamples(float rate, BOOL trim)
+{
+  ResumeAudioPlayer *audio = [[ResumeAudioPlayer alloc] init];
+  BOOL ready = [audio prepareTest];
+  AVPacket *packet;
+  int samples = -1;
+
+  [audio setPlaybackRate: rate];
+  ready = ready && [audio initializeTimeStretching];
+  PASS(ready, "prepare a real stretching resampler and silent output");
+  if (ready)
+    {
+      if (trim)
+        [audio seekToTime: 1500000];
+      packet = av_packet_alloc();
+      av_new_packet(packet, 4800 * 2 * sizeof(int16_t));
+      memset(packet->data, 0, packet->size);
+      packet->pts = packet->dts = 69600;
+      samples = [audio decodePacket: packet];
+      av_packet_free(&packet);
+    }
+  RELEASE(audio);
+  return samples;
+}
+
 #endif
 
 int
@@ -140,11 +166,28 @@ main(void)
   packet->pts = packet->dts = 69600;
   PASS([audio decodePacket: packet] == 2400,
     "only the latter half of an audio frame crossing resume is played");
+  [audio setPlaybackRate: 2.0];
+  PASS([audio decodePacket: packet] == 2400,
+    "an unstretched frame trims all preroll after changing to double speed");
+  [audio setPlaybackRate: 0.5];
+  PASS([audio decodePacket: packet] == 2400,
+    "an unstretched frame trims preroll correctly at half speed too");
+  [audio setPlaybackRate: 1.0];
   packet->pts = packet->dts = 74400;
   PASS([audio decodePacket: packet] == 4800,
     "audio after the resume position is played in full");
   av_packet_free(&packet);
   RELEASE(audio);
+  {
+    int fast = stretchedSamples(2.0, NO);
+    int fastTrimmed = stretchedSamples(2.0, YES);
+    int slow = stretchedSamples(0.5, NO);
+    int slowTrimmed = stretchedSamples(0.5, YES);
+    PASS(fast > 1200 && fastTrimmed == fast - 1200,
+      "an actually stretched frame trims using its halved sample rate");
+    PASS(slow > 4800 && slowTrimmed == slow - 4800,
+      "an actually stretched frame trims using its doubled sample rate");
+  }
   RELEASE(view);
 #else
   SKIP("FFmpeg support is not configured")

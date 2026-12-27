@@ -411,6 +411,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
   while (avcodec_receive_frame(_audioCodecCtx, _audioFrame) == 0)
     {
       AVFrame *frameToProcess = _audioFrame;
+      int processedSampleRate = _audioCodecCtx->sample_rate;
       int64_t frameTime = _audioFrame->best_effort_timestamp;
       int64_t skipTime = 0;
 
@@ -463,6 +464,7 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 	    {
 	      _stretchedFrame->nb_samples = convertedSamples;
 	      frameToProcess = _stretchedFrame;
+	      processedSampleRate = stretchedSampleRate;
 	    }
 	}
 
@@ -515,8 +517,8 @@ GSInputChannelLayout(AVCodecContext *codecCtx)
 
 	  // Play the audio - this will block until the audio device is ready
 	  int skipSamples = MIN(convertedSamples,
-            av_rescale_rnd(skipTime, _audioCodecCtx->sample_rate,
-                           1000000, AV_ROUND_UP) / _playbackRate);
+            av_rescale_rnd(skipTime, processedSampleRate,
+                           1000000, AV_ROUND_UP));
           int playedSamples = convertedSamples - skipSamples;
           if (playedSamples > 0
               && ![[NSThread currentThread] isCancelled])

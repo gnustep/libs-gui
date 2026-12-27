@@ -192,7 +192,8 @@ jobs:
           # window server can run on a runner with no physical display.
           apt-get -q -y install $APT_PACKAGES $APT_PACKAGES_clang \
             libxt-dev libxmu-dev libxft-dev libxrandr-dev libxfixes-dev libxcursor-dev \
-            xvfb
+            xvfb libavcodec-dev libavformat-dev libavutil-dev \
+            libswscale-dev libswresample-dev libao-dev
 
           # gnustep-2.2 runtime requires ld.gold or lld
           update-alternatives --install "/usr/bin/ld" "ld" "/usr/bin/ld.gold" 10
@@ -207,6 +208,7 @@ jobs:
         run: |
           . $INSTALL_PATH/share/GNUstep/Makefiles/GNUstep.sh
           ./configure
+          grep -Eq '^BUILD_MOVIE[[:space:]]*=[[:space:]]*1' config.make
           make -j$(nproc) && make install
 
       - name: Build libs-back # cairo backend, required to run the gui tests instead of skipping them
