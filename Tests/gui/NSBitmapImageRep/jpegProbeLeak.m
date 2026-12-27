@@ -8,7 +8,9 @@
 + (BOOL) _bitmapIsJPEG: (NSData *)imageData;
 @end
 
-#if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
+#ifdef __GLIBC__
+# ifdef __GLIBC_PREREQ
+#  if __GLIBC_PREREQ(2, 33)
 #include <malloc.h>
 
 /*
@@ -39,7 +41,9 @@ heapGrowthForJpegProbe (NSData *data, int calls)
   after = mallinfo2 ();
   return (long) after.uordblks - (long) before.uordblks;
 }
-#endif
+#  endif /* __GLIBC_PREREQ(2, 33) */
+# endif /* __GLIBC_PREREQ */
+#endif /* __GLIBC__ */
 
 /*
  * Regression for gnustep/libs-gui #1010: +_bitmapIsJPEG: on TIFF data must not
@@ -49,17 +53,19 @@ int
 main ()
 {
   START_SET ("NSBitmapImageRep jpegProbeLeak")
-#if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
+#ifdef __GLIBC__
+# ifdef __GLIBC_PREREQ
+#  if __GLIBC_PREREQ(2, 33)
   NSBitmapImageRep *rep;
   NSData           *tiff;
   long              growth;
   const int         calls = 500;
   /*
-   * With the source manager freed on the error path, repeated probes only
-   * bump glibc arena high-water (roughly 50 KiB here).  Without the fix an
-   * extra ~80 bytes per call leaks (~40 KiB over 500 calls).
+   * With the fix, measured growth is near zero after warmup.  Without it,
+   * ~80 bytes leak per call (~40 KiB over 500 calls).  Keep the limit well
+   * below that leak so reverting the fix fails the test.
    */
-  const long        maxGrowthBytes = (long) calls * 140L;
+  const long        maxGrowthBytes = (long) calls * 50L;
 
   rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL
                                                 pixelsWide: 4
@@ -81,9 +87,15 @@ main ()
         growth, calls, maxGrowthBytes);
 
   DESTROY (rep);
-#else
+#  else
   SKIP ("mallinfo2 heap probe requires glibc 2.33+");
-#endif
+#  endif /* __GLIBC_PREREQ(2, 33) */
+# else
+  SKIP ("mallinfo2 heap probe requires glibc 2.33+");
+# endif /* __GLIBC_PREREQ */
+#else
+  SKIP ("mallinfo2 heap probe requires glibc (mallinfo2)");
+#endif /* __GLIBC__ */
   END_SET ("NSBitmapImageRep jpegProbeLeak")
   return 0;
 }
