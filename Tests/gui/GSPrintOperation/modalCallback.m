@@ -4,6 +4,7 @@
 #import "Testing.h"
 #import <Foundation/Foundation.h>
 #import <AppKit/NSPrintInfo.h>
+#import <AppKit/NSGraphicsContext.h>
 #import <AppKit/NSPrintOperation.h>
 #import <AppKit/NSPrintPanel.h>
 
@@ -13,6 +14,7 @@ static BOOL deliveryResult;
 static int renderCalls;
 static int deliveryCalls;
 static int panelCalls;
+static int panelOrderOutCalls;
 static BOOL renderOnMain;
 static BOOL deliveryOnMain;
 static BOOL renderHasCurrentOperation;
@@ -72,6 +74,7 @@ static BOOL panelOnMain = YES;
 - (void) orderOut: (id)sender
 {
   panelOnMain = panelOnMain && [NSThread isMainThread];
+  panelOrderOutCalls++;
 }
 
 - (void) beginSheetWithPrintInfo: (NSPrintInfo *)info
@@ -328,6 +331,89 @@ checkMainThreadCompletion(BOOL showPanel, BOOL raises)
   RELEASE(delegate);
 }
 
+/* Queue a worker-created operation while the GUI thread may own another job. */
+@interface QueuedWorker : NSObject
+{
+@public
+  CallbackOperation *operation;
+  CallbackDelegate *delegate;
+  int context;
+  BOOL done, cleared;
+}
+@end
+@implementation QueuedWorker
+- (void) dealloc
+{
+  RELEASE(operation);
+  RELEASE(delegate);
+  DEALLOC;
+}
+- (void) finished: (NSNumber *)value
+{
+  cleared = [value boolValue];
+  done = YES;
+}
+- (void) run
+{
+  CREATE_AUTORELEASE_POOL(pool);
+  operation = [[CallbackOperation alloc] init];
+  [operation setShowsPrintPanel: NO];
+  [NSPrintOperation setCurrentOperation: operation];
+  [operation runOperationModalForWindow: nil delegate: delegate
+    didRunSelector: @selector(printOperationDidRun:success:contextInfo:)
+    contextInfo: &context];
+  [self performSelectorOnMainThread: @selector(finished:)
+    withObject: [NSNumber numberWithBool: [NSPrintOperation currentOperation] == nil]
+    waitUntilDone: NO];
+  RELEASE(pool);
+}
+@end
+
+static void
+checkQueuedWorker(BOOL busy)
+{
+  CallbackOperation *active = busy ? [[CallbackOperation alloc] init] : nil;
+  QueuedWorker *worker = [[QueuedWorker alloc] init];
+  NSGraphicsContext *saved = RETAIN([NSGraphicsContext currentContext]);
+  NSGraphicsContext *marker = (NSGraphicsContext *)[NSObject new];
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: 5];
+
+  worker->delegate = [[CallbackDelegate alloc] init];
+  renderCalls = deliveryCalls = panelOrderOutCalls = 0;
+  renderResult = deliveryResult = YES;
+  [NSPrintOperation setCurrentOperation: active];
+  [NSGraphicsContext setCurrentContext: marker];
+  [NSThread detachNewThreadSelector: @selector(run) toTarget: worker withObject: nil];
+  while ((!worker->done || worker->delegate->calls == 0)
+         && [deadline timeIntervalSinceNow] > 0)
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.01]];
+
+  PASS(worker->done && worker->cleared, "the worker releases its own current operation");
+  PASS(worker->delegate->calls == 1 && worker->delegate->callbackOnMain
+       && worker->delegate->receivedSuccess == !busy,
+       "queued printing completes once on main, rejecting a busy thread (busy=%d)", busy);
+  PASS(worker->delegate->receivedOperation == worker->operation
+       && worker->delegate->receivedContext == &worker->context,
+       "queued completion preserves the incoming operation and context");
+  PASS([NSPrintOperation currentOperation] == active
+       && [NSGraphicsContext currentContext] == marker,
+       "queued printing preserves the main thread's operation and graphics context");
+  PASS(renderCalls == !busy && deliveryCalls == !busy,
+       "a rejected job neither renders nor delivers; an idle thread accepts it");
+  if (busy)
+    {
+      PASS(panelOrderOutCalls == 0, "rejecting a job leaves the active panel alone");
+      PASS([[NSFileManager defaultManager] fileExistsAtPath: [active valueForKey: @"path"]],
+           "rejecting a job preserves the active operation's output");
+    }
+  [NSPrintOperation setCurrentOperation: nil];
+  [NSGraphicsContext setCurrentContext: saved];
+  RELEASE(marker);
+  RELEASE(saved);
+  RELEASE(active);
+  RELEASE(worker);
+}
+
 int
 main(void)
 {
@@ -350,6 +436,8 @@ main(void)
        "operation is cleaned up without a delegate");
   RELEASE(operation);
 
+  checkQueuedWorker(YES);
+  checkQueuedWorker(NO);
   checkErrorPresentation();
   checkMainThreadCompletion(YES, NO);
   checkMainThreadCompletion(NO, NO);

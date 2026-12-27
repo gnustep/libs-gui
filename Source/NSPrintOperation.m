@@ -926,11 +926,17 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
   NSDictionary *result;
 
   RETAIN(self);
-  [NSPrintOperation setCurrentOperation: self];
   NS_DURING
     {
-      if ([self _runOperation])
-        success = [self deliverResult];
+      NSPrintOperation *current = [NSPrintOperation currentOperation];
+
+      /* A job queued from another thread must not replace an active job. */
+      if (current == nil || current == self)
+        {
+          [NSPrintOperation setCurrentOperation: self];
+          if ([self _runOperation])
+            success = [self deliverResult];
+        }
     }
   NS_HANDLER
     {
