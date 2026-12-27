@@ -62,6 +62,7 @@
 #import "AppKit/NSBezierPath.h"
 #import "AppKit/PSOperators.h"
 #import "GSThemePrivate.h"
+#import "GSFastEnumeration.h"
 
 NSString	*GSSwitch = @"GSSwitch";
 NSString        *GSRadio = @"GSRadio";
@@ -628,9 +629,9 @@ typedef	struct {
 
   /* Install any overridden methods.
    */
-  GS_FOR_IN(GSThemeMethod*, m, _overrides)
+  FOR_IN(GSThemeMethod*, m, _overrides)
     method_setImplementation(m->mth, m->imp);
-  GS_END_FOR(_overrides)
+  END_FOR_IN(_overrides)
 
   /*
    * Tell subclass that basic activation is done and it can do its own.
@@ -804,9 +805,9 @@ typedef	struct {
 
   /* Remove any overridden methods.
    */
-  GS_FOR_IN(GSThemeMethod*, m, _overrides)
+  FOR_IN(GSThemeMethod*, m, _overrides)
     method_setImplementation(m->mth, m->old);
-  GS_END_FOR(_overrides)
+  END_FOR_IN(_overrides)
 
   [self _revokeOwnerships];
 
@@ -1065,12 +1066,12 @@ typedef	struct {
 
   while (cls != nil)
     {
-      GS_FOR_IN(GSThemeMethod*, m, _overrides)
+      FOR_IN(GSThemeMethod*, m, _overrides)
 	if (m->cls == cls && sel_isEqual(selector, m->sel))
 	  {
 	    return m->old;
 	  }
-      GS_END_FOR(_overrides)
+      END_FOR_IN(_overrides)
       cls = class_getSuperclass(cls);
     }
   return (IMP)0;
