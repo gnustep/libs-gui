@@ -17,6 +17,7 @@ static BOOL launchFails;
 static BOOL exitsDuringLaunch;
 static int exitStatus;
 static int spoolCalls;
+static int errorHelperCalls;
 
 @interface DeliverySettings : NSObject
 
@@ -178,6 +179,16 @@ DeliveryAlert(NSString *title, NSString *message, NSString *defaultButton,
 #undef NSWorkspace
 #undef GSPrintOperation
 #undef GSPrintPreviewFile
+
+/* Intercept the final UI, retaining checks that delivery uses the helper. */
+@implementation DeliveryOperation (ErrorTest)
+- (void) _showPrintingError: (NSString *)message
+{
+  errorHelperCalls++;
+  PASS([NSThread isMainThread], "delivery error presentation stays on the main thread");
+  DeliveryAlert(@"Printing Error", @"%@", @"OK", nil, nil, message);
+}
+@end
 
 static int previewLeasesDeallocated;
 
@@ -435,10 +446,13 @@ main(void)
   exitStatus = 9;
   PASS([lpr _deliverSpooledResult] == NO, "lpr nonzero exit fails");
   launchFails = YES;
+  errorHelperCalls = 0;
   PASS([lpr _deliverSpooledResult] == NO, "lpr launch exception fails");
+  PASS(errorHelperCalls == 1, "lpr launch errors use the main-thread error helper");
   launchFails = NO;
   toolFound = NO;
   PASS([lpr _deliverSpooledResult] == NO, "missing lpr fails");
+  PASS(errorHelperCalls == 2, "missing lpr uses the main-thread error helper");
 
   RELEASE(lpr);
   RELEASE(operation);

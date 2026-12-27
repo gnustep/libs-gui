@@ -9,6 +9,7 @@
   CGFloat expectedScale;
   NSUInteger drawn;
   BOOL customPages;
+  NSRect printedRect;
 }
 
 @end
@@ -26,6 +27,12 @@
 - (NSRect) rectForPage: (NSInteger)page
 {
   return page == 1 ? [self bounds] : NSZeroRect;
+}
+
+- (void) beginPageInRect: (NSRect)rect atPlacement: (NSPoint)point
+{
+  printedRect = NSUnionRect(printedRect, rect);
+  [super beginPageInRect: rect atPlacement: point];
 }
 
 - (void) drawRect: (NSRect)rect
@@ -71,6 +78,14 @@ checkScaling(NSSize size, NSPrintingPaginationMode horizontal,
     insideRect: [view bounds] toData: data printInfo: info];
   PASS([operation runOperation], "scaled PDF operation succeeds");
   PASS(view->drawn == pages, "scaling produces the expected page count");
+  if (!customPages && horizontal == NSFitPagination)
+    PASS(NSMinX(view->printedRect) == NSMinX([view bounds])
+         && NSMaxX(view->printedRect) == NSMaxX([view bounds]),
+         "a fitted width includes the entire view, even above 100 percent scaling");
+  if (!customPages && vertical == NSFitPagination)
+    PASS(NSMinY(view->printedRect) == NSMinY([view bounds])
+         && NSMaxY(view->printedRect) == NSMaxY([view bounds]),
+         "a fitted height includes the entire view, even above 100 percent scaling");
   RELEASE(view);
   RELEASE(info);
 }
@@ -97,6 +112,8 @@ main(void)
                2, 0.5, 1, NO);
   checkScaling(NSMakeSize(200, 400), NSFitPagination, NSFitPagination,
                0.5, 0.125, 1, NO);
+  checkScaling(NSMakeSize(200, 400), NSFitPagination, NSFitPagination,
+               2, 0.5, 1, NO);
   /* The unfitted axis must paginate using the combined scale as well. */
   checkScaling(NSMakeSize(200, 800), NSFitPagination, NSAutoPagination,
                0.5, 0.25, 2, NO);

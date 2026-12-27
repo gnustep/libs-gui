@@ -1,5 +1,6 @@
 /* Verify page coverage and ordering through the PDF printing pipeline. */
 #import "Testing.h"
+#import "PDFSupport.h"
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 
@@ -149,11 +150,56 @@ checkPages(NSRect bounds, CGFloat scale, CGFloat adjustment, BOOL columns,
     }
   PASS(correct, "page rectangles cover the content in the requested order");
   PASS(view->adjustments <= 2 * (nx + ny), "pagination work grows linearly, including reverse output");
-  {
-    NSPDFImageRep *pdf = [[NSPDFImageRep alloc] initWithData: data];
-    PASS([pdf pageCount] == count, "PDF physical page count matches the requested range");
-    RELEASE(pdf);
-  }
+  checkPDFPageCount(data, count);
+  RELEASE(view);
+  RELEASE(info);
+}
+
+/* Use NSView's default boundary adjustment to expose accumulated rounding. */
+@interface BoundaryView : NSView
+{
+@public
+  NSMutableArray *rects;
+}
+@end
+@implementation BoundaryView
+- (void) beginPageInRect: (NSRect)rect atPlacement: (NSPoint)point
+{
+  [rects addObject: [NSValue valueWithRect: rect]];
+  [super beginPageInRect: rect atPlacement: point];
+}
+@end
+
+static void
+checkRounding(BOOL vertical, CGFloat extent, NSUInteger expected, BOOL reverse)
+{
+  NSRect bounds = vertical ? NSMakeRect(0, 0, 50, extent)
+                           : NSMakeRect(0, 0, extent, 50);
+  BoundaryView *view = [[BoundaryView alloc] initWithFrame: bounds];
+  NSPrintInfo *info = [[NSPrintInfo alloc] initWithDictionary: nil];
+  NSMutableData *data = [NSMutableData data];
+  NSPrintOperation *operation;
+  NSRect coverage = NSZeroRect;
+  NSUInteger i;
+
+  view->rects = [NSMutableArray array];
+  [info setPaperSize: NSMakeSize(100, 100)];
+  [info setLeftMargin: 0]; [info setRightMargin: 0];
+  [info setTopMargin: 0]; [info setBottomMargin: 0];
+  [info setHorizontalPagination: NSAutoPagination];
+  [info setVerticalPagination: NSAutoPagination];
+  [[info dictionary] setObject: [NSNumber numberWithDouble: 1.1]
+                       forKey: NSPrintScalingFactor];
+  operation = [NSPrintOperation PDFOperationWithView: view insideRect: bounds
+                                             toData: data printInfo: info];
+  [operation setPageOrder: reverse ? NSDescendingPageOrder : NSAscendingPageOrder];
+  PASS([operation runOperation], "fractional-scale printing succeeds");
+  PASS([view->rects count] == expected,
+       "rounding creates no extra page, while real remainders still print (%lu pages)",
+       (unsigned long)expected);
+  for (i = 0; i < [view->rects count]; i++)
+    coverage = NSUnionRect(coverage, [[view->rects objectAtIndex: i] rectValue]);
+  PASS(NSEqualRects(coverage, bounds), "rounding preserves the complete view extent");
   RELEASE(view);
   RELEASE(info);
 }
@@ -196,6 +242,12 @@ main(void)
   PASS(right == 90, "horizontal page adjustment calls the subview's width method");
   RELEASE(child);
   RELEASE(parent);
+  checkRounding(NO, 1000, 11, NO);
+  checkRounding(YES, 1000, 11, NO);
+  checkRounding(NO, 1000, 11, YES);
+  checkRounding(NO, 1000.01, 12, NO);
+  checkRounding(YES, 1000.01, 12, NO);
+
   END_SET("Automatic pagination")
   RELEASE(pool);
   return 0;

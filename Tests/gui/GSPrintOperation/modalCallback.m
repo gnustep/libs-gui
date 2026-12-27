@@ -171,6 +171,92 @@ static BOOL panelOnMain = YES;
 
 @end
 
+/* Exercise the real rendering-error path without displaying a dialog. */
+@interface ErrorOperation : NSPrintOperation
+{
+@public
+  int alerts;
+  BOOL errorOnMain;
+  BOOL workerDone;
+}
+@end
+@implementation ErrorOperation
+- (id) init
+{
+  self = [super init];
+  if (self != nil)
+    {
+      _print_info = (NSPrintInfo *)[[CallbackSettings alloc] init];
+      _print_panel = (NSPrintPanel *)[[CallbackPanel alloc] init];
+      [self _setTemporaryOutputFileWithExtension: @"ps"];
+      [self setShowsPrintPanel: NO];
+      [self setCanSpawnSeparateThread: YES];
+    }
+  return self;
+}
+- (NSGraphicsContext *) createContext
+{
+  [NSException raise: NSInternalInconsistencyException format: @"Test context failure"];
+  return nil;
+}
+- (void) _showPrintingError: (NSString *)message
+{
+  if (![NSThread isMainThread])
+    [super _showPrintingError: message];
+  else
+    {
+      alerts++;
+      errorOnMain = YES;
+    }
+}
+- (void) errorWorkerDone
+{
+  workerDone = YES;
+}
+- (void) requestErrorFromWorker
+{
+  CREATE_AUTORELEASE_POOL(pool);
+  [self _showPrintingError: @"Test worker error"];
+  [self performSelectorOnMainThread: @selector(errorWorkerDone)
+                         withObject: nil waitUntilDone: NO];
+  RELEASE(pool);
+}
+@end
+
+static void
+checkErrorPresentation(void)
+{
+  BOOL helperAvailable = [NSPrintOperation instancesRespondToSelector:
+    @selector(_showPrintingError:)];
+
+  PASS(helperAvailable, "printing provides a main-thread error helper");
+  if (helperAvailable)
+    {
+      ErrorOperation *operation = [[ErrorOperation alloc] init];
+      CallbackDelegate *delegate = [[CallbackDelegate alloc] init];
+      NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: 5];
+
+      [NSPrintOperation setCurrentOperation: operation];
+      [operation runOperationModalForWindow: nil delegate: delegate
+        didRunSelector: @selector(printOperationDidRun:success:contextInfo:)
+        contextInfo: NULL];
+      PASS(operation->alerts == 1 && operation->errorOnMain,
+           "a real rendering failure presents its error on the main thread");
+      PASS(delegate->calls == 1 && !delegate->receivedSuccess,
+           "a rendering error completes once with failure");
+      operation->errorOnMain = NO;
+      [NSThread detachNewThreadSelector: @selector(requestErrorFromWorker)
+                              toTarget: operation withObject: nil];
+      while (!operation->workerDone && [deadline timeIntervalSinceNow] > 0)
+        [[NSRunLoop currentRunLoop] runUntilDate:
+          [NSDate dateWithTimeIntervalSinceNow: 0.01]];
+      PASS(operation->workerDone && operation->alerts == 2 && operation->errorOnMain,
+           "an error raised by a worker is presented on the main thread");
+      RELEASE(operation);
+      RELEASE(delegate);
+    }
+}
+
 static void
 checkCompletion(int response, BOOL rendered, BOOL delivered, BOOL expected)
 {
@@ -208,7 +294,7 @@ checkCompletion(int response, BOOL rendered, BOOL delivered, BOOL expected)
 }
 
 static void
-checkThreadedCompletion(BOOL showPanel, BOOL raises)
+checkMainThreadCompletion(BOOL showPanel, BOOL raises)
 {
   CallbackOperation *operation = [[CallbackOperation alloc] init];
   CallbackDelegate *delegate = [[CallbackDelegate alloc] init];
@@ -226,18 +312,15 @@ checkThreadedCompletion(BOOL showPanel, BOOL raises)
   [operation runOperationModalForWindow: nil delegate: delegate
     didRunSelector: @selector(printOperationDidRun:success:contextInfo:)
     contextInfo: &context];
-  PASS(delegate->calls == 0, "threaded modal printing returns before completion");
-  PASS([NSPrintOperation currentOperation] == nil,
-       "caller releases its thread-local current operation");
   while (delegate->calls == 0 && [deadline timeIntervalSinceNow] > 0)
     [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.01]];
-  PASS(delegate->calls == 1, "worker completes exactly once");
-  PASS(!renderOnMain && renderHasCurrentOperation,
-       "rendering uses a worker with its own current operation");
-  PASS(raises || !deliveryOnMain, "delivery also runs in the worker");
+  PASS(delegate->calls == 1, "modal printing completes exactly once");
+  PASS(renderOnMain && renderHasCurrentOperation,
+       "rendering stays on the main thread with the current operation");
+  PASS(raises || deliveryOnMain, "delivery stays on the main thread");
   PASS(delegate->receivedOperation == operation && delegate->receivedContext == &context,
-       "worker completion preserves the operation and context");
-  PASS(delegate->receivedSuccess == !raises, "worker reports rendering exceptions as failure");
+       "completion preserves the operation and context");
+  PASS(delegate->receivedSuccess == !raises, "completion reports rendering exceptions as failure");
   PASS(delegate->callbackOnMain && panelOnMain, "completion and panel cleanup run on main thread");
   PASS(panelCalls == (showPanel ? 1 : 0), "modal printing honors showsPrintPanel");
   renderRaises = NO;
@@ -267,31 +350,11 @@ main(void)
        "operation is cleaned up without a delegate");
   RELEASE(operation);
 
-  checkThreadedCompletion(YES, NO);
-  checkThreadedCompletion(NO, NO);
-  checkThreadedCompletion(NO, YES);
+  checkErrorPresentation();
+  checkMainThreadCompletion(YES, NO);
+  checkMainThreadCompletion(NO, NO);
+  checkMainThreadCompletion(NO, YES);
 
-  {
-    CallbackDelegate *delegate = [[CallbackDelegate alloc] init];
-    CallbackOperation *newOperation = [[CallbackOperation alloc] init];
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: 5];
-
-    operation = [[CallbackOperation alloc] init];
-    [operation setShowsPrintPanel: NO];
-    [operation setCanSpawnSeparateThread: YES];
-    [NSPrintOperation setCurrentOperation: operation];
-    [operation runOperationModalForWindow: nil delegate: delegate
-      didRunSelector: @selector(printOperationDidRun:success:contextInfo:) contextInfo: NULL];
-    [NSPrintOperation setCurrentOperation: newOperation];
-    while (delegate->calls == 0 && [deadline timeIntervalSinceNow] > 0)
-      [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.01]];
-    PASS(delegate->calls == 1 && [NSPrintOperation currentOperation] == newOperation,
-         "worker completion does not clear a newer operation on the caller thread");
-    [NSPrintOperation setCurrentOperation: nil];
-    RELEASE(newOperation);
-    RELEASE(operation);
-    RELEASE(delegate);
-  }
 
   {
     CallbackDelegate *delegate = [[CallbackDelegate alloc] init];

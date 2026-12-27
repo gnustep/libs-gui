@@ -87,9 +87,8 @@
   NSString *lprPath = [NSTask launchPathForTool: @"lpr"];
   if (lprPath == nil)
     {
-      NSRunAlertPanel(@"Printing Error",
-        @"The 'lpr' program could not be found. Printing is unavailable. Please install 'lpr' and try again.",
-        @"OK", nil, nil);
+      [self _showPrintingError:
+        _(@"The 'lpr' program could not be found. Printing is unavailable. Please install 'lpr' and try again.")];
       status = [NSString stringWithFormat: _(@"Spooling failed: 'lpr' not found for printer %@."), name];
       [[self printPanel] _setStatusStringValue: status];
       return NO;
@@ -106,7 +105,7 @@
   NS_HANDLER
   {
     NSString *errmsg = [NSString stringWithFormat: _(@"Spooling failed: %@"), [localException reason]];
-    NSRunAlertPanel(@"Printing Error", @"%@", @"OK", nil, nil, errmsg);
+    [self _showPrintingError: errmsg];
     status = errmsg;
     [[self printPanel] _setStatusStringValue: status];
     AUTORELEASE(task);

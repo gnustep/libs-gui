@@ -295,9 +295,8 @@
 	    {
               success = NO;
               [lease invalidate];
-	      NSRunAlertPanel(_(@"Preview"),
-_(@"Problem running the preview application '%@' perhaps you need to set your NSPreviewApp user default"),
-		_(@"Dismiss"), nil, nil, preview);
+              [self _showPrintingError: [NSString stringWithFormat:
+                _(@"Problem running the preview application '%@' perhaps you need to set your NSPreviewApp user default"), preview]];
 	    }
 	  NS_ENDHANDLER
           RELEASE(lease);

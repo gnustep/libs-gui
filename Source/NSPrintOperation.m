@@ -34,6 +34,7 @@
 */ 
 
 #include <limits.h>
+#include <float.h>
 #include <math.h>
 #include "config.h"
 #import <Foundation/NSArray.h>
@@ -472,7 +473,7 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
 - (void)cleanUpOperation
 {
   [self _removeTemporaryOutputFile];
-  /* Another operation may have started while this one ran in a worker. */
+  /* Do not disturb a newer current operation. */
   NS_DURING
     {
       if ([NSPrintOperation currentOperation] == nil
@@ -692,6 +693,18 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
 
 @implementation NSPrintOperation (Private)
 
+/* Keep error UI on the main thread, including errors from printing bundles. */
+- (void) _showPrintingError: (NSString *)message
+{
+  if (![NSThread isMainThread])
+    {
+      [self performSelectorOnMainThread: @selector(_showPrintingError:)
+                             withObject: message waitUntilDone: YES];
+      return;
+    }
+  NSRunAlertPanel(_(@"Printing Error"), @"%@", _(@"OK"), nil, nil, message);
+}
+
 - (void) _setOutputFile: (NSString *)path temporary: (BOOL)temporary
 {
   if (![_path isEqual: path])
@@ -851,8 +864,8 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
       result = NO;
       NS_DURING
         {
-          NSRunAlertPanel(_(@"Error"), _(@"Printing error: %@"),
-                          _(@"OK"), NULL, NULL, failure);
+          [self _showPrintingError:
+            [NSString stringWithFormat: _(@"Printing error: %@"), failure]];
         }
       NS_HANDLER
         {
@@ -892,36 +905,21 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
       [self _finishModalOperation: [NSDictionary dictionaryWithObjectsAndKeys:
         NSNUMBER(NO), @"success", context, @"context", nil]];
     }
-  else if ([self canSpawnSeparateThread])
-    {
-      /* Prepare the panel on the caller's thread before transferring the
-         thread-local current operation to the printing worker. */
-      RETAIN(self);
-      NS_DURING
-        {
-          [[self printPanel] orderOut: self];
-          if ([NSPrintOperation currentOperation] == self)
-            [NSPrintOperation setCurrentOperation: nil];
-          [NSThread detachNewThreadSelector: @selector(_runModalOperation:)
-                                  toTarget: self withObject: context];
-        }
-      NS_HANDLER
-        {
-          NSLog(@"Could not start printing thread: %@", localException);
-          [self _finishModalOperation: [NSDictionary dictionaryWithObjectsAndKeys:
-            NSNUMBER(NO), @"success", context, @"context", nil]];
-        }
-      NS_ENDHANDLER
-      RELEASE(self);
-    }
   else
     [self _runModalOperation: context];
 }
 
 - (void) _runModalOperation: (NSValue *)context
 {
+  /* NSView's printing state and coordinate caches are not thread-local.
+     canSpawnSeparateThread is permission, not a requirement to use a worker. */
+  if (![NSThread isMainThread])
+    {
+      [self performSelectorOnMainThread: @selector(_runModalOperation:)
+                             withObject: context waitUntilDone: NO];
+      return;
+    }
   CREATE_AUTORELEASE_POOL(pool);
-  BOOL background = ![NSThread isMainThread];
   BOOL success = NO;
   NSDictionary *result;
 
@@ -939,14 +937,7 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
   NS_ENDHANDLER
   result = [NSDictionary dictionaryWithObjectsAndKeys:
     NSNUMBER(success), @"success", context, @"context", nil];
-  if (background)
-    {
-      [NSPrintOperation setCurrentOperation: nil];
-      [self performSelectorOnMainThread: @selector(_finishModalOperation:)
-                             withObject: result waitUntilDone: NO];
-    }
-  else
-    [self _finishModalOperation: result];
+  [self _finishModalOperation: result];
   RELEASE(self);
   RELEASE(pool);
 }
@@ -1164,7 +1155,8 @@ scaleRect(NSRect rect, double scale)
                     format: @"Invalid printable page size or print scale"];
       while (position < end)
         {
-          CGFloat proposed = MIN(end, position + step);
+          CGFloat proposed = mode == NSFitPagination
+            ? end : MIN(end, position + step);
           CGFloat adjusted = proposed;
           CGFloat limit = proposed - fraction * (proposed - position);
           NSRect segment = NSZeroRect;
@@ -1181,6 +1173,12 @@ scaleRect(NSRect rect, double scale)
           if (!isfinite(adjusted) || adjusted <= position)
             adjusted = proposed;
           adjusted = MIN(proposed, MAX(limit, adjusted));
+          /* Absorb rounding-sized tails into this page rather than emitting
+             an almost empty extra page. Use the precision of CGFloat. */
+          if (end - adjusted <= 8 * (sizeof(CGFloat) == sizeof(float)
+                                    ? FLT_EPSILON : DBL_EPSILON)
+                                * MAX(MAX(fabs(position), fabs(end)), step))
+            adjusted = end;
           if (adjusted <= position)
             [NSException raise: NSInvalidArgumentException
                         format: @"Page boundary does not advance"];

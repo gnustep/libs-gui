@@ -1,5 +1,6 @@
 /* Regression for applications assigning a title before printing long text. */
 #import "Testing.h"
+#import "PDFSupport.h"
 #import <AppKit/AppKit.h>
 #include <float.h>
 
@@ -53,7 +54,6 @@ main(void)
   NSMutableData *data = [NSMutableData data];
   NSMutableString *text = [NSMutableString string];
   NSMutableString *title = [NSMutableString stringWithString: @"Assessment"];
-  NSPDFImageRep *pdf;
   NSUInteger i;
   CGFloat height;
 
@@ -103,12 +103,10 @@ main(void)
        "page header uses the operation title");
   PASS([operation runOperation], "titled text document prints successfully");
   PASS_EQUAL(view->documentTitle, @"Assessment", "document prologue uses the custom title");
-  pdf = [[NSPDFImageRep alloc] initWithData: data];
-  PASS(view->pages > 1 && [pdf pageCount] == view->pages,
-       "long text is printed across separate PDF pages");
+  PASS(view->pages > 1, "long text is rendered across separate pages");
+  checkPDFPageCount(data, view->pages);
   PASS([NSPrintOperation currentOperation] == nil,
        "printing releases the current operation");
-  RELEASE(pdf);
   RELEASE(view);
   RELEASE(info);
   END_SET("Print job title and text pagination")

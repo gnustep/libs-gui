@@ -7,6 +7,19 @@
 + (NSViewController *) _viewControllerForView: (NSView *)aView;
 @end
 
+static BOOL viewDestroyed, mappedDuringDealloc;
+
+@interface OwnedView : NSView
+@end
+@implementation OwnedView
+- (void) dealloc
+{
+  mappedDuringDealloc = [NSViewController _viewControllerForView: self] != nil;
+  viewDestroyed = YES;
+  [super dealloc];
+}
+@end
+
 int
 main(int argc, char **argv, char **envp)
 {
@@ -35,6 +48,18 @@ main(int argc, char **argv, char **envp)
   RELEASE(replacement);
   PASS([NSViewController _viewControllerForView: second] == nil,
     "releasing a controller clears its association without retaining it");
+
+  {
+    OwnedView *owned = [[OwnedView alloc] initWithFrame: NSZeroRect];
+    [controller setView: owned];
+    RELEASE(owned);
+    PASS(!viewDestroyed, "the controller keeps its associated view alive");
+    PASS([NSViewController _viewControllerForView: [controller view]] == controller,
+         "the association remains valid while the controller owns the view");
+    [controller setView: nil];
+    PASS(viewDestroyed && !mappedDuringDealloc,
+         "the association is removed before the owned view is destroyed");
+  }
 
   RELEASE(controller);
   RELEASE(first);

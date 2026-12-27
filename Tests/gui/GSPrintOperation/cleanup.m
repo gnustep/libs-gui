@@ -7,6 +7,7 @@
 #import <AppKit/NSPrintOperation.h>
 
 static int failureMode;
+static int errorAlerts;
 static int poolsDrained;
 static int contextsClosed;
 static int viewsCleaned;
@@ -117,6 +118,12 @@ static NSGraphicsContext *savedContext;
       [NSPrintOperation setCurrentOperation: self];
     }
   return self;
+}
+
+- (void) _showPrintingError: (NSString *)message
+{
+  errorAlerts++;
+  PASS([NSThread isMainThread], "rendering error presentation stays on the main thread");
 }
 
 - (NSString *) outputPath
@@ -248,6 +255,7 @@ main(void)
       failureMode = mode;
       poolsDrained = contextsClosed = viewsCleaned = 0;
       deliveredAfterClose = NO;
+      errorAlerts = 0;
       operation = [[CleanupOperation alloc] init];
       path = RETAIN([operation outputPath]);
       PASS([operation runOperation] == (mode == 0 || mode == 6),
@@ -263,6 +271,8 @@ main(void)
         PASS(deliveredAfterClose, "delivery starts only after context and pool cleanup");
       if (mode == 2 || mode == 3 || mode == 4 || mode == 7)
         PASS(viewsCleaned == 1, "rendering failures clean up the view");
+      PASS(errorAlerts == (mode == 2 || mode == 3 || mode == 4 || mode == 7 || mode == 8),
+           "rendering failures use the error helper for mode %d", mode);
       RELEASE(operation);
       RELEASE(path);
     }

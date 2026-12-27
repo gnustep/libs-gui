@@ -2,6 +2,7 @@
    The flipped, explicitly paginated view models Bean's PageView: its page
    rectangles contain content only, at nonzero positions in a larger view. */
 #import "Testing.h"
+#import "PDFSupport.h"
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 
@@ -103,11 +104,7 @@ checkPlacement(BOOL custom, BOOL flipped, BOOL override, CGFloat scale,
                         toData: data printInfo: info];
   PASS([operation runOperation], "PDF rendering succeeds");
   PASS(view->drawn == pages, "every requested page is rendered");
-  {
-    NSPDFImageRep *pdf = [[NSPDFImageRep alloc] initWithData: data];
-    PASS([pdf pageCount] == pages, "the PDF has the expected number of physical pages");
-    RELEASE(pdf);
-  }
+  checkPDFPageCount(data, pages);
   if (output != nil)
     [data writeToFile: [output stringByAppendingPathComponent:
       [label stringByAppendingPathExtension: @"pdf"]] atomically: YES];

@@ -187,9 +187,9 @@ APPKIT_EXPORT_CLASS
                     didRunSelector:(SEL)didRunSelector 
                        contextInfo:(void *)contextInfo;
 - (BOOL)canSpawnSeparateThread;
-/** Allow modal printing to render and deliver on a worker thread. This does
-    not change the synchronous behavior of -runOperation. The default GNUstep
-    implementation delivers modal completion callbacks on the main thread. */
+/** Permit a separate printing thread. GNUstep currently keeps view rendering
+    and delivery on the main thread because NSView printing state is shared.
+    This flag does not change the synchronous behavior of -runOperation. */
 - (void)setCanSpawnSeparateThread:(BOOL)flag;
 #endif
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_2, GS_API_LATEST)
@@ -219,6 +219,8 @@ APPKIT_EXPORT_CLASS
 // and use that to interface with the native printing system.
 //
 @interface NSPrintOperation (Private)
+
+- (void) _showPrintingError: (NSString *)message;
 
 /* Output ownership is explicit; a caller-supplied path is never removed. */
 - (void) _setOutputFile: (NSString *)path temporary: (BOOL)temporary;
