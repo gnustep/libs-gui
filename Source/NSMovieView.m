@@ -317,4 +317,25 @@ GSMovieViewClass (void)
   return 0.0;
 }
 
+/* Backends without subtitle support always have subtitles disabled. */
+- (NSArray *) subtitleStreams
+{
+  return [NSArray array];
+}
+
+- (int) subtitleStreamIndex
+{
+  return -1;
+}
+
+- (BOOL) setSubtitleStreamIndex: (int)index
+{
+  return index == -1;
+}
+
+- (NSString *) currentSubtitleText
+{
+  return @"";
+}
+
 @end
