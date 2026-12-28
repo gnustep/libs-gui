@@ -597,18 +597,47 @@ AC_ARG_ENABLE(speech,
   [  --disable-speech          Disable speech server],,
   enable_speech=yes)
 BUILD_SPEECH=
+SPEECH_ENGINES=
+SPEECH_LIBS=
 
-# has flite, for speech synthesis.
+# Load eSpeak NG at runtime so Flite remains usable if it is removed.
+if test "$enable_speech" = yes; then
+  saved_LIBS="$LIBS"
+  AC_SEARCH_LIBS([dlopen], [dl], [
+    AC_CACHE_CHECK([for the eSpeak NG runtime], [gui_cv_espeak_ng], [
+      AC_RUN_IFELSE([AC_LANG_PROGRAM([[#include "Tools/speech/ESpeakNG.h"]],
+        [[void *lib = openESpeakNG();
+          return !lib || !dlsym(lib, "espeak_Initialize");]])],
+        [gui_cv_espeak_ng=yes], [gui_cv_espeak_ng=no],
+        [AC_CHECK_LIB([espeak-ng], [espeak_Initialize],
+          [gui_cv_espeak_ng=yes], [gui_cv_espeak_ng=no])])
+    ])
+    if test "$gui_cv_espeak_ng" = yes; then
+      SPEECH_ENGINES=ESpeakNGSpeechEngine.m
+      if test "$ac_cv_search_dlopen" != "none required"; then
+        SPEECH_LIBS="$ac_cv_search_dlopen"
+      fi
+    fi
+  ])
+  LIBS="$saved_LIBS"
+fi
+
+# Flite requires a compiled-in voice.
 AC_CHECK_LIB(flite, new_utterance, have_speech=yes, have_speech=no)
 AC_CHECK_HEADERS(flite/flite.h, have_flite=yes, have_flite=no)
 if test "$have_flite" = yes -a "$have_speech" = yes -a "$enable_speech" = yes; then
-   BUILD_SPEECH="speech say"
    FLITE_BASE_LIBS="-lflite_usenglish -lflite_cmulex -lflite"
    AC_CHECK_LIB(flite_cmu_us_kal16, register_cmu_us_kal16, have_kal16=yes, have_kal16=no, $FLITE_BASE_LIBS)
-   if test $have_kal16 = no; then
-      BUILD_SPEECH=
+   if test "$have_kal16" = yes; then
+      SPEECH_ENGINES="$SPEECH_ENGINES FliteSpeechEngine.m"
+      SPEECH_LIBS="$SPEECH_LIBS -lflite_cmu_us_kal16 $FLITE_BASE_LIBS"
    fi
 fi
+if test -n "$SPEECH_ENGINES"; then
+  BUILD_SPEECH="speech say"
+fi
+AC_SUBST(SPEECH_ENGINES)
+AC_SUBST(SPEECH_LIBS)
 AC_SUBST(BUILD_SPEECH)
 
 #--------------------------------------------------------------------
@@ -619,14 +648,49 @@ AC_ARG_ENABLE(speech-recognizer,
   enable_speech_recognizer=yes)
 BUILD_SPEECH_RECOGNIZER=
 
-# has pocketsphinx, for speech recognition.
-AC_CHECK_LIB(pocketsphinx, ps_start_utt, have_speech_recognizer=yes, have_speech_recognizer=no)
-AC_CHECK_HEADERS(pocketsphinx/pocketsphinx_export.h, have_pocketsphinx=yes, have_pocketsphinx=no)
-if test "$have_pocketsphinx" = yes -a "$have_speech_recognizer" = yes -a "$enable_speech_recognizer" = yes; then
-   BUILD_SPEECH_RECOGNIZER="speech_recognizer"
-   RECOGNIZER_BASE_LIBS=`$PKG_CONFIG --libs pocketsphinx sphinxbase`
-   RECOGNIZER_BASE_CFLAGS=`$PKG_CONFIG --cflags pocketsphinx sphinxbase`
-   RECOGNIZER_ENGINE_CLASS=PocketsphinxSpeechRecognitionEngine.m
+# PocketSphinx 5 replaces SphinxBase audio capture and ps_get_in_speech.
+# Probe the API since the older Debian packages report version "5prealpha".
+if test "$enable_speech_recognizer" = yes && test -n "$PKG_CONFIG"; then
+  saved_CPPFLAGS="$CPPFLAGS"
+  saved_LIBS="$LIBS"
+  for audio in portaudio-2.0 sphinxbase; do
+    if ! $PKG_CONFIG --exists pocketsphinx $audio; then
+      continue
+    fi
+    ps_cflags=`$PKG_CONFIG --cflags pocketsphinx $audio`
+    ps_libs=`$PKG_CONFIG --libs pocketsphinx $audio`
+    CPPFLAGS="$ps_cflags $saved_CPPFLAGS"
+    LIBS="$ps_libs $saved_LIBS"
+    AC_MSG_CHECKING([for PocketSphinx with $audio])
+    if test "$audio" = portaudio-2.0; then
+      AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+        #include <pocketsphinx.h>
+        #include <portaudio.h>
+      ]], [[
+        ps_config_t *config = ps_config_init(NULL);
+        ps_endpointer_t *ep = ps_endpointer_init(0, 0, 0, 0, 0);
+        return Pa_Initialize() || !config || !ep;
+      ]])], [have_decoder=yes], [have_decoder=no])
+      ps_cflags="$ps_cflags -DHAVE_POCKETSPHINX_ENDPOINTER"
+    else
+      AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+        #include <sphinxbase/ad.h>
+        #include <pocketsphinx/pocketsphinx.h>
+      ]], [[
+        return !ad_open_dev(NULL, 16000) || ps_get_in_speech(NULL);
+      ]])], [have_decoder=yes], [have_decoder=no])
+    fi
+    AC_MSG_RESULT([$have_decoder])
+    if test "$have_decoder" = yes; then
+      BUILD_SPEECH_RECOGNIZER="speech_recognizer"
+      RECOGNIZER_BASE_LIBS="$ps_libs"
+      RECOGNIZER_BASE_CFLAGS="$ps_cflags"
+      RECOGNIZER_ENGINE_CLASS=PocketsphinxSpeechRecognitionEngine.m
+      break
+    fi
+  done
+  CPPFLAGS="$saved_CPPFLAGS"
+  LIBS="$saved_LIBS"
 fi
 AC_SUBST(BUILD_SPEECH_RECOGNIZER)
 AC_SUBST(RECOGNIZER_BASE_LIBS)

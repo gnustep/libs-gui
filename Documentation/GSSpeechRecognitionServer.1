@@ -11,6 +11,10 @@ class in conjunction with the
 application provide a speech recognition interface in a GNUstep
 environment.  It allows GNUstep apps to recognize predefined voice
 commands and respond to them accordingly.
+.PP
+The server uses PocketSphinx 5 with PortAudio for microphone input.
+On systems with older PocketSphinx releases, the build uses SphinxBase
+for microphone input and speech detection.
 .SH OPTIONS
 .B GSSpeechRecognitionServer
 doesn't accept any options; it is launched automatically when needed

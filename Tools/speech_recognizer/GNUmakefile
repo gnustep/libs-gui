@@ -1,5 +1,5 @@
-include $(GNUSTEP_MAKEFILES)/common.make
 include ../../config.make
+include $(GNUSTEP_MAKEFILES)/common.make
 
 VERSION = 0.1
 

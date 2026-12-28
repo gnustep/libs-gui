@@ -34,13 +34,19 @@ static GSSpeechServer *sharedInstance;
       return nil;
     }
   
-  engine = [GSSpeechEngine defaultSpeechEngine];
+  engine = [[GSSpeechEngine defaultSpeechEngine] retain];
   if (nil == engine)
     {
       [self release];
       return nil;
     }
   return self;
+}
+
+- (void)dealloc
+{
+  [engine release];
+  [super dealloc];
 }
 
 - (id)newSynthesizer
