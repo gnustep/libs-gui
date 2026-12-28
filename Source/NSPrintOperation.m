@@ -304,6 +304,11 @@ static NSString *NSPrintOperationThreadKey = @"NSPrintOperationThreadKey";
                                    printInfo: aPrintInfo];
 }
 
+- (NSRect) _printingRect
+{
+  return _rect;
+}
+
 - (void) dealloc
 {
   /* Close any abandoned context before attempting to remove its output. */
