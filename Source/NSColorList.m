@@ -40,18 +40,30 @@
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSScanner.h>
 #import <Foundation/NSString.h>
+#import <Foundation/NSUserDefaults.h>
 
 #import "AppKit/NSColorList.h"
 #import "AppKit/NSColor.h"
+#import "AppKit/NSGraphics.h"
 #import "AppKit/AppKitExceptions.h"
+#import "GNUstepGUI/GSTheme.h"
 
 // The list of available color lists is cached and re-loaded only
 // after a time.
 static NSMutableArray *_availableColorLists = nil;
 static NSLock *_colorListLock = nil;
 
+static NSMutableDictionary *colorStrings = nil;
+static NSColorList *systemColorList = nil;
 static NSColorList *defaultSystemColorList = nil;
 static NSColorList *themeColorList = nil;
+static NSColorList *storedSystemColorList = nil;
+static NSString *storedSystemColorListPath = nil;
+
+@interface NSColor (GNUstepPrivate)
++ (NSColor*) colorFromString: (NSString*)string;
++ (void) _recacheSystemColors;
+@end
 
 @interface NSColorList (GNUstepPrivate)
 
@@ -61,18 +73,11 @@ static NSColorList *themeColorList = nil;
  */
 + (void) _loadAvailableColorLists: (NSNotification*)aNotification;
 
-/* Set the default system color list ... to be used if no system color
- * list has been loaded from file.  This should always be the last of
- * the array of available color lists even though it has noit been
- * written to file.
- */
-+ (void) _setDefaultSystemColorList: (NSColorList*)aList;
-
-/* Set the theme system color list ... if this is not nil, it is placed
- * at the start of the array of available lists and is used as the system
- * color list.
- */
-+ (void) _setThemeSystemColorList: (NSColorList*)aList;
++ (void) _loadStoredSystemColorList;
++ (void) _initSystemColorList;
++ (BOOL) _applyUserDefaults;
++ (void) _defaultsDidChange: (NSNotification*)notification;
++ (void) _themeDidActivate: (NSNotification*)notification;
 
 @end
 
@@ -87,6 +92,21 @@ static NSColorList *themeColorList = nil;
     {
       [self setVersion: 2];
       _colorListLock = (NSLock *)[NSRecursiveLock new];
+
+      [self _initSystemColorList];
+      [self _applyUserDefaults];
+
+      [[NSNotificationCenter defaultCenter]
+	addObserver: self
+	selector: @selector(_defaultsDidChange:)
+	name: NSUserDefaultsDidChangeNotification
+	object: nil];
+      // watch for themes which may provide new system color lists
+      [[NSNotificationCenter defaultCenter]
+	addObserver: self
+	selector: @selector(_themeDidActivate:)
+	name: GSThemeDidActivateNotification
+	object: nil];
     }
 }
 
@@ -99,7 +119,6 @@ static NSColorList *themeColorList = nil;
 
   // Serialize access to color list
   [_colorListLock lock];
-  [NSColor whiteColor]; // NB This ensures that the System color list is defined
   [NSColorList _loadAvailableColorLists: nil];
   a =  [NSArray arrayWithArray: _availableColorLists];
   [_colorListLock unlock];
@@ -117,6 +136,13 @@ static NSColorList *themeColorList = nil;
 
   // Serialize access to color list
   [_colorListLock lock];
+
+  if (_availableColorLists == nil && [name isEqualToString: @"System"])
+    {
+      r = RETAIN(systemColorList);
+      [_colorListLock unlock];
+      return AUTORELEASE(r);
+    }
 
   [NSColorList _loadAvailableColorLists: nil];
   e = [_availableColorLists objectEnumerator];
@@ -517,6 +543,8 @@ static NSColorList *themeColorList = nil;
 {
   if (_fullFileName && _is_editable)
     {
+      [NSColorList _loadAvailableColorLists: nil];
+
       // Remove the file
       [[NSFileManager defaultManager] removeFileAtPath: _fullFileName
 					       handler: nil];
@@ -643,54 +671,262 @@ static NSColorList *themeColorList = nil;
 	      if ([[file pathExtension] isEqualToString: @"clr"])
 		{
 		  NSString	*name;
+		  NSString	*path;
 
 		  name = [file stringByDeletingPathExtension];
-		  newList = [[NSColorList alloc] initWithName: name
-		    fromFile: [dir stringByAppendingPathComponent: file]];
+		  path = [dir stringByAppendingPathComponent: file];
+		  if ([path isEqualToString: storedSystemColorListPath])
+		    {
+		      newList = RETAIN(storedSystemColorList);
+		    }
+		  else
+		    {
+		      newList = [[NSColorList alloc] initWithName: name
+							 fromFile: path];
+		    }
 		  [_availableColorLists addObject: newList];
 		  RELEASE(newList);
 		}
 	    }
 	}  
 
-      if (defaultSystemColorList != nil)
-        {
-	  [_availableColorLists addObject: defaultSystemColorList];
-	}
+      [_availableColorLists addObject: defaultSystemColorList];
+      DESTROY(storedSystemColorList);
+      DESTROY(storedSystemColorListPath);
       [_colorListLock unlock];
     }
 }
 
-+ (void) _setDefaultSystemColorList: (NSColorList*)aList
++ (void) _loadStoredSystemColorList
 {
-  [_colorListLock lock];
-  if (defaultSystemColorList != aList)
+  NSFileManager	*fm = [NSFileManager defaultManager];
+  NSEnumerator	*e;
+  NSString	*dir;
+
+  e = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
+    NSAllDomainsMask, YES) objectEnumerator];
+  while ((dir = [e nextObject]) != nil)
     {
-      if (defaultSystemColorList != nil
-        && [_availableColorLists lastObject] == defaultSystemColorList)
+      dir = [dir stringByAppendingPathComponent: @"Colors"];
+      if ([[fm directoryContentsAtPath: dir] containsObject: @"System.clr"])
 	{
-	  [_availableColorLists removeLastObject];
+	  ASSIGN(storedSystemColorListPath,
+	    [dir stringByAppendingPathComponent: @"System.clr"]);
+	  storedSystemColorList = [[NSColorList alloc]
+	    initWithName: @"System" fromFile: storedSystemColorListPath];
+	  break;
 	}
-      ASSIGN(defaultSystemColorList, aList);
-      [_availableColorLists addObject: aList];
     }
-  [_colorListLock unlock];
 }
 
-+ (void) _setThemeSystemColorList: (NSColorList*)aList
++ (void) _initSystemColorList
 {
+  NSString *white;
+  NSString *lightGray;
+  NSString *gray;
+  NSString *darkGray;
+  NSString *black;
+  NSString *lightYellow;
+  NSEnumerator *enumerator;
+  NSString *key;
+
+  // Set up a dictionary containing the names of all the system colors
+  // as keys and with colors in string format as values.
+  white = [NSString stringWithFormat: @"%g %g %g",
+		    (double)NSWhite, (double)NSWhite, (double)NSWhite];
+  lightGray = [NSString stringWithFormat: @"%g %g %g",
+			(double)NSLightGray, (double)NSLightGray, (double)NSLightGray];
+  gray = [NSString stringWithFormat: @"%g %g %g",
+		   (double)NSGray, (double)NSGray, (double)NSGray];
+  darkGray = [NSString stringWithFormat: @"%g %g %g",
+		       (double)NSDarkGray, (double)NSDarkGray, (double)NSDarkGray];
+  black = [NSString stringWithFormat: @"%g %g %g",
+		    (double)NSBlack, (double)NSBlack, (double)NSBlack];
+  lightYellow = @"1.0 1.0 0.9";
+
+  colorStrings = [[NSMutableDictionary alloc]
+		     initWithObjectsAndKeys:
+		     black, @"alternateSelectedControlColor",
+		     white, @"alternateSelectedControlTextColor",
+		     lightGray, @"controlBackgroundColor",
+		     lightGray, @"controlColor",
+		     black, @"controlDarkShadowColor",
+		     lightGray, @"controlHighlightColor",
+		     white, @"controlLightHighlightColor",
+		     darkGray, @"controlShadowColor",
+		     black, @"controlTextColor",
+		     darkGray, @"disabledControlTextColor",
+		     gray, @"gridColor",
+		     lightGray, @"headerColor",
+		     black, @"headerTextColor",
+		     white, @"highlightColor",
+		     black, @"keyboardFocusIndicatorColor",
+		     lightGray, @"knobColor",
+		     black, @"labelColor",
+		     black, @"quaternaryLabelColor",
+		     gray, @"scrollBarColor",
+		     black, @"secondaryLabelColor",
+		     lightGray, @"secondarySelectedControlColor",
+		     white, @"selectedControlColor",
+		     black, @"selectedControlTextColor",
+		     lightGray, @"selectedKnobColor",
+		     white, @"selectedMenuItemColor",
+		     black, @"selectedMenuItemTextColor",
+		     lightGray, @"selectedTextBackgroundColor",
+		     black, @"selectedTextColor",
+		     black, @"shadowColor",
+		     black, @"tertiaryLabelColor",
+		     white, @"textBackgroundColor",
+		     black, @"textColor",
+		     lightGray, @"windowBackgroundColor",
+		     black, @"windowFrameColor",
+		     white, @"windowFrameTextColor",
+
+		     white, @"rowBackgroundColor",
+		     lightGray, @"alternateRowBackgroundColor",
+
+		     lightYellow, @"toolTipColor",
+		     black, @"toolTipTextColor",
+
+		     nil];
+
+  [self _loadStoredSystemColorList];
+  defaultSystemColorList = [[NSColorList alloc] initWithName: @"System"];
+  if (storedSystemColorList != nil)
+    {
+      ASSIGN(systemColorList, storedSystemColorList);
+    }
+  else
+    {
+      ASSIGN(systemColorList, defaultSystemColorList);
+    }
+
+  enumerator = [colorStrings keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    {
+      NSColor *color = [systemColorList colorWithKey: key];
+
+      if (color == nil)
+	{
+	  color = [NSColor colorFromString: [colorStrings objectForKey: key]];
+	  NSAssert1(color, @"couldn't get default system color %@", key);
+	  [systemColorList setColor: color forKey: key];
+	}
+      if (defaultSystemColorList != systemColorList)
+	{
+	  [defaultSystemColorList setColor: color forKey: key];
+	}
+    }
+}
+
+/*
+ *	Go through all the names of system colors - for each color where
+ *	there is a value in the defaults database, see if the current
+ *	value of the color differs from the old one.
+ *	Where there is a difference, update the color strings dictionary
+ *	and update the system colors list to contain the new color.
+ */
++ (BOOL) _applyUserDefaults
+{
+  NSUserDefaults	*defs;
+  NSEnumerator		*enumerator;
+  NSString		*key;
+  BOOL			didChange = NO;
+
+  defs = [NSUserDefaults standardUserDefaults];
+
+  enumerator = [colorStrings keyEnumerator];
+  while ((key = [enumerator nextObject]) != nil)
+    {
+      NSString	*def = [[defs objectForKey: key] description];
+
+      if (def != nil)
+	{
+	  NSColor *old = [systemColorList colorWithKey: key];
+	  NSColor *color = [NSColor colorFromString: def];
+
+	  if (color == nil)
+	    {
+	      NSLog(@"System color '%@' has bad string rep - '%@'\n",
+		    key, def);
+	    }
+	  else if ([color isEqual: old] == NO)
+	    {
+	      didChange = YES;
+	      [colorStrings setObject: def forKey: key];
+	      [systemColorList setColor: color forKey: key];
+	    }
+	}
+    }
+
+  return didChange;
+}
+
++ (void) _defaultsDidChange: (NSNotification*)notification
+{
+  if ([self _applyUserDefaults])
+    {
+      [NSColor _recacheSystemColors];
+      [[NSNotificationCenter defaultCenter]
+	postNotificationName: NSSystemColorsDidChangeNotification object: nil];
+    }
+}
+
+/*
+ * Handle activation of a new theme ... look for a 'System' color list
+ * in the theme bundle and use it instead of the default system color
+ * list if it is present.
+ */
++ (void) _themeDidActivate: (NSNotification*)notification
+{
+  GSTheme	*theme = [notification object];
+  NSColorList	*list = [theme colors];
+  NSEnumerator	*enumerator;
+  NSString	*key;
+
+  if (list == nil)
+    {
+      list = defaultSystemColorList;
+    }
+  NSAssert([[list name] isEqual: @"System"], NSInvalidArgumentException);
+
   [_colorListLock lock];
-  if (themeColorList != aList)
+  if (themeColorList != list)
     {
       if (themeColorList != nil && [_availableColorLists count] > 0
-        && [_availableColorLists objectAtIndex: 0] == themeColorList)
+	&& [_availableColorLists objectAtIndex: 0] == themeColorList)
 	{
 	  [_availableColorLists removeObjectAtIndex: 0];
 	}
-      ASSIGN(themeColorList, aList);
-      [_availableColorLists insertObject: aList atIndex: 0];
+      ASSIGN(themeColorList, list);
+      [_availableColorLists insertObject: list atIndex: 0];
     }
+  ASSIGN(systemColorList, list);
   [_colorListLock unlock];
+
+  /* We always update the system colors and send a notification, since
+   * the theme may have given us a pre-existing color list, but have changed
+   * one or more of the colors in it.
+   */
+  [NSColor _recacheSystemColors];
+
+  if (list != defaultSystemColorList)
+    {
+      // Check that all default colours are definied in the theme
+      enumerator = [colorStrings keyEnumerator];
+      while ((key = [enumerator nextObject]) != nil)
+	{
+	  if ([list colorWithKey: key] == nil)
+	    {
+	      // Add missing colours from the default system colour list
+	      NSColor *color = [defaultSystemColorList colorWithKey: key];
+	      [list setColor: color forKey: key];
+	    }
+	}
+    }
+
+  [[NSNotificationCenter defaultCenter]
+    postNotificationName: NSSystemColorsDidChangeNotification object: nil];
 }
 
 @end

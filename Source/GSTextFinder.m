@@ -28,6 +28,7 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSNotification.h>
 #import "AppKit/NSApplication.h"
+#import "AppKit/NSBox.h"
 #import "AppKit/NSButton.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphics.h"
@@ -445,6 +446,61 @@ static GSTextFinder *sharedTextFinder;
   [self _getFindStringFromPasteboard];
 }
 
+static NSString *
+GSFindPanelString(NSString *title)
+{
+  if ([title length] == 0)
+    {
+      return title;
+    }
+  return [GSGuiBundle() localizedStringForKey: title
+                                        value: title
+                                        table: @"GSFindPanel"];
+}
+
+static void
+GSLocalizeFindPanelView(NSView *view)
+{
+  NSEnumerator *e;
+  NSView *sub;
+
+  if ([view isKindOfClass: [NSBox class]])
+    {
+      NSBox *box = (NSBox *)view;
+
+      [box setTitle: GSFindPanelString([box title])];
+    }
+  else if ([view isKindOfClass: [NSMatrix class]])
+    {
+      NSEnumerator *cells = [[(NSMatrix *)view cells] objectEnumerator];
+      NSCell *cell;
+
+      while ((cell = [cells nextObject]) != nil)
+        {
+          [cell setTitle: GSFindPanelString([cell title])];
+        }
+    }
+  else if ([view isKindOfClass: [NSButton class]])
+    {
+      NSButton *button = (NSButton *)view;
+
+      [button setTitle: GSFindPanelString([button title])];
+    }
+  else if ([view isKindOfClass: [NSTextField class]]
+    && ![(NSTextField *)view isEditable])
+    {
+      NSTextField *label = (NSTextField *)view;
+
+      [label setStringValue: GSFindPanelString([label stringValue])];
+    }
+
+  e = [[view subviews] objectEnumerator];
+  while ((sub = [e nextObject]) != nil)
+    {
+      GSLocalizeFindPanelView(sub);
+    }
+}
+
 - (BOOL) _loadPanel
 {
   NSDictionary *table =
@@ -456,6 +512,9 @@ static GSTextFinder *sharedTextFinder;
       NSLog(@"Model file load failed for GSFindPanel");
       return NO;
     }
+
+  [panel setTitle: GSFindPanelString([panel title])];
+  GSLocalizeFindPanelView([panel contentView]);
 
   [findText setStringValue: findString];
   [replaceText setStringValue: replaceString];

@@ -1,3 +1,22 @@
+2026-12-16  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Source/NSOutlineView.m (-frameOfOutlineCellAtRow:): Measure the
+	disclosure triangle from the outline column, not from column 0.
+	* Tests/gui/NSOutlineView/outlineColumnFrame.m: New test.
+	* Source/NSScroller.m (-rectForPart:): Do not shift the knob by an
+	arrow when the scroller has no arrows.
+	* Tests/gui/NSScroller/knobWithoutArrows.m: New test.
+
+2026-12-13  Simon Peter <probonopd@users.noreply.github.com>
+
+	* Source/GSDragView.m (-init): Mark the drag window as not opaque.
+	* Source/GSSlideView.m (-init): Give the slide window a transparent
+	background and mark it as not opaque.  Both windows show only an
+	image on a transparent background, so a backend may give them
+	smooth edges under a compositing manager instead of cutting them
+	to the image with a shape mask, which leaves the edges jagged.
+	* Tests/gui/GSDragView/opaque.m: New test.
+
 2026-11-29 Richard Frith-Macdonald <rfm@gnu.org>
 
 	* Documentation/announce.texi:
@@ -9,6 +28,75 @@
 	* README:
 	* Version:
 	Make 0.33.0 release
+
+2026-11-24 Gregory Casamento <greg.casamento@gmail.com>
+
+	* Source/NSPrintOperation.m (_printPaginateWithInfo:knowsRange:):
+	Calculate fit-to-page scaling from unscaled content so it does not
+	cancel the user's print scaling factor.
+	* Tests/gui/GSPrintOperation/scaling.m: Check rendered dimensions
+	and page counts with combined fit and user scaling, including
+	mixed pagination modes and custom pagination.
+
+2026-11-22 Gregory Casamento <greg.casamento@gmail.com>
+
+	* .github/workflows/main.yml: Enable ImageMagick and install its
+	Ghostscript delegate in the headless GUI test job. Permit PDF reads
+	and verify ImageMagick support so panel previews can decode and
+	navigate the generated pages.
+
+2026-11-22 Gregory Casamento <greg.casamento@gmail.com>
+
+	* Source/NSPrintPanel.m:
+	* Headers/AppKit/NSPrintPanel.h:
+	* Source/GSPrintPanelAccessory.h:
+	* Source/GSPrintPanelAccessory.m:
+	* Source/GNUmakefile: Import print-panel controls, settings fixes,
+	accessory controllers, page setup and PDF preview from
+	printing_improvements. Copy preview job titles when supported.
+	* Source/NSPrintOperation.m: Add the private printing-rectangle
+	accessor used by panel previews.
+	* Tests/gui/NSPrintPanel/: Import panel regression tests, excluding
+	the separate background-printing regression.
+
+2026-11-22 Gregory Casamento <greg.casamento@gmail.com>
+
+	* Source/GSPrintOperation.m (GSPrintPreviewFile): Move observation
+	registration and its retain from initWithTask:path: to an explicit
+	startObserving method, called before launching the preview task.
+	* Tests/gui/GSPrintOperation/delivery.m: Check unstarted, invalidated
+	and asynchronously completed preview lease lifetimes.
+
+2026-11-22 Gregory Casamento <greg.casamento@gmail.com>
+
+	* .github/workflows/main.yml: Enable ImageMagick and install its
+	Ghostscript delegate in the headless GUI test job. Allow PDF reads
+	and verify ImageMagick was configured so physical page-count tests
+	can decode generated PDFs through NSPDFImageRep.
+
+2026-11-22 Gregory Casamento <greg.casamento@gmail.com>
+
+	* Source/NSView.m: Import printing coordinate, margin, pagination
+	and job-title corrections from printing_improvements.
+	* Source/NSImageView.m: Fit printed images to a single page.
+	* Source/NSPrintInfo.m: Correct left and bottom printer margins.
+	* Source/NSPrintPanel.m: Keep worker-thread status updates on the
+	main thread. Exclude the print-panel UI additions.
+	* Source/NSPrintOperation.m:
+	* Source/GSPrintOperation.m:
+	* Source/GSPDFPrintOperation.m:
+	* Source/GSEPSPrintOperation.m:
+	* Headers/AppKit/NSPrintOperation.h:
+	* Headers/Additions/GNUstepGUI/GSPrintOperation.h: Import shared
+	pagination, modal completion, job-title and output ownership fixes.
+	* Printing/GSCUPS/GSCUPSPrintOperation.m: Adapt to shared output
+	ownership only; exclude CUPS submission and option changes.
+	* Printing/GSLPR/GSLPRPrintOperation.m:
+	* Printing/GSWIN32/GSWIN32PrintOperation.m: Import delivery and
+	output ownership fixes.
+	* Tests/gui/GSPrintOperation/:
+	* Tests/gui/NSPrintInfo/margins.m:
+	* Tests/gui/NSImageView/printing.m: Import regression coverage.
 
 2026-11-20 In-Ho Yi <chajath@gmail.com>
 
@@ -147,6 +235,18 @@
 2026-08-25 Fred Kiefer <FredKiefer@gmx.de>
 
 	* Source/NSCell.m (-initWithCoder:): Map old alignment values to new ones.
+
+2026-08-11 Todd White <todd.white@thalion.global>
+
+	* Headers/AppKit/NSDataLinkManager.h:
+	* Source/NSDataLinkManager.m: Watch the source file of a data
+	link with whatever the platform provides.  inotify reports the
+	file; on Windows a change notification handle reports its
+	directory, and every link taking its source from there is
+	reported; where there is neither, a timer compares each file's
+	modification date and size.  Before this the manager built and
+	accepted links on a platform with no inotify and never asked
+	the delegate, so a link never refreshed.
 
 2026-08-11 Todd White <todd.white@thalion.global>
 
@@ -2410,7 +2510,8 @@
 
 2018-01-24 Fred Kiefer <FredKiefer@gmx.de>
 
-	* Printing/GSCUPS/GSCUPSPrintOperation.m:
+	* Printing/GSCUPS/GSCUPSPrintOperation.m: Adapt to shared output
+	ownership only; exclude CUPS submission and option changes.
 	Restore -allocWithZone: methods as this is needed to override
 	behaviour in superclass.
 

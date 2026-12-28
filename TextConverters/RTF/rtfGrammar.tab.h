@@ -1,8 +1,8 @@
-/* A Bison parser, made by GNU Bison 3.6.2.  */
+/* A Bison parser, made by GNU Bison 3.8.2.  */
 
 /* Bison interface for Yacc-like parsers in C
 
-   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2020 Free Software Foundation,
+   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
    Inc.
 
    This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.  */
 
 /* As a special exception, you may create a larger work that contains
    part or all of the Bison parser skeleton and distribute that work
@@ -62,104 +62,112 @@ extern int GSRTFdebug;
     RTFpca = 263,                  /* RTFpca  */
     RTFignore = 264,               /* RTFignore  */
     RTFinfo = 265,                 /* RTFinfo  */
-    RTFstylesheet = 266,           /* RTFstylesheet  */
-    RTFfootnote = 267,             /* RTFfootnote  */
-    RTFheader = 268,               /* RTFheader  */
-    RTFfooter = 269,               /* RTFfooter  */
-    RTFpict = 270,                 /* RTFpict  */
-    RTFplain = 271,                /* RTFplain  */
-    RTFparagraph = 272,            /* RTFparagraph  */
-    RTFdefaultParagraph = 273,     /* RTFdefaultParagraph  */
-    RTFrow = 274,                  /* RTFrow  */
-    RTFcell = 275,                 /* RTFcell  */
-    RTFtabulator = 276,            /* RTFtabulator  */
-    RTFemdash = 277,               /* RTFemdash  */
-    RTFendash = 278,               /* RTFendash  */
-    RTFemspace = 279,              /* RTFemspace  */
-    RTFenspace = 280,              /* RTFenspace  */
-    RTFbullet = 281,               /* RTFbullet  */
-    RTFfield = 282,                /* RTFfield  */
-    RTFfldinst = 283,              /* RTFfldinst  */
-    RTFfldalt = 284,               /* RTFfldalt  */
-    RTFfldrslt = 285,              /* RTFfldrslt  */
-    RTFflddirty = 286,             /* RTFflddirty  */
-    RTFfldedit = 287,              /* RTFfldedit  */
-    RTFfldlock = 288,              /* RTFfldlock  */
-    RTFfldpriv = 289,              /* RTFfldpriv  */
-    RTFfttruetype = 290,           /* RTFfttruetype  */
-    RTFlquote = 291,               /* RTFlquote  */
-    RTFrquote = 292,               /* RTFrquote  */
-    RTFldblquote = 293,            /* RTFldblquote  */
-    RTFrdblquote = 294,            /* RTFrdblquote  */
-    RTFred = 295,                  /* RTFred  */
-    RTFgreen = 296,                /* RTFgreen  */
-    RTFblue = 297,                 /* RTFblue  */
-    RTFcolorbg = 298,              /* RTFcolorbg  */
-    RTFcolorfg = 299,              /* RTFcolorfg  */
-    RTFunderlinecolor = 300,       /* RTFunderlinecolor  */
-    RTFcolortable = 301,           /* RTFcolortable  */
-    RTFfont = 302,                 /* RTFfont  */
-    RTFfontSize = 303,             /* RTFfontSize  */
-    RTFNeXTGraphic = 304,          /* RTFNeXTGraphic  */
-    RTFNeXTGraphicWidth = 305,     /* RTFNeXTGraphicWidth  */
-    RTFNeXTGraphicHeight = 306,    /* RTFNeXTGraphicHeight  */
-    RTFNeXTHelpLink = 307,         /* RTFNeXTHelpLink  */
-    RTFNeXTHelpMarker = 308,       /* RTFNeXTHelpMarker  */
-    RTFNeXTfilename = 309,         /* RTFNeXTfilename  */
-    RTFNeXTmarkername = 310,       /* RTFNeXTmarkername  */
-    RTFNeXTlinkFilename = 311,     /* RTFNeXTlinkFilename  */
-    RTFNeXTlinkMarkername = 312,   /* RTFNeXTlinkMarkername  */
-    RTFpaperWidth = 313,           /* RTFpaperWidth  */
-    RTFpaperHeight = 314,          /* RTFpaperHeight  */
-    RTFmarginLeft = 315,           /* RTFmarginLeft  */
-    RTFmarginRight = 316,          /* RTFmarginRight  */
-    RTFmarginTop = 317,            /* RTFmarginTop  */
-    RTFmarginButtom = 318,         /* RTFmarginButtom  */
-    RTFfirstLineIndent = 319,      /* RTFfirstLineIndent  */
-    RTFleftIndent = 320,           /* RTFleftIndent  */
-    RTFrightIndent = 321,          /* RTFrightIndent  */
-    RTFalignCenter = 322,          /* RTFalignCenter  */
-    RTFalignJustified = 323,       /* RTFalignJustified  */
-    RTFalignLeft = 324,            /* RTFalignLeft  */
-    RTFalignRight = 325,           /* RTFalignRight  */
-    RTFlineSpace = 326,            /* RTFlineSpace  */
-    RTFspaceAbove = 327,           /* RTFspaceAbove  */
-    RTFstyle = 328,                /* RTFstyle  */
-    RTFbold = 329,                 /* RTFbold  */
-    RTFitalic = 330,               /* RTFitalic  */
-    RTFunderline = 331,            /* RTFunderline  */
-    RTFunderlineDot = 332,         /* RTFunderlineDot  */
-    RTFunderlineDash = 333,        /* RTFunderlineDash  */
-    RTFunderlineDashDot = 334,     /* RTFunderlineDashDot  */
-    RTFunderlineDashDotDot = 335,  /* RTFunderlineDashDotDot  */
-    RTFunderlineDouble = 336,      /* RTFunderlineDouble  */
-    RTFunderlineStop = 337,        /* RTFunderlineStop  */
-    RTFunderlineThick = 338,       /* RTFunderlineThick  */
-    RTFunderlineThickDot = 339,    /* RTFunderlineThickDot  */
-    RTFunderlineThickDash = 340,   /* RTFunderlineThickDash  */
-    RTFunderlineThickDashDot = 341, /* RTFunderlineThickDashDot  */
-    RTFunderlineThickDashDotDot = 342, /* RTFunderlineThickDashDotDot  */
-    RTFunderlineWord = 343,        /* RTFunderlineWord  */
-    RTFstrikethrough = 344,        /* RTFstrikethrough  */
-    RTFstrikethroughDouble = 345,  /* RTFstrikethroughDouble  */
-    RTFunichar = 346,              /* RTFunichar  */
-    RTFsubscript = 347,            /* RTFsubscript  */
-    RTFsuperscript = 348,          /* RTFsuperscript  */
-    RTFtabstop = 349,              /* RTFtabstop  */
-    RTFfcharset = 350,             /* RTFfcharset  */
-    RTFfprq = 351,                 /* RTFfprq  */
-    RTFcpg = 352,                  /* RTFcpg  */
-    RTFansicpg = 353,              /* RTFansicpg  */
-    RTFOtherStatement = 354,       /* RTFOtherStatement  */
-    RTFfontListStart = 355,        /* RTFfontListStart  */
-    RTFfamilyNil = 356,            /* RTFfamilyNil  */
-    RTFfamilyRoman = 357,          /* RTFfamilyRoman  */
-    RTFfamilySwiss = 358,          /* RTFfamilySwiss  */
-    RTFfamilyModern = 359,         /* RTFfamilyModern  */
-    RTFfamilyScript = 360,         /* RTFfamilyScript  */
-    RTFfamilyDecor = 361,          /* RTFfamilyDecor  */
-    RTFfamilyTech = 362,           /* RTFfamilyTech  */
-    RTFfamilyBiDi = 363            /* RTFfamilyBiDi  */
+    RTFtitle = 266,                /* RTFtitle  */
+    RTFsubject = 267,              /* RTFsubject  */
+    RTFauthor = 268,               /* RTFauthor  */
+    RTFkeywords = 269,             /* RTFkeywords  */
+    RTFdoccomm = 270,              /* RTFdoccomm  */
+    RTFcompany = 271,              /* RTFcompany  */
+    RTFcopyright = 272,            /* RTFcopyright  */
+    RTFstylesheet = 273,           /* RTFstylesheet  */
+    RTFfootnote = 274,             /* RTFfootnote  */
+    RTFheader = 275,               /* RTFheader  */
+    RTFfooter = 276,               /* RTFfooter  */
+    RTFpict = 277,                 /* RTFpict  */
+    RTFplain = 278,                /* RTFplain  */
+    RTFparagraph = 279,            /* RTFparagraph  */
+    RTFdefaultParagraph = 280,     /* RTFdefaultParagraph  */
+    RTFrow = 281,                  /* RTFrow  */
+    RTFcell = 282,                 /* RTFcell  */
+    RTFtabulator = 283,            /* RTFtabulator  */
+    RTFemdash = 284,               /* RTFemdash  */
+    RTFendash = 285,               /* RTFendash  */
+    RTFemspace = 286,              /* RTFemspace  */
+    RTFenspace = 287,              /* RTFenspace  */
+    RTFbullet = 288,               /* RTFbullet  */
+    RTFfield = 289,                /* RTFfield  */
+    RTFfldinst = 290,              /* RTFfldinst  */
+    RTFfldalt = 291,               /* RTFfldalt  */
+    RTFfldrslt = 292,              /* RTFfldrslt  */
+    RTFflddirty = 293,             /* RTFflddirty  */
+    RTFfldedit = 294,              /* RTFfldedit  */
+    RTFfldlock = 295,              /* RTFfldlock  */
+    RTFfldpriv = 296,              /* RTFfldpriv  */
+    RTFfttruetype = 297,           /* RTFfttruetype  */
+    RTFlquote = 298,               /* RTFlquote  */
+    RTFrquote = 299,               /* RTFrquote  */
+    RTFldblquote = 300,            /* RTFldblquote  */
+    RTFrdblquote = 301,            /* RTFrdblquote  */
+    RTFred = 302,                  /* RTFred  */
+    RTFgreen = 303,                /* RTFgreen  */
+    RTFblue = 304,                 /* RTFblue  */
+    RTFcolorbg = 305,              /* RTFcolorbg  */
+    RTFcolorfg = 306,              /* RTFcolorfg  */
+    RTFunderlinecolor = 307,       /* RTFunderlinecolor  */
+    RTFcolortable = 308,           /* RTFcolortable  */
+    RTFfont = 309,                 /* RTFfont  */
+    RTFfontSize = 310,             /* RTFfontSize  */
+    RTFNeXTGraphic = 311,          /* RTFNeXTGraphic  */
+    RTFNeXTGraphicWidth = 312,     /* RTFNeXTGraphicWidth  */
+    RTFNeXTGraphicHeight = 313,    /* RTFNeXTGraphicHeight  */
+    RTFNeXTHelpLink = 314,         /* RTFNeXTHelpLink  */
+    RTFNeXTHelpMarker = 315,       /* RTFNeXTHelpMarker  */
+    RTFNeXTfilename = 316,         /* RTFNeXTfilename  */
+    RTFNeXTmarkername = 317,       /* RTFNeXTmarkername  */
+    RTFNeXTlinkFilename = 318,     /* RTFNeXTlinkFilename  */
+    RTFNeXTlinkMarkername = 319,   /* RTFNeXTlinkMarkername  */
+    RTFpaperWidth = 320,           /* RTFpaperWidth  */
+    RTFpaperHeight = 321,          /* RTFpaperHeight  */
+    RTFmarginLeft = 322,           /* RTFmarginLeft  */
+    RTFmarginRight = 323,          /* RTFmarginRight  */
+    RTFmarginTop = 324,            /* RTFmarginTop  */
+    RTFmarginButtom = 325,         /* RTFmarginButtom  */
+    RTFfirstLineIndent = 326,      /* RTFfirstLineIndent  */
+    RTFleftIndent = 327,           /* RTFleftIndent  */
+    RTFrightIndent = 328,          /* RTFrightIndent  */
+    RTFalignCenter = 329,          /* RTFalignCenter  */
+    RTFalignJustified = 330,       /* RTFalignJustified  */
+    RTFalignLeft = 331,            /* RTFalignLeft  */
+    RTFalignRight = 332,           /* RTFalignRight  */
+    RTFlineSpace = 333,            /* RTFlineSpace  */
+    RTFspaceAbove = 334,           /* RTFspaceAbove  */
+    RTFstyle = 335,                /* RTFstyle  */
+    RTFbold = 336,                 /* RTFbold  */
+    RTFitalic = 337,               /* RTFitalic  */
+    RTFunderline = 338,            /* RTFunderline  */
+    RTFunderlineDot = 339,         /* RTFunderlineDot  */
+    RTFunderlineDash = 340,        /* RTFunderlineDash  */
+    RTFunderlineDashDot = 341,     /* RTFunderlineDashDot  */
+    RTFunderlineDashDotDot = 342,  /* RTFunderlineDashDotDot  */
+    RTFunderlineDouble = 343,      /* RTFunderlineDouble  */
+    RTFunderlineStop = 344,        /* RTFunderlineStop  */
+    RTFunderlineThick = 345,       /* RTFunderlineThick  */
+    RTFunderlineThickDot = 346,    /* RTFunderlineThickDot  */
+    RTFunderlineThickDash = 347,   /* RTFunderlineThickDash  */
+    RTFunderlineThickDashDot = 348, /* RTFunderlineThickDashDot  */
+    RTFunderlineThickDashDotDot = 349, /* RTFunderlineThickDashDotDot  */
+    RTFunderlineWord = 350,        /* RTFunderlineWord  */
+    RTFstrikethrough = 351,        /* RTFstrikethrough  */
+    RTFstrikethroughDouble = 352,  /* RTFstrikethroughDouble  */
+    RTFunichar = 353,              /* RTFunichar  */
+    RTFsubscript = 354,            /* RTFsubscript  */
+    RTFsuperscript = 355,          /* RTFsuperscript  */
+    RTFtabstop = 356,              /* RTFtabstop  */
+    RTFfcharset = 357,             /* RTFfcharset  */
+    RTFfprq = 358,                 /* RTFfprq  */
+    RTFcpg = 359,                  /* RTFcpg  */
+    RTFansicpg = 360,              /* RTFansicpg  */
+    RTFreadOnly = 361,             /* RTFreadOnly  */
+    RTFOtherStatement = 362,       /* RTFOtherStatement  */
+    RTFfontListStart = 363,        /* RTFfontListStart  */
+    RTFfamilyNil = 364,            /* RTFfamilyNil  */
+    RTFfamilyRoman = 365,          /* RTFfamilyRoman  */
+    RTFfamilySwiss = 366,          /* RTFfamilySwiss  */
+    RTFfamilyModern = 367,         /* RTFfamilyModern  */
+    RTFfamilyScript = 368,         /* RTFfamilyScript  */
+    RTFfamilyDecor = 369,          /* RTFfamilyDecor  */
+    RTFfamilyTech = 370,           /* RTFfamilyTech  */
+    RTFfamilyBiDi = 371            /* RTFfamilyBiDi  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -174,7 +182,7 @@ union YYSTYPE
 	const char	*text;
 	RTFcmd		cmd;
 
-#line 178 "rtfGrammar.tab.h"
+#line 186 "rtfGrammar.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
@@ -184,6 +192,8 @@ typedef union YYSTYPE YYSTYPE;
 
 
 
+
 int GSRTFparse (void *ctxt, void *lctxt);
+
 
 #endif /* !YY_GSRTF_RTFGRAMMAR_TAB_H_INCLUDED  */

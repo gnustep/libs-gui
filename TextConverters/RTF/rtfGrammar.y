@@ -94,6 +94,13 @@ int fieldStart = 0;
 %token RTFpca
 %token RTFignore
 %token RTFinfo
+%token RTFtitle
+%token RTFsubject
+%token RTFauthor
+%token RTFkeywords
+%token RTFdoccomm
+%token RTFcompany
+%token RTFcopyright
 %token RTFstylesheet
 %token RTFfootnote
 %token RTFheader
@@ -182,6 +189,7 @@ int fieldStart = 0;
 %token <cmd> RTFfprq
 %token <cmd> RTFcpg
 %token <cmd> RTFansicpg
+%token <cmd> RTFreadOnly
 %token <cmd> RTFOtherStatement
 %token RTFfontListStart
 
@@ -197,7 +205,7 @@ int fieldStart = 0;
 %token	RTFfamilyTech
 %token	RTFfamilyBiDi
 
-%type	<number> rtfFontFamily rtfCharset rtfFontStatement
+%type	<number> rtfFontFamily rtfCharset rtfFontStatement rtfInfoKey
 %type	<text> rtfFieldinst
 
 /*	let's go	*/
@@ -225,8 +233,9 @@ rtfIngredients:	/*	empty	*/
 		;
 
 rtfBlock:	'{' { GSRTFopenBlock(CTXT, NO); } rtfIngredients rtfNeXTstuff '}' { GSRTFcloseBlock(CTXT, NO); } /* may be empty */
-		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFignore rtfIngredients '}' { GSRTFcloseBlock(CTXT, YES); }
+		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFignore rtfIgnored '}' { GSRTFcloseBlock(CTXT, YES); }
 		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFinfo rtfIngredients '}' { GSRTFcloseBlock(CTXT, YES); }
+		|	'{' { GSRTFopenBlock(CTXT, YES); } rtfInfoEntry '}' { GSRTFcloseBlock(CTXT, YES); }
 		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFstylesheet rtfIngredients '}' { GSRTFcloseBlock(CTXT, YES); }
 		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFfootnote rtfIngredients '}' { GSRTFcloseBlock(CTXT, YES); }
 		|	'{' { GSRTFopenBlock(CTXT, YES); } RTFheader rtfIngredients '}' { GSRTFcloseBlock(CTXT, YES); }
@@ -236,6 +245,21 @@ rtfBlock:	'{' { GSRTFopenBlock(CTXT, NO); } rtfIngredients rtfNeXTstuff '}' { GS
 		|	'{' error '}'
 		;
 
+rtfIgnored:	rtfIngredients
+		|	rtfInfoEntry
+		;
+
+rtfInfoEntry:	rtfInfoKey { GSRTFopenInfo(CTXT); } rtfIngredients { GSRTFcloseInfo(CTXT, $1); }
+		;
+
+rtfInfoKey:	RTFtitle	{ $$ = RTFinfoTitle; }
+		|	RTFsubject	{ $$ = RTFinfoSubject; }
+		|	RTFauthor	{ $$ = RTFinfoAuthor; }
+		|	RTFkeywords	{ $$ = RTFinfoKeywords; }
+		|	RTFdoccomm	{ $$ = RTFinfoComment; }
+		|	RTFcompany	{ $$ = RTFinfoCompany; }
+		|	RTFcopyright	{ $$ = RTFinfoCopyright; }
+		;
 
 rtfField: { fieldStart = GSRTFgetPosition(CTXT);} rtfFieldMod rtfFieldinst rtfFieldrslt { GSRTFaddField(CTXT, fieldStart, $3); free((void *)$3); }
 		|	error
@@ -517,6 +541,7 @@ rtfStatement: RTFfont				{ int font;
                 |	RTFplain	        { GSRTFdefaultCharacterStyle(CTXT); }
                 |	RTFparagraph	        { GSRTFparagraph(CTXT); }
                 |	RTFrow   	        { GSRTFparagraph(CTXT); }
+		|	RTFreadOnly		{ GSRTFreadOnly(CTXT, $1.isEmpty ? 1 : $1.parameter); }
 		|	RTFOtherStatement	{ GSRTFgenericRTFcommand(CTXT, $1); 
 		                                  free((void*)$1.name); }
 		;

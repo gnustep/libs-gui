@@ -51,6 +51,7 @@
 #import "GNUstepGUI/GSToolbarView.h"
 
 #import "NSToolbarFrameworkPrivate.h"
+#import "GSToolbarCustomizationPalette.h"
 
 typedef enum {
   ToolbarViewDefaultHeight = 62,
@@ -229,7 +230,8 @@ static NSUInteger draggedItemIndex = NSNotFound;
   _clippedItemsMark = [[GSToolbarClippedItemsButton alloc] init];
   
   [self registerForDraggedTypes: 
-            [NSArray arrayWithObject: GSMovableToolbarItemPboardType]];
+            [NSArray arrayWithObjects: GSMovableToolbarItemPboardType,
+                     GSDefaultToolbarSetPboardType, nil]];
   
   return self;
 }
@@ -387,13 +389,29 @@ static NSUInteger draggedItemIndex = NSNotFound;
   return NSDragOperationGeneric;
 }
 
+- (BOOL) _isDefaultSetDrag: (id <NSDraggingInfo>)info
+{
+  return [[[info draggingPasteboard] types]
+           containsObject: GSDefaultToolbarSetPboardType];
+}
+
 - (NSDragOperation) draggingEntered: (id <NSDraggingInfo>)info
 {
+  if ([self _isDefaultSetDrag: info])
+    {
+      return [[self toolbar] customizationPaletteIsRunning]
+        ? NSDragOperationCopy : NSDragOperationNone;
+    }
   return [self updateItemWhileDragging: info exited: NO];
 }
 
 - (NSDragOperation) draggingUpdated: (id <NSDraggingInfo>)info
 {
+  if ([self _isDefaultSetDrag: info])
+    {
+      return [[self toolbar] customizationPaletteIsRunning]
+        ? NSDragOperationCopy : NSDragOperationNone;
+    }
   return [self updateItemWhileDragging: info exited: NO];
 }
 
@@ -404,6 +422,10 @@ static NSUInteger draggedItemIndex = NSNotFound;
 
 - (void) draggingExited: (id <NSDraggingInfo>)info
 {
+  if ([self _isDefaultSetDrag: info])
+    {
+      return;
+    }
   [self updateItemWhileDragging: info exited: YES];
 }
 
@@ -415,6 +437,30 @@ static NSUInteger draggedItemIndex = NSNotFound;
 - (BOOL) performDragOperation: (id <NSDraggingInfo>)info
 {
   NSToolbar *toolbar = [self toolbar];
+
+  if ([self _isDefaultSetDrag: info])
+    {
+      NSArray *identifiers = [toolbar _defaultItemIdentifiers];
+      NSUInteger i;
+
+      if (![toolbar customizationPaletteIsRunning])
+        {
+          return NO;
+        }
+      while ([[toolbar items] count] > 0)
+        {
+          [toolbar _removeItemAtIndex: 0 broadcast: YES];
+        }
+      for (i = 0; i < [identifiers count]; i++)
+        {
+          [toolbar _insertItemWithItemIdentifier: [identifiers objectAtIndex: i]
+                                         atIndex: i
+                                       broadcast: YES];
+        }
+      draggedItemIndex = NSNotFound;
+      [toolbar _saveConfig];
+      return YES;
+    }
 
   [self updateItemWhileDragging: info exited: NO];
   
@@ -494,13 +540,11 @@ static NSUInteger draggedItemIndex = NSNotFound;
   return _toolbar;
 }
 
-- (void) setBorderMask: (unsigned int)borderMask
+- (NSRect) _clipViewRectInsideBorders
 {
   NSRect toolbarViewFrame = [self frame];
   NSRect rect = NSMakeRect(0, 0, toolbarViewFrame.size.width, 
                            toolbarViewFrame.size.height);
-  
-  _borderMask = borderMask;
   
   // Take in account the border
   if (_borderMask & GSToolbarViewBottomBorder)
@@ -526,8 +570,26 @@ static NSUInteger draggedItemIndex = NSNotFound;
       rect = NSMakeRect(rect.origin.x, rect.origin.y, --rect.size.width, 
                         rect.size.height);
     }
-    
-  [_clipView setFrame: rect];
+  return rect;
+}
+
+- (void) setBorderMask: (unsigned int)borderMask
+{
+  _borderMask = borderMask;
+  [_clipView setFrame: [self _clipViewRectInsideBorders]];
+}
+
+- (void) resizeSubviewsWithOldSize: (NSSize)oldSize
+{
+  NSRect inside;
+  NSRect clipFrame;
+
+  [super resizeSubviewsWithOldSize: oldSize];
+  inside = [self _clipViewRectInsideBorders];
+  clipFrame = [_clipView frame];
+  clipFrame.origin.y = inside.origin.y;
+  clipFrame.size.height = inside.size.height;
+  [_clipView setFrame: clipFrame];
 }
 
 - (void) setToolbar: (NSToolbar *)toolbar 

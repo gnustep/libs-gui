@@ -623,7 +623,35 @@ static NSOpenPanel *_gs_gui_open_panel = nil;
    */
   if ([s isAbsolutePath] == YES)
     {
-      [self setDirectory: s];
+      NSFileManager *fm = [NSFileManager defaultManager];
+      NSString *dir = [s stringByExpandingTildeInPath];
+      NSString *name = @"";
+      BOOL isDir = NO;
+
+      if ((![fm fileExistsAtPath: dir isDirectory: &isDir] || !isDir)
+          && ![s hasSuffix: @"/"])
+        {
+          name = [dir lastPathComponent];
+          dir = [dir stringByDeletingLastPathComponent];
+        }
+      dir = [dir stringByStandardizingPath];
+      isDir = NO;
+      if ([fm fileExistsAtPath: dir isDirectory: &isDir] && isDir
+          && ![pathToColumn(_browser, [_browser lastColumn])
+                isEqualToString: dir])
+        {
+          [self setDirectory: dir];
+        }
+      if (!isDir
+          || ![pathToColumn(_browser, [_browser lastColumn])
+                isEqualToString: dir])
+        {
+          matrix = [_browser matrixInColumn: [_browser lastColumn]];
+          [matrix deselectAllCells];
+          [_okButton setEnabled: NO];
+          return;
+        }
+      s = name;
     }
 
   sLength = [s length];
