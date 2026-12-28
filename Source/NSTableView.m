@@ -1960,6 +1960,8 @@ static void computeNewSelection
 @interface NSTableView (TableViewInternalPrivate)
 - (void) _resizeColumnsToFitWidth: (CGFloat)width;
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta;
+- (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width;
+- (void) _noteColumnsReachingVisibleWidth;
 - (void) _setSelectingColumns: (BOOL)flag;
 - (BOOL) _editNextEditableCellAfterRow: (NSInteger)row
 				column: (NSInteger)column;
@@ -4595,11 +4597,6 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) setColumnAutoresizingStyle: (NSTableViewColumnAutoresizingStyle)style
 {
   _columnAutoresizingStyle = style;
-  if (style != NSTableViewNoColumnAutoresizing && _super_view != nil)
-    {
-      [self _resizeColumnsToFitWidth:
-        [self convertRect: [_super_view bounds] fromView: _super_view].size.width];
-    }
 }
 
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta
@@ -4638,7 +4635,8 @@ This method is deprecated, use -columnIndexesInRect:. */
 
   delta = width - (_columnOrigins[_numberOfColumns - 1]
                    + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
-  if (delta > -0.01 && delta < 0.01)
+  if ((delta > -0.01 && delta < 0.01)
+      || (delta > 0 && _columnsReachedVisibleWidth == NO))
     {
       return;
     }
@@ -4692,8 +4690,72 @@ This method is deprecated, use -columnIndexesInRect:. */
           delta -= new - old;
         }
     }
+  [self _roundColumns: columns toWidth: width];
   _tilingDisabled = NO;
   [self tile];
+  [self _noteColumnsReachingVisibleWidth];
+}
+
+- (void) _noteColumnsReachingVisibleWidth
+{
+  CGFloat end = 0;
+  NSUInteger i;
+
+  if (_super_view == nil)
+    return;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+
+      end += [column width];
+      if (![column isHidden])
+        end += _intercellSpacing.width;
+    }
+  if (end >= [self convertRect: [_super_view bounds]
+                      fromView: _super_view].size.width - 0.01)
+    {
+      _columnsReachedVisibleWidth = YES;
+    }
+}
+
+- (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width
+{
+  NSTableColumn *last = nil;
+  CGFloat others = 0;
+  CGFloat exact = 0;
+  CGFloat rounded = 0;
+  NSUInteger i;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+
+      if ([columns indexOfObjectIdenticalTo: column] != NSNotFound)
+        last = column;
+    }
+  if (last == nil)
+    return;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+      CGFloat w = [column width];
+
+      if (column == last)
+        continue;
+      if ([columns indexOfObjectIdenticalTo: column] != NSNotFound)
+        {
+          exact += w;
+          w = MIN(MAX(floor(exact + 0.5) - rounded, [column minWidth]),
+                  [column maxWidth]);
+          rounded += w;
+          [column setWidth: w];
+        }
+      others += w;
+    }
+  [last setWidth: MIN(MAX(width - others, [last minWidth]),
+                      [last maxWidth])];
 }
 
 - (void) sizeLastColumnToFit
@@ -4788,20 +4850,22 @@ This method is deprecated, use -columnIndexesInRect:. */
     {
       [self tile];
     }
+  [self _noteColumnsReachingVisibleWidth];
 }
 
 - (void) sizeToFit
 {
   NSMutableArray *columns;
   NSUInteger i;
+  CGFloat width;
   CGFloat delta;
 
   if ((_super_view == nil) || (_numberOfColumns == 0))
     return;
 
-  delta = [self convertRect: [_super_view bounds]
-		   fromView: _super_view].size.width
-    - (_columnOrigins[_numberOfColumns - 1]
+  width = [self convertRect: [_super_view bounds]
+		   fromView: _super_view].size.width;
+  delta = width - (_columnOrigins[_numberOfColumns - 1]
        + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
   columns = [NSMutableArray array];
   for (i = 0; i < _numberOfColumns; i++)
@@ -4815,6 +4879,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 
   _tilingDisabled = YES;
   [self _resizeColumns: columns uniformlyBy: delta];
+  [self _roundColumns: columns toWidth: width];
   _tilingDisabled = NO;
   [self tile];
 }
@@ -4921,45 +4986,26 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (void) tile
 {
-  static BOOL fitting = NO;
   CGFloat table_width = 0;
   CGFloat table_height;
-  int pass;
 
   if (_tilingDisabled == YES)
     return;
 
-  for (pass = 0; pass < 2; pass++)
+  if (_numberOfColumns > 0)
     {
-      table_width = 0;
-      if (_numberOfColumns > 0)
-	{
-	  NSInteger i;
-	  CGFloat width;
+      NSInteger i;
+      CGFloat width;
 
-	  _columnOrigins[0] = _bounds.origin.x;
-	  width = [[_tableColumns objectAtIndex: 0] width];
-	  table_width += width;
-	  for (i = 1; i < _numberOfColumns; i++)
-	    {
-	      _columnOrigins[i] = _columnOrigins[i - 1] + width;
-	      width = [[_tableColumns objectAtIndex: i] width];
-	      table_width += width;
-	    }
-	}
-      if (pass == 0 && fitting == NO
-	  && _columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
-	  && _numberOfColumns > 0
-	  && [_super_view isKindOfClass: [NSClipView class]])
+      _columnOrigins[0] = _bounds.origin.x;
+      width = [[_tableColumns objectAtIndex: 0] width];
+      table_width += width;
+      for (i = 1; i < _numberOfColumns; i++)
 	{
-	  fitting = YES;
-	  [self _resizeColumnsToFitWidth:
-	    [self convertRect: [_super_view bounds]
-		     fromView: _super_view].size.width];
-	  fitting = NO;
-	  continue;
+	  _columnOrigins[i] = _columnOrigins[i - 1] + width;
+	  width = [[_tableColumns objectAtIndex: i] width];
+	  table_width += width;
 	}
-      break;
     }
   /* As in Cocoa, a table in a scroll view is at least as wide as the visible
      area, so the rows and the header fill it when the columns do not, or when

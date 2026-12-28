@@ -1,8 +1,13 @@
 /* Each column autoresizing style sizes the columns of a table that spans
    its clip view when the clip view grows and shrinks, within the columns'
    minimum and maximum widths, passing over hidden columns and columns
-   without NSTableColumnAutoresizingMask; the style survives a keyed
-   archive under the key NSColumnAutoresizingStyle. */
+   without NSTableColumnAutoresizingMask.  Columns that have not reached
+   the clip view's edge are sized only when the view shrinks below their
+   end; once they have reached it, counting each visible column's
+   intercell spacing as macOS does, they follow every resize.  Setting the
+   style sizes nothing.  Sized columns are whole points except one, and
+   end at the clip view's edge.  The style survives a keyed archive under
+   the key NSColumnAutoresizingStyle. */
 #include "Testing.h"
 
 #include <Foundation/NSAutoreleasePool.h>
@@ -21,15 +26,19 @@ static const char *names[] = {
   "last column only", "first column only"
 };
 
+static CGFloat spacing = 0;
+
 static NSScrollView *
-scrollFor(NSTableViewColumnAutoresizingStyle style)
+scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
+  CGFloat a, CGFloat b, CGFloat c)
 {
   NSScrollView	*scroll;
   NSTableView	*table;
+  CGFloat	widths[3] = { a, b, c };
   int		i;
 
   scroll = AUTORELEASE([[NSScrollView alloc]
-    initWithFrame: NSMakeRect(0, 0, 180, 200)]);
+    initWithFrame: NSMakeRect(0, 0, visible, 200)]);
   table = AUTORELEASE([[NSTableView alloc]
     initWithFrame: NSMakeRect(0, 0, 100, 100)]);
   for (i = 0; i < 3; i++)
@@ -40,12 +49,20 @@ scrollFor(NSTableViewColumnAutoresizingStyle style)
       column = AUTORELEASE([[NSTableColumn alloc] initWithIdentifier: ident]);
       [column setMinWidth: 10.0];
       [column setMaxWidth: 1000.0];
-      [column setWidth: 60.0];
+      [column setWidth: widths[i]];
       [table addTableColumn: column];
     }
   [table setColumnAutoresizingStyle: style];
+  if (spacing > 0)
+    [table setIntercellSpacing: NSMakeSize(spacing, 2)];
   [scroll setDocumentView: table];
   return scroll;
+}
+
+static NSScrollView *
+scrollFor(NSTableViewColumnAutoresizingStyle style)
+{
+  return scrollOf(style, 180, 60, 60, 60);
 }
 
 static NSTableColumn *
@@ -60,6 +77,35 @@ widthsAre(NSScrollView *scroll, CGFloat a, CGFloat b, CGFloat c)
   return fabs([columnOf(scroll, 0) width] - a) < 0.01
     && fabs([columnOf(scroll, 1) width] - b) < 0.01
     && fabs([columnOf(scroll, 2) width] - c) < 0.01;
+}
+
+static CGFloat
+endOf(NSScrollView *scroll)
+{
+  return [columnOf(scroll, 0) width] + [columnOf(scroll, 1) width]
+    + [columnOf(scroll, 2) width];
+}
+
+static CGFloat
+visibleOf(NSScrollView *scroll)
+{
+  return [[scroll contentView] bounds].size.width;
+}
+
+static BOOL
+fills(NSScrollView *scroll)
+{
+  int	fractions = 0;
+  int	i;
+
+  for (i = 0; i < 3; i++)
+    {
+      CGFloat	w = [columnOf(scroll, i) width];
+
+      if (fabs(w - floor(w + 0.5)) > 0.001)
+	fractions++;
+    }
+  return fractions <= 1 && fabs(endOf(scroll) - visibleOf(scroll)) < 0.01;
 }
 
 #define WIDTHS(s) [columnOf(s, 0) width], [columnOf(s, 1) width], \
@@ -170,6 +216,87 @@ main(int argc, const char **argv)
 	  PASS(widthsAre(scroll, 60, 10, 60),
 	    "%s: columns without the autoresizing mask keep their width"
 	    " in a narrower view (%.2f %.2f %.2f)", names[style], WIDTHS(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  scroll = scrollOf(style, 300, 50, 60, 70);
+	  [scroll setFrameSize: NSMakeSize(400, 200)];
+	  PASS(widthsAre(scroll, 50, 60, 70),
+	    "%s: columns short of the edge keep their width in a wider view"
+	    " (%.2f %.2f %.2f)", names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(250, 200)];
+	  PASS(widthsAre(scroll, 50, 60, 70),
+	    "%s: columns short of the edge keep their width in a narrower"
+	    " view (%.2f %.2f %.2f)", names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(170, 200)];
+	  PASS(fills(scroll),
+	    "%s: a view narrower than the columns' end sizes them"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+	  [scroll setFrameSize: NSMakeSize(400, 200)];
+	  PASS(fills(scroll),
+	    "%s: columns that reached the edge follow a wider view"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  scroll = scrollFor(style);
+	  [columnOf(scroll, 1) setWidth: 20.0];
+	  PASS(widthsAre(scroll, 60, 20, 60),
+	    "%s: a column the application narrows leaves a gap"
+	    " (%.2f %.2f %.2f)", names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(200, 200)];
+	  PASS(fills(scroll),
+	    "%s: the next resize fills the gap (%.2f %.2f %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), visibleOf(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  NSTableView	*table;
+
+	  spacing = 3;
+	  scroll = scrollOf(style, 189, 60, 60, 60);
+	  spacing = 0;
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(300, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: columns that reach the edge with their intercell spacing"
+	    " follow a wider view (%.2f %.2f %.2f, end %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
+	    visibleOf(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  scroll = scrollOf(style % 5 + 1, 300, 50, 60, 70);
+	  [[scroll documentView] setColumnAutoresizingStyle: style];
+	  PASS(widthsAre(scroll, 50, 60, 70),
+	    "%s: setting the style sizes nothing (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  scroll = scrollFor(style);
+	  [scroll setFrameSize: NSMakeSize(280, 200)];
+	  PASS(fills(scroll),
+	    "%s: a width change that does not divide evenly gives whole"
+	    " points (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+	  [scroll setFrameSize: NSMakeSize(300.5, 200)];
+	  PASS(fills(scroll),
+	    "%s: a fractional view width leaves no gap"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+	  [scroll setFrameSize: NSMakeSize(150.5, 200)];
+	  PASS(fills(scroll),
+	    "%s: nor does a narrower fractional width"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
 	}
 
       for (style = 0; style <= 5; style++)

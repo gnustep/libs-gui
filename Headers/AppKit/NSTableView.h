@@ -194,6 +194,7 @@ APPKIT_EXPORT_CLASS
      tile at the end */
   BOOL _tilingDisabled;
   unsigned char _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
+  BOOL _columnsReachedVisibleWidth;
 
   NSDragOperation _draggingSourceOperationMaskForLocal;
   NSDragOperation _draggingSourceOperationMaskForRemote;
