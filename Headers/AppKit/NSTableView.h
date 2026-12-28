@@ -146,7 +146,6 @@ APPKIT_EXPORT_CLASS
   BOOL               _allowsColumnResizing;
   BOOL               _allowsColumnReordering;
   BOOL               _autoresizesAllColumnsToFit;
-  NSUInteger         _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
   BOOL               _selectingColumns;
   BOOL               _usesAlternatingRowBackgroundColors;
   NSText            *_textObject;
@@ -194,6 +193,7 @@ APPKIT_EXPORT_CLASS
      the NSTableColumns) during the computation.  We perform a global
      tile at the end */
   BOOL _tilingDisabled;
+  unsigned char _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
 
   NSDragOperation _draggingSourceOperationMaskForLocal;
   NSDragOperation _draggingSourceOperationMaskForRemote;

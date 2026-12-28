@@ -1,8 +1,7 @@
-/* With a column autoresizing style set, the columns end at the clip view's
-   edge also when the application changes a column's width after the table
-   is in its scroll view, and they end there exactly: a scroll view 451
-   device pixels wide at a scale factor of 1.5 is 300.67 points, and half a
-   point left unfilled is a whole pixel of seam. */
+/* With a column autoresizing style set, the columns end exactly at the
+   clip view's edge, also when a column's width changes after the table
+   is in its scroll view and when the clip view is a fraction of a point
+   wide. */
 #include "Testing.h"
 
 #include <Foundation/NSAutoreleasePool.h>
