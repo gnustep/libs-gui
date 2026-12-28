@@ -43,6 +43,8 @@
  */
 APPKIT_EXPORT NSBundle *GSGuiBundle (void);
 
+APPKIT_EXPORT Class GSMovieViewClass (void);
+
 /*
  * Localize a message of the gnustep-gui library.  
  */

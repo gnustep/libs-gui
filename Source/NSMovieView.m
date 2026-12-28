@@ -29,7 +29,10 @@
 */
 
 #import <Foundation/NSArray.h>
+#import <Foundation/NSBundle.h>
 #import <Foundation/NSData.h>
+#import <Foundation/NSEnumerator.h>
+#import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSTimer.h>
 #import <Foundation/NSURL.h>
 
@@ -40,8 +43,67 @@
 #import "AppKit/NSMovie.h"
 #import "AppKit/NSMovieView.h"
 #import "AppKit/NSPasteboard.h"
+#import "GSGuiPrivate.h"
+
+Class
+GSMovieViewClass (void)
+{
+  static BOOL	searched = NO;
+  static Class	movieViewClass = Nil;
+
+  if (searched == NO)
+    {
+      NSEnumerator	*enumerator;
+      NSString		*path;
+
+      searched = YES;
+      enumerator = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,
+        NSAllDomainsMask, YES) objectEnumerator];
+      while (movieViewClass == Nil
+        && (path = [enumerator nextObject]) != nil)
+        {
+          NSEnumerator	*bundles;
+          NSString	*bundlePath;
+
+          bundles = [[[NSBundle bundleWithPath: path]
+            pathsForResourcesOfType: @"nsmovie"
+                        inDirectory: @"Bundles"] objectEnumerator];
+          while (movieViewClass == Nil
+            && (bundlePath = [bundles nextObject]) != nil)
+            {
+              Class	c = [[NSBundle bundleWithPath: bundlePath]
+                principalClass];
+
+              if ([c isSubclassOfClass: [NSMovieView class]])
+                {
+                  movieViewClass = c;
+                }
+              else
+                {
+                  NSLog(@"Bundle %@ does not contain an NSMovieView subclass",
+                    bundlePath);
+                }
+            }
+        }
+    }
+  return movieViewClass;
+}
 
 @implementation NSMovieView
+
++ (id) allocWithZone: (NSZone *)zone
+{
+  if (self == [NSMovieView class])
+    {
+      Class	c = GSMovieViewClass();
+
+      if (c != Nil)
+        {
+          return [c allocWithZone: zone];
+        }
+    }
+  return [super allocWithZone: zone];
+}
 
 - (instancetype) initWithFrame: (NSRect)frame
 {
@@ -253,6 +315,27 @@
 - (double) currentPosition
 {
   return 0.0;
+}
+
+/* Backends without subtitle support always have subtitles disabled. */
+- (NSArray *) subtitleStreams
+{
+  return [NSArray array];
+}
+
+- (int) subtitleStreamIndex
+{
+  return -1;
+}
+
+- (BOOL) setSubtitleStreamIndex: (int)index
+{
+  return index == -1;
+}
+
+- (NSString *) currentSubtitleText
+{
+  return @"";
 }
 
 @end

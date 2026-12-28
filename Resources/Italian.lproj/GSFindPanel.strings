@@ -1,0 +1,16 @@
+/* Titles of the Find panel. The panel file exists in English and Spanish
+   only; GSTextFinder looks up the English titles in this table. */
+
+"Find" = "Trova";
+"Find:" = "Trova:";
+"Replace" = "Sostituisci";
+"Replace with:" = "Sostituisci con:";
+"Replace All" = "Sostituisci tutto";
+"Replace & Find" = "Sostituisci e trova";
+"Previous" = "Precedente";
+"Next" = "Successivo";
+"Ignore Case" = "Ignora maiuscole";
+"Find Options" = "Opzioni di ricerca";
+"Replace All Scope" = "Sostituisci tutto in";
+"Entire File" = "Intero documento";
+"Selection" = "Selezione";

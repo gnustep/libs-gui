@@ -35,17 +35,6 @@
 #import <GNUstepGUI/GSHelpAttachment.h>
 #import "RTFProducer.h"
 
-// FIXME: Should be defined in a central place
-#define PAPERSIZE @"PaperSize"
-#define LEFTMARGIN @"LeftMargin"
-#define RIGHTMARGIN @"RightMargin"
-#define TOPMARGIN @"TopMargin"
-#define BUTTOMMARGIN @"ButtomMargin"
-#define HYPHENATIONFACTOR @"HyphenationFactor"
-#define VIEWSIZE @"ViewSize"
-#define VIEWZOOM @"ViewZoom"
-#define VIEWMODE @"ViewMode"
-
 #define	points2twips(a)	((int)((a) * 20.0))
 
 @interface RTFDProducer (Private)
@@ -58,6 +47,7 @@
                        attributes: (NSDictionary *)attributes;
 
 - (NSString *)_ASCIIfiedString: (NSString *)string;
+- (NSString *)_infoGroup;
 - (NSString *)_headerString;
 - (NSString *)_trailerString;
 - (NSString *)_bodyString;
@@ -318,6 +308,41 @@
     }
 }
 
+- (NSString *)_infoGroup
+{
+  NSString *words[][2] = {
+    {NSTitleDocumentAttribute, @"\\title "},
+    {NSSubjectDocumentAttribute, @"\\subject "},
+    {NSAuthorDocumentAttribute, @"\\author "},
+    {NSKeywordsDocumentAttribute, @"\\keywords "},
+    {NSCommentDocumentAttribute, @"\\doccomm "},
+    {NSCompanyDocumentAttribute, @"\\*\\company "},
+    {NSCopyrightDocumentAttribute, @"\\*\\copyright "}
+  };
+  NSMutableString *group = [NSMutableString string];
+  unsigned int i;
+
+  for (i = 0; i < sizeof(words) / sizeof(words[0]); i++)
+    {
+      id value = [docDict objectForKey: words[i][0]];
+
+      if ([value isKindOfClass: [NSArray class]])
+        {
+          value = [value componentsJoinedByString: @", "];
+        }
+      if ([value length] > 0)
+        {
+          [group appendFormat: @"{%@%@}", words[i][1],
+                 [self _stringWithRTFCharacters: value]];
+        }
+    }
+  if ([group length] == 0)
+    {
+      return @"";
+    }
+  return [NSString stringWithFormat: @"{\\info%@}\n", group];
+}
+
 - (NSString *)documentAttributes
 {
   if (docDict)
@@ -328,7 +353,13 @@
 
       result = (NSMutableString *)[NSMutableString string];
 
-      if ((val = [docDict objectForKey: PAPERSIZE]))
+      [result appendString: [self _infoGroup]];
+      if ([[docDict objectForKey: NSReadOnlyDocumentAttribute] intValue] > 0)
+        {
+          [result appendString: @"\\readonlydoc1"];
+        }
+
+      if ((val = [docDict objectForKey: NSPaperSizeDocumentAttribute]))
         {
           NSSize size = [val sizeValue];
           [result appendFormat: @"\\paperw%d\\paperh%d",
@@ -336,31 +367,31 @@
               (short)points2twips(size.height)];
         }
 
-      if ((num = [docDict objectForKey: LEFTMARGIN]))
+      if ((num = [docDict objectForKey: NSLeftMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margl%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: RIGHTMARGIN]))
+      if ((num = [docDict objectForKey: NSRightMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margr%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: TOPMARGIN]))
+      if ((num = [docDict objectForKey: NSTopMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margt%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((num = [docDict objectForKey: BUTTOMMARGIN]))
+      if ((num = [docDict objectForKey: NSBottomMarginDocumentAttribute]))
         {
           [result appendFormat: @"\\margb%d",
               (short)points2twips([num floatValue])];
         }
 
-      if ((val = [docDict objectForKey: VIEWSIZE]))
+      if ((val = [docDict objectForKey: NSViewSizeDocumentAttribute]))
         {
           NSSize size = [val sizeValue];
           [result appendFormat: @"\\vieww%d\\viewh%d",
@@ -368,21 +399,21 @@
               (short)points2twips(size.height)];
         }
 
-      if ((num = [docDict objectForKey: VIEWZOOM]))
+      if ((num = [docDict objectForKey: NSViewZoomDocumentAttribute]))
         {
           float factor = [num floatValue];
           [result appendFormat: @"\\viewscale%d",
               (short)factor];
         }
 
-      if ((num = [docDict objectForKey: VIEWMODE]))
+      if ((num = [docDict objectForKey: NSViewModeDocumentAttribute]))
         {
           int mode = [num intValue];
           [result appendFormat: @"\\viewkind%d",
               (short)mode];
         }
 
-      if ((num = [docDict objectForKey: HYPHENATIONFACTOR]))
+      if ((num = [docDict objectForKey: NSHyphenationFactorDocumentAttribute]))
         {
           [result appendFormat: @"\\hyphauto1\\hyphfactor%d",
               (short)points2twips([num floatValue]) * 5];
@@ -527,50 +558,65 @@
       [result appendFormat: @"\\fi%d", (short)twips];
     }
 
-  // right indent
-  // this only works when doc attributes are given
+  // Nonpositive tail indents are relative to the trailing margin.
+  // Positive tail indents are measured from the leading margin instead.
   {
-    NSNumber *rightMargin, *leftMargin;
-    NSValue *paperSize;
+    CGFloat tailIndent = [paraStyle tailIndent];
 
-    paperSize = [docDict objectForKey: PAPERSIZE];
-    rightMargin = [docDict objectForKey: RIGHTMARGIN];
-    leftMargin = [docDict objectForKey: LEFTMARGIN];
-
-    if (paperSize && leftMargin && rightMargin)
+    if (tailIndent <= 0.0)
       {
-        int rightMarginTwips;
-        int leftMarginTwips;
-        int tailIndentTwips;
-        int paperWidthTwips;
+        twips = points2twips(-tailIndent);
+        if (twips != 0)
+          [result appendFormat: @"\\ri%d", twips];
+      }
+    else
+      {
+        NSValue *paperSize =
+          [docDict objectForKey: NSPaperSizeDocumentAttribute];
+        NSNumber *leftMargin =
+          [docDict objectForKey: NSLeftMarginDocumentAttribute];
+        NSNumber *rightMargin =
+          [docDict objectForKey: NSRightMarginDocumentAttribute];
 
-        rightMarginTwips = points2twips([rightMargin floatValue]);
-        leftMarginTwips = points2twips([leftMargin floatValue]);
-        tailIndentTwips = points2twips([paraStyle tailIndent]);
-        paperWidthTwips = points2twips([paperSize sizeValue].width);
-
-        [result appendFormat: @"\\ri%d",
-            (short)(paperWidthTwips - rightMarginTwips
-            - leftMarginTwips - tailIndentTwips)];
+        if (paperSize && leftMargin && rightMargin)
+          {
+            CGFloat rightIndent = [paperSize sizeValue].width
+              - [leftMargin doubleValue] - [rightMargin doubleValue]
+              - tailIndent;
+            [result appendFormat: @"\\ri%d",
+              points2twips(rightIndent)];
+          }
       }
   }
-  
+
   twips = points2twips([paraStyle paragraphSpacing]);
   if (twips != 0)
     {
       [result appendFormat: @"\\sa%d", (short)twips];
     }
 
-  twips = points2twips([paraStyle minimumLineHeight]);
+  twips = points2twips([paraStyle paragraphSpacingBefore]);
   if (twips != 0)
-    {
-      [result appendFormat: @"\\sl%d", (short)twips];
-    }
+    [result appendFormat: @"\\sb%d", twips];
 
-  twips = points2twips([paraStyle maximumLineHeight]);
+  twips = points2twips([paraStyle lineSpacing]);
   if (twips != 0)
+    [result appendFormat: @"\\slleading%d", twips];
+
+  if ([paraStyle lineHeightMultiple] > 0.0)
     {
-      [result appendFormat: @"\\sl-%d", (short)twips];
+      [result appendFormat: @"\\sl%d\\slmult1",
+        (int)([paraStyle lineHeightMultiple] * 240.0)];
+    }
+  else
+    {
+      twips = points2twips([paraStyle minimumLineHeight]);
+      if (twips != 0)
+        [result appendFormat: @"\\sl%d\\slmult0", twips];
+
+      twips = points2twips([paraStyle maximumLineHeight]);
+      if (twips != 0)
+        [result appendFormat: @"\\sl-%d\\slmult0", twips];
     }
 
   switch ([paraStyle alignment])

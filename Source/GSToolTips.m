@@ -442,12 +442,14 @@ GSDetachToolTipParentWindow(NSWindow *toolTipWindow)
 
 - (void) removeAllToolTips
 {
+  NSArray		*arrayCopy;
   NSEnumerator		*enumerator;
   GSTrackingRect	*rect;
 
   [self _endDisplay];
 
-  enumerator = [((NSViewPtr)view)->_tracking_rects objectEnumerator];
+  arrayCopy = [[NSArray alloc] initWithArray: ((NSViewPtr)view)->_tracking_rects];
+  enumerator = [arrayCopy objectEnumerator];
   while ((rect = [enumerator nextObject]) != nil)
     {
       if (rect->owner == self)
@@ -457,6 +459,7 @@ GSDetachToolTipParentWindow(NSWindow *toolTipWindow)
           [view removeTrackingRect: rect->tag];
 	}
     }
+  RELEASE(arrayCopy);
   toolTipTag = -1;
 }
 
