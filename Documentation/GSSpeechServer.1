@@ -14,6 +14,10 @@ doesn't accept any options; it runs as a user daemon and is launched
 automatically when needed by the
 .IR NSSpeechSynthesizer
 class.
+.PP
+The server is installed as a .service bundle in the GNUstep
+Library/Services directory and runs in the current user session.
+It does not need to be started at login or registered as a system daemon.
 .SH SEE ALSO
 .BR say (1),
 .BR GNUstep (7).

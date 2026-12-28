@@ -35,7 +35,7 @@
 #import <Foundation/NSDebug.h>
 #import <Foundation/NSUUID.h>
 #import "GSFastEnumeration.h"
-#import "AppKit/NSWorkspace.h"
+#import "GSSpeechServerLaunch.h"
 #import "AppKit/NSWindow.h"
 
 id   _speechRecognitionServer = nil;
@@ -66,10 +66,7 @@ BOOL _serverLaunchTested = NO;
       // if none exists, start one.  We will connect with it in init.
       if (nil == _speechRecognitionServer)
         {
-          NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-          [ws launchApplication: SPEECH_RECOGNITION_SERVER
-                       showIcon: NO
-                     autolaunch: NO];
+          GSSpeechServerLaunch(SPEECH_RECOGNITION_SERVER);
         }
     }
 }
@@ -80,7 +77,7 @@ BOOL _serverLaunchTested = NO;
     {
       unsigned int i = 0;
       
-      // Wait for up to five seconds  for the server to launch, then give up.
+      // The service was launched in +initialize; wait for it to register.
       for (i = 0 ; i < 50 ; i++)
         {
           _speechRecognitionServer = [NSConnection
@@ -91,20 +88,6 @@ BOOL _serverLaunchTested = NO;
             {
               NSDebugLog(@"Server found!!!");
               break;
-            }
-          else
-            {
-              NS_DURING
-                {
-                  NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-                  [ws launchApplication: SPEECH_RECOGNITION_SERVER
-                               showIcon: NO
-                             autolaunch: NO];
-                }
-              NS_HANDLER
-                {
-                }
-              NS_ENDHANDLER;
             }
           [NSThread sleepForTimeInterval: 0.1];
         }
