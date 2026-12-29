@@ -141,7 +141,9 @@
 {
   if ([self isBezeled])
     {
-      [[NSColor textBackgroundColor] set];
+      /* Like NSTextFieldCell, show disabled fields differently. */
+      [([self isEnabled] ? [NSColor textBackgroundColor]
+			 : [NSColor controlBackgroundColor]) set];
       NSRectFill([self drawingRectForBounds: cellFrame]);
     }
   else
