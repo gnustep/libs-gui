@@ -4739,8 +4739,13 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) viewDidMoveToSuperview
 {
   [super viewDidMoveToSuperview];
-  /* The width depends on the clip view, which is only known now. */
-  [self tile];
+  /* The width depends on the clip view, which is only known now.  Don't tile
+     without a superview: when the table is being deallocated, its data source
+     and delegate may be gone already. */
+  if (_super_view != nil)
+    {
+      [self tile];
+    }
 }
 
 - (void) sizeToFit
