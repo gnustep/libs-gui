@@ -3424,15 +3424,8 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
       return;
     }
 
-  if (self == [NSApp iconWindow])
-    {
-      if (NO == [[NSUserDefaults standardUserDefaults]
-	boolForKey: @"GSSuppressAppIcon"])
-	{
-	  return;
-	}
-    }
-  else if ((!(_styleMask & (NSIconWindowMask | NSMiniaturizableWindowMask)))
+  if (self == [NSApp iconWindow]
+    || (!(_styleMask & (NSIconWindowMask | NSMiniaturizableWindowMask)))
     || (_styleMask & NSMiniWindowMask)
     || (![self isVisible]))
     {
