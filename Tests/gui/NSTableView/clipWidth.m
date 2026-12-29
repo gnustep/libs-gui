@@ -2,7 +2,8 @@
    columns are not: rows can be selected, clicked and drawn past the last
    column, where there is no column (-1).  The frames, the clicked row and
    column, the selection and the actions match AppKit (checked on a macOS
-   runner).  The clicks are delivered as real events, so this needs a window
+   runner; not checked there: a single click without columns, and drawing).
+   The clicks are delivered as real events, so this needs a window
    server and keeps the usual START_SET / SKIP guard. */
 #import "Testing.h"
 #import "../GSRenderTest.h"
@@ -261,6 +262,28 @@ main(int argc, const char **argv)
       PASS(fillsClipView(),
         "middle column hidden: the table fills the clip view");
       testClicksPastColumns("middle column hidden");
+
+      /* No columns at all: there are still rows. */
+      makeTable(0, 0, 0);
+      PASS(fillsClipView(), "no columns: the table fills the clip view");
+      resizeTo(600);
+      PASS(fillsClipView() && clipWidth() > CLIP_WIDTH,
+        "no columns: the table follows a wider clip view");
+      resizeTo(CLIP_WIDTH);
+      PASS(fillsClipView(),
+        "no columns: the table follows a narrower clip view");
+      testClicksPastColumns("no columns");
+      testSelectionDrawing("no columns");
+      PASS(NSIsEmptyRect([table rectOfColumn: 0]),
+        "no columns: there is no rect for the first column");
+
+      /* The same after removing the last column */
+      makeTable(1, 60, 80);
+      [table removeTableColumn: [[table tableColumns] lastObject]];
+      PASS(fillsClipView(),
+        "last column removed: the table fills the clip view");
+      testClicksPastColumns("last column removed");
+      testSelectionDrawing("last column removed");
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

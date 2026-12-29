@@ -3735,8 +3735,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
   NSPoint location;
   NSInteger clickCount = [theEvent clickCount];
 
-  // Pathological case -- ignore mouse down
-  if ((_numberOfRows == 0) || (_numberOfColumns == 0))
+  // Pathological case -- ignore mouse down.  Without columns, there are still
+  // rows to click.
+  if (_numberOfRows == 0)
     {
       return;
     }
@@ -4478,7 +4479,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
 {
   NSRect rect;
 
-  if (columnIndex < 0 || columnIndex > _numberOfColumns)
+  if (columnIndex < 0 || columnIndex >= _numberOfColumns)
     {
       NSDebugLLog(@"NSTableView", @"Column index %d out of table in rectOfColumn", (int)columnIndex);
       return NSZeroRect;
@@ -5073,9 +5074,9 @@ This method is deprecated, use -columnIndexesInRect:. */
 	}
     }
   /* As in Cocoa, a table in a scroll view is at least as wide as the visible
-     area, so the rows and the header fill it when the columns do not. */
-  if (_numberOfColumns > 0
-      && [_super_view respondsToSelector: @selector(documentVisibleRect)])
+     area, so the rows and the header fill it when the columns do not, or when
+     there are none. */
+  if ([_super_view respondsToSelector: @selector(documentVisibleRect)])
     {
       CGFloat visibleWidth;
 
