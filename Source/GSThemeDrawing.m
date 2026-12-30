@@ -3208,6 +3208,21 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
         }
       drawingRect.origin.x += width;
     }
+
+  /* The table may be wider than its columns: continue the header to the end. */
+  drawingRect = [tableHeaderView bounds];
+  if ([tableView numberOfColumns] > 0)
+    {
+      drawingRect.origin.x = NSMaxX([tableHeaderView
+	headerRectOfColumn: [tableView numberOfColumns] - 1]);
+      drawingRect.size.width
+	= NSMaxX([tableHeaderView bounds]) - drawingRect.origin.x;
+    }
+  if (drawingRect.size.width > 0 && NSIntersectsRect(drawingRect, aRect))
+    {
+      cell = AUTORELEASE([[NSTableHeaderCell alloc] initTextCell: @""]);
+      [cell drawWithFrame: drawingRect inView: tableHeaderView];
+    }
 }
 
 - (void) drawPopUpButtonCellInteriorWithFrame: (NSRect)cellFrame
@@ -3383,13 +3398,18 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
   /* Draw background */
   [tableView drawBackgroundInClipRect: aRect];
 
-  if ((numberOfRows == 0) || (numberOfColumns == 0))
+  if (numberOfRows == 0)
     {
       return;
     }
 
   /* Draw selection */
   [tableView highlightSelectionInClipRect: aRect];
+
+  if (numberOfColumns == 0)
+    {
+      return;
+    }
 
   /* Draw grid */
   if (drawsGrid)

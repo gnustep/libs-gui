@@ -3735,8 +3735,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
   NSPoint location;
   NSInteger clickCount = [theEvent clickCount];
 
-  // Pathological case -- ignore mouse down
-  if ((_numberOfRows == 0) || (_numberOfColumns == 0))
+  // Pathological case -- ignore mouse down.  Without columns, there are still
+  // rows to click.
+  if (_numberOfRows == 0)
     {
       return;
     }
@@ -3769,7 +3770,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
 	  return;
 	}
 
-      if (![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
+      if (_clickedColumn < 0
+	  || ![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
 	{
 	  // Send double-action but don't edit
 	  [self _trackCellAtColumn: _clickedColumn
@@ -3995,8 +3997,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
 		       * Can never get here from a dragging source
 		       * so they need to track in mouse up.
 		       */
-		      NSCell *cell = [self preparedCellAtColumn: _clickedColumn
-							    row: _clickedRow];
+		      NSCell *cell = (_clickedColumn < 0) ? nil
+			: [self preparedCellAtColumn: _clickedColumn
+						 row: _clickedRow];
 
 		      [self _trackCellAtColumn: _clickedColumn
 					   row: _clickedRow
@@ -4476,7 +4479,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
 {
   NSRect rect;
 
-  if (columnIndex < 0 || columnIndex > _numberOfColumns)
+  if (columnIndex < 0 || columnIndex >= _numberOfColumns)
     {
       NSDebugLLog(@"NSTableView", @"Column index %d out of table in rectOfColumn", (int)columnIndex);
       return NSZeroRect;
@@ -4569,7 +4572,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (NSInteger) columnAtPoint: (NSPoint)aPoint
 {
-  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO)
+  /* The table may be wider than its columns. */
+  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO
+      || _numberOfColumns == 0
+      || aPoint.x >= _columnOrigins[_numberOfColumns - 1]
+		     + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width])
     {
       return -1;
     }
@@ -4660,8 +4667,10 @@ This method is deprecated, use -columnIndexesInRect:. */
 	{
 	  return;
 	}
+      /* Measure from the end of the columns: the table may be wider. */
       excess_width = NSMaxX([self convertRect: [_super_view bounds]
-				     fromView: _super_view]) - NSMaxX(_bounds);
+				     fromView: _super_view])
+	- (_columnOrigins[_numberOfColumns - 1] + [lastColumn width]);
       last_column_width = [lastColumn width] + excess_width;
       // This will automatically retile the table
       [lastColumn setWidth: last_column_width];
@@ -4725,6 +4734,18 @@ This method is deprecated, use -columnIndexesInRect:. */
   [super viewWillMoveToSuperview: newSuper];
   /* need to potentially enlarge to fill the documentRect of the clip view */
   [self setFrame: _frame];
+}
+
+- (void) viewDidMoveToSuperview
+{
+  [super viewDidMoveToSuperview];
+  /* The width depends on the clip view, which is only known now.  Don't tile
+     without a superview: when the table is being deallocated, its data source
+     and delegate may be gone already. */
+  if (_super_view != nil)
+    {
+      [self tile];
+    }
 }
 
 - (void) sizeToFit
@@ -5056,6 +5077,16 @@ This method is deprecated, use -columnIndexesInRect:. */
 	  width = [[_tableColumns objectAtIndex: i] width];
 	  table_width += width;
 	}
+    }
+  /* As in Cocoa, a table in a scroll view is at least as wide as the visible
+     area, so the rows and the header fill it when the columns do not, or when
+     there are none. */
+  if ([_super_view respondsToSelector: @selector(documentVisibleRect)])
+    {
+      CGFloat visibleWidth;
+
+      visibleWidth = NSWidth([(NSClipView *)_super_view documentVisibleRect]);
+      table_width = MAX(table_width, visibleWidth);
     }
   /* + 1 for the last grid line */
 	table_height = [self _rowsHeight] + 1;
@@ -6406,6 +6437,8 @@ This method is deprecated, use -columnIndexesInRect:. */
       _superview_width = visible_width;
     }
   [self setFrame:_frame];
+  /* The width follows the visible area, the header follows the width. */
+  [self tile];
 }
 
 
