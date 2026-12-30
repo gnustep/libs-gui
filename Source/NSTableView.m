@@ -175,6 +175,8 @@ typedef struct _tableViewFlags
 - (NSView*)  _renderedViewForPath: (NSIndexPath*)path;
 - (void) _setRenderedView: (NSView*)view forPath: (NSIndexPath*)path;
 - (void) _layoutViewBasedRows;
+- (NSTableRowView *) _placedRowViewAtRow: (NSInteger)row;
+- (void) _removeRowViewsOutOfSight;
 - (void) _registerPrototypeViews: (NSArray *)prototypeViews;
 @end
 
@@ -3733,8 +3735,9 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
   NSPoint location;
   NSInteger clickCount = [theEvent clickCount];
 
-  // Pathological case -- ignore mouse down
-  if ((_numberOfRows == 0) || (_numberOfColumns == 0))
+  // Pathological case -- ignore mouse down.  Without columns, there are still
+  // rows to click.
+  if (_numberOfRows == 0)
     {
       return;
     }
@@ -3767,7 +3770,8 @@ static inline NSTimeInterval computePeriod(NSPoint mouseLocationWin,
 	  return;
 	}
 
-      if (![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
+      if (_clickedColumn < 0
+	  || ![self _isCellSelectableColumn: _clickedColumn row: _clickedRow])
 	{
 	  // Send double-action but don't edit
 	  [self _trackCellAtColumn: _clickedColumn
@@ -3993,8 +3997,9 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
 		       * Can never get here from a dragging source
 		       * so they need to track in mouse up.
 		       */
-		      NSCell *cell = [self preparedCellAtColumn: _clickedColumn
-							    row: _clickedRow];
+		      NSCell *cell = (_clickedColumn < 0) ? nil
+			: [self preparedCellAtColumn: _clickedColumn
+						 row: _clickedRow];
 
 		      [self _trackCellAtColumn: _clickedColumn
 					   row: _clickedRow
@@ -4474,7 +4479,7 @@ static BOOL selectContiguousRegion(NSTableView *self,
 {
   NSRect rect;
 
-  if (columnIndex < 0 || columnIndex > _numberOfColumns)
+  if (columnIndex < 0 || columnIndex >= _numberOfColumns)
     {
       NSDebugLLog(@"NSTableView", @"Column index %d out of table in rectOfColumn", (int)columnIndex);
       return NSZeroRect;
@@ -4567,7 +4572,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (NSInteger) columnAtPoint: (NSPoint)aPoint
 {
-  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO)
+  /* The table may be wider than its columns. */
+  if ((NSMouseInRect (aPoint, _bounds, YES)) == NO
+      || _numberOfColumns == 0
+      || aPoint.x >= _columnOrigins[_numberOfColumns - 1]
+		     + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width])
     {
       return -1;
     }
@@ -4658,8 +4667,10 @@ This method is deprecated, use -columnIndexesInRect:. */
 	{
 	  return;
 	}
+      /* Measure from the end of the columns: the table may be wider. */
       excess_width = NSMaxX([self convertRect: [_super_view bounds]
-				     fromView: _super_view]) - NSMaxX(_bounds);
+				     fromView: _super_view])
+	- (_columnOrigins[_numberOfColumns - 1] + [lastColumn width]);
       last_column_width = [lastColumn width] + excess_width;
       // This will automatically retile the table
       [lastColumn setWidth: last_column_width];
@@ -4723,6 +4734,18 @@ This method is deprecated, use -columnIndexesInRect:. */
   [super viewWillMoveToSuperview: newSuper];
   /* need to potentially enlarge to fill the documentRect of the clip view */
   [self setFrame: _frame];
+}
+
+- (void) viewDidMoveToSuperview
+{
+  [super viewDidMoveToSuperview];
+  /* The width depends on the clip view, which is only known now.  Don't tile
+     without a superview: when the table is being deallocated, its data source
+     and delegate may be gone already. */
+  if (_super_view != nil)
+    {
+      [self tile];
+    }
 }
 
 - (void) sizeToFit
@@ -5055,6 +5078,16 @@ This method is deprecated, use -columnIndexesInRect:. */
 	  table_width += width;
 	}
     }
+  /* As in Cocoa, a table in a scroll view is at least as wide as the visible
+     area, so the rows and the header fill it when the columns do not, or when
+     there are none. */
+  if ([_super_view respondsToSelector: @selector(documentVisibleRect)])
+    {
+      CGFloat visibleWidth;
+
+      visibleWidth = NSWidth([(NSClipView *)_super_view documentVisibleRect]);
+      table_width = MAX(table_width, visibleWidth);
+    }
   /* + 1 for the last grid line */
 	table_height = [self _rowsHeight] + 1;
   [self setFrameSize: NSMakeSize (table_width, table_height)];
@@ -5129,6 +5162,7 @@ This method is deprecated, use -columnIndexesInRect:. */
   NSInteger startingColumn;
   NSInteger endingColumn;
   NSInteger columnIndex;
+  NSTableRowView *rowView;
   id dataSource = [self dataSource];
 
   // If we have no data source, there is nothing to do...
@@ -5147,38 +5181,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 		     endingColumn: &endingColumn
 		       inClipRect: clipRect];
 
-  // Create and position the row view for this row
-  id rowView = [self rowViewAtRow: rowIndex
-		  makeIfNecessary: YES];
-  
-
-  
-  if (rowView != nil)
-    {
-      NSRect cellFrame = [self frameOfCellAtColumn: 0
-					     row: rowIndex];
-      CGFloat x = 0.0;
-      CGFloat y = cellFrame.origin.y;
-      CGFloat w = [self frame].size.width;
-	CGFloat h = [self _rowHeightForRow: rowIndex];
-
-      NSRect rvFrame = NSMakeRect(x, y, w, h);
-      NSAutoresizingMaskOptions options = NSViewWidthSizable
-	| NSViewMaxYMargin;
-
-
-
-      // Add as subview if not already added
-      if ([[self subviews] containsObject: rowView] == NO)
-	{
-	  [self addSubview: rowView];
-	  [rowView setAutoresizingMask: options];
-
-	}
-      
-      // Always update the frame to ensure correct positioning
-      [rowView setFrame: rvFrame];
-    }
+  rowView = [self _placedRowViewAtRow: rowIndex];
 
   /* Create and add the cell views for each column in the row */
   for (columnIndex = startingColumn; columnIndex <= endingColumn; columnIndex++)
@@ -6434,6 +6437,8 @@ This method is deprecated, use -columnIndexesInRect:. */
       _superview_width = visible_width;
     }
   [self setFrame:_frame];
+  /* The width follows the visible area, the header follows the width. */
+  [self tile];
 }
 
 
@@ -7026,6 +7031,8 @@ For a more detailed explanation, -setSortDescriptors:. */
     {
       result = [(NSArray *)[theBinding destinationValue]
 		    objectAtIndex: index];
+      result = [theBinding transformValue: result
+			      withOptions: [theBinding->info objectForKey: NSOptionsKey]];
     }
   else if ([_dataSource respondsToSelector:
 		       @selector(tableView:objectValueForTableColumn:row:)])
@@ -7284,10 +7291,25 @@ For a more detailed explanation, -setSortDescriptors:. */
     }
 }
 
+- (NSIndexPath *) _pathForView: (NSView *)view
+{
+  for (; view != nil && view != self; view = [view superview])
+    {
+      NSIndexPath *path = [_pathsToViews objectForKey: view];
+
+      if (path != nil)
+	{
+	  return path;
+	}
+    }
+  return nil;
+}
+
 - (NSInteger) columnForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path item];
+  NSIndexPath *path = [self _pathForView: view];
+
+  return path == nil ? -1 : (NSInteger)[path item];
 }
 
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes
@@ -7302,8 +7324,23 @@ For a more detailed explanation, -setSortDescriptors:. */
 
 - (NSInteger) rowForView: (NSView*)view
 {
-  NSIndexPath *path = [_pathsToViews objectForKey: view];
-  return [path section];
+  NSIndexPath *path = [self _pathForView: view];
+  NSView *v;
+
+  if (path != nil)
+    {
+      return [path section];
+    }
+  for (v = view; v != nil && v != self; v = [v superview])
+    {
+      if ([v isKindOfClass: [NSTableRowView class]])
+	{
+	  NSNumber *row = [[_rowViews allKeysForObject: v] lastObject];
+
+	  return row == nil ? -1 : [row integerValue];
+	}
+    }
+  return -1;
 }
 
 - (NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier)identifier owner: (id)owner
@@ -7396,6 +7433,61 @@ For a more detailed explanation, -setSortDescriptors:. */
   return rv;
 }
 
+- (NSTableRowView *) _placedRowViewAtRow: (NSInteger)row
+{
+  NSTableRowView *rowView = [self rowViewAtRow: row makeIfNecessary: YES];
+
+  if (rowView != nil)
+    {
+      if ([rowView superview] != self)
+	{
+	  [self addSubview: rowView];
+	  [rowView setAutoresizingMask: NSViewWidthSizable | NSViewMaxYMargin];
+	}
+      [rowView setFrame: [self rectOfRow: row]];
+    }
+  return rowView;
+}
+
+- (void) _removeRowViewsOutOfSight
+{
+  NSRect visible = [self visibleRect];
+  NSResponder *responder = [[self window] firstResponder];
+  NSEnumerator *enumerator = [[_rowViews allKeys] objectEnumerator];
+  NSNumber *rowNumber;
+
+  while ((rowNumber = [enumerator nextObject]) != nil)
+    {
+      NSInteger row = [rowNumber integerValue];
+      NSTableRowView *rowView = [_rowViews objectForKey: rowNumber];
+      NSInteger column;
+
+      if (NSIntersectsRect(visible, [self rectOfRow: row]))
+	{
+	  continue;
+	}
+      if ([responder isKindOfClass: [NSView class]]
+	  && [(NSView *)responder isDescendantOf: rowView])
+	{
+	  continue;
+	}
+      for (column = 0; column < _numberOfColumns; column++)
+	{
+	  NSIndexPath *path = [NSIndexPath indexPathForItem: column
+						 inSection: row];
+	  NSView *view = [_renderedViewPaths objectForKey: path];
+
+	  if (view != nil)
+	    {
+	      [_pathsToViews removeObjectForKey: view];
+	      [_renderedViewPaths removeObjectForKey: path];
+	    }
+	}
+      [rowView removeFromSuperview];
+      [_rowViews removeObjectForKey: rowNumber];
+    }
+}
+
 - (void) _layoutViewBasedRows
 {
   NSEnumerator *enumerator;
@@ -7425,10 +7517,7 @@ For a more detailed explanation, -setSortDescriptors:. */
 	  continue;
 	}
 
-      rowFrame = NSMakeRect (0.0,
-			     [self _yOriginForRow: row],
-			     [self frame].size.width,
-			     [self _rowHeightForRow: row]);
+      rowFrame = [self rectOfRow: row];
       [rowView setFrame: rowFrame];
 
       for (column = 0; column < _numberOfColumns; column++)
@@ -7487,6 +7576,26 @@ For a more detailed explanation, -setSortDescriptors:. */
 	}
 
       [self _setRenderedView: view forPath: path];
+      if (view != nil)
+	{
+	  NSTableRowView *rowView = [self _placedRowViewAtRow: row];
+
+	  [rowView addSubview: view];
+	  if (rowView != nil
+	      && NSIntersectsRect([self visibleRect], [rowView frame]) == NO)
+	    {
+	      NSArray *modes = [NSArray arrayWithObjects: NSDefaultRunLoopMode,
+		NSModalPanelRunLoopMode, NSEventTrackingRunLoopMode, nil];
+
+	      [NSObject cancelPreviousPerformRequestsWithTarget: self
+		selector: @selector(_removeRowViewsOutOfSight)
+		  object: nil];
+	      [self performSelector: @selector(_removeRowViewsOutOfSight)
+			 withObject: nil
+			 afterDelay: 0.0
+			    inModes: modes];
+	    }
+	}
     }
 
   if ([[view superview] isKindOfClass: [NSTableRowView class]])

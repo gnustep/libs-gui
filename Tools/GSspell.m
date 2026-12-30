@@ -188,10 +188,10 @@
 }
 
 /* The installed services bundle only vends a spelling service for the
-   AmericanEnglish language. In order to make other languages available,
-   we maintain a bundle in the user's Services directory that vends those
-   languages. The bundle shares our server executable through its info
-   dictionary. */
+   languages in GSspellInfo.plist (AmericanEnglish and English). In order
+   to make other languages available, we maintain a bundle in the user's
+   Services directory that vends those languages. The bundle shares our
+   server executable through its info dictionary. */
 - (void) synchronizeLanguages
 {
   NSArray *paths;
@@ -208,7 +208,8 @@
   path = [path stringByAppendingPathExtension: @"service"];
 
   otherLanguages = [[[self languages] mutableCopy] autorelease];
-  [otherLanguages removeObject: @"AmericanEnglish"];
+  [otherLanguages removeObjectsInArray:
+    [[NSBundle mainBundle] serviceLanguages]];
   [otherLanguages sortUsingSelector: @selector(compare:)];
   if ([otherLanguages count])
     {

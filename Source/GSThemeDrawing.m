@@ -3208,6 +3208,21 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
         }
       drawingRect.origin.x += width;
     }
+
+  /* The table may be wider than its columns: continue the header to the end. */
+  drawingRect = [tableHeaderView bounds];
+  if ([tableView numberOfColumns] > 0)
+    {
+      drawingRect.origin.x = NSMaxX([tableHeaderView
+	headerRectOfColumn: [tableView numberOfColumns] - 1]);
+      drawingRect.size.width
+	= NSMaxX([tableHeaderView bounds]) - drawingRect.origin.x;
+    }
+  if (drawingRect.size.width > 0 && NSIntersectsRect(drawingRect, aRect))
+    {
+      cell = AUTORELEASE([[NSTableHeaderCell alloc] initTextCell: @""]);
+      [cell drawWithFrame: drawingRect inView: tableHeaderView];
+    }
 }
 
 - (void) drawPopUpButtonCellInteriorWithFrame: (NSRect)cellFrame
@@ -3229,37 +3244,77 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
   if ([tableView usesAlternatingRowBackgroundColors])
     {
       const CGFloat rowHeight = [tableView rowHeight];
-      NSInteger startingRow = [tableView rowAtPoint: NSMakePoint(0, NSMinY(aRect))];
-      NSInteger endingRow;
-      NSInteger i;
-      
+      const NSInteger numberOfRows = [tableView numberOfRows];
       NSArray *rowColors = [NSColor controlAlternatingRowBackgroundColors];
       const NSUInteger rowColorCount = [rowColors count];
-      
+      CGFloat rowsEnd = 0.0;
+      NSInteger startingRow;
+      NSInteger endingRow;
+      NSInteger i;
       NSRect rowRect;
-      
+      NSColor *color;
+
       if (rowHeight <= 0
 	  || rowColorCount == 0
 	  || aRect.size.height <= 0)
 	return;
 
-      if (startingRow <= 0)
-	startingRow = 0;
-      
-      rowRect = [tableView rectOfRow: startingRow];
-      rowRect.origin.x = aRect.origin.x;
-      rowRect.size.width = aRect.size.width;
-      
-      endingRow = startingRow + ceil(aRect.size.height / rowHeight);
-      
-      for (i = startingRow; i <= endingRow; i++)
+      if (numberOfRows > 0)
 	{
-	  NSColor *color = [rowColors objectAtIndex: (i % rowColorCount)];
-	  
-	  [color set];
-	  NSRectFill(rowRect);
-	  
-	  rowRect.origin.y += rowHeight;
+	  rowsEnd = NSMaxY([tableView rectOfRow: numberOfRows - 1]);
+	}
+
+      if (NSMinY(aRect) < rowsEnd)
+	{
+	  startingRow = [tableView rowAtPoint:
+				     NSMakePoint(NSMinX([tableView bounds]), NSMinY(aRect))];
+	  if (startingRow < 0)
+	    {
+	      startingRow = 0;
+	    }
+	  if (NSMaxY(aRect) < rowsEnd)
+	    {
+	      endingRow = [tableView rowAtPoint:
+				       NSMakePoint(NSMinX([tableView bounds]), NSMaxY(aRect))];
+	    }
+	  else
+	    {
+	      endingRow = numberOfRows - 1;
+	    }
+	  if (endingRow < startingRow)
+	    {
+	      endingRow = numberOfRows - 1;
+	    }
+
+	  for (i = startingRow; i <= endingRow; i++)
+	    {
+	      rowRect = [tableView rectOfRow: i];
+	      rowRect.origin.x = NSMinX(aRect);
+	      rowRect.size.width = NSWidth(aRect);
+	      color = [rowColors objectAtIndex: (i % rowColorCount)];
+	      [color set];
+	      NSRectFill(rowRect);
+	    }
+	}
+
+      if (NSMaxY(aRect) > rowsEnd)
+	{
+	  startingRow = 0;
+	  if (NSMinY(aRect) > rowsEnd)
+	    {
+	      startingRow = floor((NSMinY(aRect) - rowsEnd) / rowHeight);
+	    }
+	  endingRow = ceil((NSMaxY(aRect) - rowsEnd) / rowHeight);
+
+	  rowRect = NSMakeRect(NSMinX(aRect), rowsEnd + startingRow * rowHeight,
+			       NSWidth(aRect), rowHeight);
+	  for (i = startingRow; i < endingRow; i++)
+	    {
+	      color = [rowColors objectAtIndex: ((numberOfRows + i) % rowColorCount)];
+	      [color set];
+	      NSRectFill(rowRect);
+	      rowRect.origin.y += rowHeight;
+	    }
 	}
     }
 }
@@ -3343,13 +3398,18 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
   /* Draw background */
   [tableView drawBackgroundInClipRect: aRect];
 
-  if ((numberOfRows == 0) || (numberOfColumns == 0))
+  if (numberOfRows == 0)
     {
       return;
     }
 
   /* Draw selection */
   [tableView highlightSelectionInClipRect: aRect];
+
+  if (numberOfColumns == 0)
+    {
+      return;
+    }
 
   /* Draw grid */
   if (drawsGrid)
@@ -3617,6 +3677,10 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
   NSRect drawingRect;
   NSInteger i;
   NSTableColumn *outlineTableColumn = [outlineView outlineTableColumn];
+  const BOOL rowSelected
+    = [[outlineView selectedRowIndexes] containsIndex: rowIndex];
+  NSColor *selectedTextColor = [self colorNamed: @"highlightedTableRowTextColor"
+					  state: GSThemeNormalState];
 
   /* Using columnAtPoint: here would make it called twice per row per drawn
      rect - so we avoid it and do it natively */
@@ -3664,7 +3728,28 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
 				     rowIndex: rowIndex];
 	}
       
+      // As in -drawTableViewRow:clipRect:inView:, use the theme's text color
+      // for selected cells.
+      const BOOL highlight = (selectedTextColor != nil
+	&& (rowSelected || [outlineView isColumnSelected: i])
+	&& [cell isKindOfClass: [NSTextFieldCell class]]);
+      NSColor *textColor = nil;
+
+      if (highlight)
+	{
+	  // The data cell is shared between rows, so restore its color later.
+	  textColor = RETAIN([(NSTextFieldCell *)cell textColor]);
+	  [(NSTextFieldCell *)cell setTextColor: selectedTextColor];
+	}
+
       [cell drawWithFrame: drawingRect inView: outlineView];
+
+      if (highlight)
+	{
+	  [(NSTextFieldCell *)cell setTextColor: textColor];
+	  RELEASE(textColor);
+	}
+
       if (i == editedColumn && rowIndex == editedRow)
         {
           [cell _setInEditing: NO];

@@ -2304,6 +2304,9 @@ static void autoresize(CGFloat oldContainerSize,
              a superview so we get printed correctly */
           [self _matrixToWindow];
           [_matrixToWindow makeIdentityMatrix];
+          /* Keep both directions consistent for coordinate conversions such
+             as centerScanRect: while drawing the printed view. */
+          [_matrixFromWindow makeIdentityMatrix];
         }
       else
         {
@@ -4389,9 +4392,9 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 	    oLimit = ([self convertPoint: aPoint  toView: o]).x;
 	  }
 
-	  [o adjustPageHeightNew: &oRight
-	     top: oLeft
-	     bottom: oRight
+	  [o adjustPageWidthNew: &oRight
+	     left: oLeft
+	     right: oRight
 	     limit: oLimit];
 
 	  {
@@ -4442,15 +4445,15 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
     bounds = [[dict objectForKey: @"NSPrintPaperBounds"] rectValue];
   else
     bounds = aRect;
-  location = NSMakePoint(0, NSHeight(bounds)-NSHeight(aRect));
-  /* FIXME:  I can't figure out how the location for a multi-page document
-     is computed. Just ignore centering? */
+  /* Placement is in paper coordinates, including the margins, for both
+     automatic pagination and views which supply their own page rectangles. */
+  location = NSMakePoint(NSMinX(bounds), NSMaxY(bounds) - NSHeight(aRect));
   if (pages == 1)
     {
       if ([printInfo isHorizontallyCentered])
-        location.x = (NSWidth(bounds) - NSWidth(aRect))/2;
+        location.x = NSMinX(bounds) + (NSWidth(bounds) - NSWidth(aRect))/2;
       if ([printInfo isVerticallyCentered])
-        location.y = (NSHeight(bounds) - NSHeight(aRect))/2;
+        location.y = NSMinY(bounds) + (NSHeight(bounds) - NSHeight(aRect))/2;
     }
 
   return location;
@@ -4570,19 +4573,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (void) endPage
 {
-  int nup;
   NSPrintOperation *printOp = [NSPrintOperation currentOperation];
   NSGraphicsContext *ctxt = [printOp context];
-  NSDictionary *dict = [[printOp printInfo] dictionary];
 
   // Balance gsave in beginPageInRect:
   DPSgrestore(ctxt);
-
-  nup = [[dict objectForKey: NSPrintPagesPerSheet] intValue];
-  if (nup > 1)
-    {
-      DPSPrintf(ctxt, "__GSpagesaveobject restore\n\n");
-    }
 
   // [self unlockFocus];
 }
@@ -4605,8 +4600,11 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 
 - (NSAttributedString *) pageHeader
 {
+  NSPrintOperation *operation = [NSPrintOperation currentOperation];
+  NSString *title = operation != nil ? [operation jobTitle] : [self printJobTitle];
+
   return [[[NSAttributedString alloc] initWithString: 
-		  [NSString stringWithFormat:@"%@ %@", [self printJobTitle], 
+		  [NSString stringWithFormat:@"%@ %@", title,
 			    [[NSCalendarDate calendarDate] description]]] autorelease];
 }
 
@@ -4663,7 +4661,7 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 		    fonts: nil
 	          forWhom: NSUserName()
 		    pages: pages
-	            title: [self printJobTitle]];
+	            title: [printOp jobTitle]];
   [self endHeaderComments];
 
   [ctxt printerProlog];
@@ -4684,60 +4682,10 @@ static NSView* findByTag(NSView *view, NSInteger aTag, NSUInteger *level)
 - (void) beginPageInRect: (NSRect)aRect 
              atPlacement: (NSPoint)location
 {
-  int nup;
-  NSRect bounds;
   NSPrintOperation *printOp = [NSPrintOperation currentOperation];
   NSGraphicsContext *ctxt = [printOp context];
-  NSDictionary *dict = [[printOp printInfo] dictionary];
 
-  if (NSIsEmptyRect(aRect))
-    {
-      if ([dict objectForKey: @"NSPrintPaperBounds"])
-        {
-          bounds = [[dict objectForKey: @"NSPrintPaperBounds"] rectValue];
-        }
-      else
-        {
-          // FIXME: What should we use here?
-          bounds = aRect;
-        }
-    }
-  else
-    {
-      bounds = aRect;
-    }
-
-  nup = [[dict objectForKey: NSPrintPagesPerSheet] intValue];
-  if (nup > 1)
-    {
-      int page;
-      float xoff, yoff;
-      float scale;
-
-      DPSPrintf(ctxt, "/__GSpagesaveobject save def\n");
-
-      scale = [[dict objectForKey: @"NSNupScale"] floatValue];
-      page = [printOp currentPage] 
-          - [[dict objectForKey: NSPrintFirstPage] intValue];
-      page = page % nup;
-      if (nup == 2)
-        xoff = page;
-      else
-        xoff = (page % (nup/2));
-      xoff *= NSWidth(bounds) * scale;
-      if (nup == 2)
-        yoff = 0;
-      else
-        yoff = (int)((nup-page-1) / (nup/2));
-      yoff *= NSHeight(bounds) * scale;
-      DPStranslate(ctxt, xoff, yoff);
-      DPSgsave(ctxt);
-      DPSscale(ctxt, scale, scale);
-    }
-  else
-    {
-      DPSgsave(ctxt);
-    }
+  DPSgsave(ctxt);
 
   /* Translate to placement */
   if (location.x != 0 || location.y != 0)
