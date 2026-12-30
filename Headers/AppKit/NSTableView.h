@@ -195,6 +195,7 @@ APPKIT_EXPORT_CLASS
   BOOL _tilingDisabled;
   unsigned char _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
   BOOL _columnsReachedVisibleWidth;
+  BOOL _columnAutoresizingStyleSet;
 
   NSDragOperation _draggingSourceOperationMaskForLocal;
   NSDragOperation _draggingSourceOperationMaskForRemote;

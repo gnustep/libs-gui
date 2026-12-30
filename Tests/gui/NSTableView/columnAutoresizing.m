@@ -8,8 +8,13 @@
    resize.  Setting the style sizes nothing, and
    -setAutoresizesAllColumnsToFit: replaces a table's style with uniform or
    last column only.  Sized columns are whole points except one, and
-   end at the clip view's edge.  The style survives a keyed archive under
-   the key NSColumnAutoresizingStyle. */
+   end at the clip view's edge.  Columns that overflow the clip view when
+   it is placed have not reached its edge: a change of height, or of a
+   width still short of their end, sizes nothing, and a width past their
+   end fills it.  Once the columns have reached the edge, any change of the
+   clip view's frame fills it again.  The none style sizes nothing; a
+   table never given a style keeps following with its last column.  The
+   style survives a keyed archive under the key NSColumnAutoresizingStyle. */
 #include "Testing.h"
 
 #include <Foundation/NSAutoreleasePool.h>
@@ -29,6 +34,7 @@ static const char *names[] = {
 };
 
 static CGFloat spacing = 0;
+static BOOL setStyle = YES;
 
 static NSScrollView *
 scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
@@ -54,7 +60,8 @@ scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
       [column setWidth: widths[i]];
       [table addTableColumn: column];
     }
-  [table setColumnAutoresizingStyle: style];
+  if (setStyle)
+    [table setColumnAutoresizingStyle: style];
   if (spacing > 0)
     [table setIntercellSpacing: NSMakeSize(spacing, 2)];
   [scroll setDocumentView: table];
@@ -344,6 +351,94 @@ main(int argc, const char **argv)
       PASS(widthsAre(scroll, 250, 230, 220),
 	"uniform: the columns -sizeToFit filled follow a wider view"
 	" (%.2f %.2f %.2f)", WIDTHS(scroll));
+
+      for (style = 1; style <= 5; style++)
+	{
+	  scroll = scrollOf(style, 400, 200, 200, 200);
+	  PASS(widthsAre(scroll, 200, 200, 200),
+	    "%s: placing overflowing columns sizes nothing (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(400, 300)];
+	  PASS(widthsAre(scroll, 200, 200, 200),
+	    "%s: nor does a taller view (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(300, 300)];
+	  [scroll setFrameSize: NSMakeSize(350, 300)];
+	  PASS(widthsAre(scroll, 200, 200, 200),
+	    "%s: nor a width short of their end (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(700, 300)];
+	  PASS(fills(scroll),
+	    "%s: a width past their end fills it (%.2f %.2f %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  [columnOf(scroll, 0) setWidth: 33.0];
+	  [scroll setFrameSize: NSMakeSize(400, 260)];
+	  PASS(fills(scroll),
+	    "%s: a taller view fills a gap left after reaching the edge"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  [columnOf(scroll, 0) setWidth: 233.0];
+	  [scroll setFrameSize: NSMakeSize(400, 260)];
+	  PASS(fills(scroll),
+	    "%s: and fits an overflow left after reaching it"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 133, 133, 134.25);
+	  [scroll setFrameSize: NSMakeSize(380, 200)];
+	  PASS(fabs(endOf(scroll) - visibleOf(scroll)) < 0.5,
+	    "%s: columns a quarter point past the edge have reached it"
+	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    visibleOf(scroll));
+	  scroll = scrollOf(style, 400, 133, 133, 134.5);
+	  [scroll setFrameSize: NSMakeSize(380, 200)];
+	  PASS(widthsAre(scroll, 133, 133, 134.5),
+	    "%s: columns half a point past it have not (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	}
+
+      scroll = scrollOf(NSTableViewNoColumnAutoresizing, 400, 70, 50, 40);
+      [scroll setFrameSize: NSMakeSize(600, 200)];
+      [scroll setFrameSize: NSMakeSize(150, 200)];
+      PASS(widthsAre(scroll, 70, 50, 40),
+	"none: no width sizes the columns (%.2f %.2f %.2f)", WIDTHS(scroll));
+      [[scroll documentView] setAutoresizesAllColumnsToFit: YES];
+      PASS([[scroll documentView] columnAutoresizingStyle]
+	== NSTableViewUniformColumnAutoresizingStyle,
+	"none: -setAutoresizesAllColumnsToFit: YES selects uniform");
+
+      setStyle = NO;
+      scroll = scrollOf(NSTableViewNoColumnAutoresizing, 400, 200, 100, 100);
+      setStyle = YES;
+      [scroll setFrameSize: NSMakeSize(600, 200)];
+      PASS(widthsAre(scroll, 200, 100, 300),
+	"a table never given a style follows with its last column"
+	" (%.2f %.2f %.2f)", WIDTHS(scroll));
+
+      for (i = 0; i < 2; i++)
+	{
+	  NSTableView	*table;
+	  NSScrollView	*placed;
+
+	  setStyle = (i == 0);
+	  scroll = scrollOf(NSTableViewNoColumnAutoresizing, 400, 200, 100, 100);
+	  setStyle = YES;
+	  table = [NSKeyedUnarchiver unarchiveObjectWithData:
+	    [NSKeyedArchiver archivedDataWithRootObject: [scroll documentView]]];
+	  placed = AUTORELEASE([[NSScrollView alloc]
+	    initWithFrame: NSMakeRect(0, 0, 400, 200)]);
+	  [placed setDocumentView: table];
+	  [placed setFrameSize: NSMakeSize(600, 200)];
+	  PASS(widthsAre(placed, 200, 100, i == 0 ? 100 : 300),
+	    "%s (%.2f %.2f %.2f)", i == 0
+	    ? "none: an archived table sizes nothing"
+	    : "an archived table never given a style follows with its last"
+	    " column", WIDTHS(placed));
+	}
 
       for (style = 0; style <= 5; style++)
 	{

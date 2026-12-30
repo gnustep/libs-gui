@@ -1961,6 +1961,7 @@ static void computeNewSelection
 - (void) _resizeColumnsToFitWidth: (CGFloat)width;
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta;
 - (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width;
+- (CGFloat) _columnsEnd;
 - (void) _noteColumnsReachingVisibleWidth;
 - (void) _setSelectingColumns: (BOOL)flag;
 - (BOOL) _editNextEditableCellAfterRow: (NSInteger)row
@@ -2008,6 +2009,7 @@ static void computeNewSelection
   _allowsColumnReordering = YES;
   _autoresizesAllColumnsToFit = NO;
   _columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
+  _columnAutoresizingStyleSet = NO;
   _selectingColumns = NO;
   _verticalMotionDrag = NO;
   _editedColumn = -1;
@@ -4582,7 +4584,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) setAutoresizesAllColumnsToFit: (BOOL)flag
 {
   _autoresizesAllColumnsToFit = flag;
-  if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing)
+  if (_columnAutoresizingStyleSet)
     {
       [self setColumnAutoresizingStyle: flag
 	? NSTableViewUniformColumnAutoresizingStyle
@@ -4592,10 +4594,12 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (BOOL) autoresizesAllColumnsToFit
 {
+  if (_columnAutoresizingStyleSet == NO)
+    {
+      return _autoresizesAllColumnsToFit;
+    }
   switch (_columnAutoresizingStyle)
     {
-      case NSTableViewNoColumnAutoresizing:
-	return _autoresizesAllColumnsToFit;
       case NSTableViewUniformColumnAutoresizingStyle:
       case NSTableViewSequentialColumnAutoresizingStyle:
       case NSTableViewReverseSequentialColumnAutoresizingStyle:
@@ -4613,6 +4617,12 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) setColumnAutoresizingStyle: (NSTableViewColumnAutoresizingStyle)style
 {
   _columnAutoresizingStyle = style;
+  _columnAutoresizingStyleSet = YES;
+  if (_super_view != nil)
+    {
+      _superview_width = [self convertRect: [_super_view bounds]
+				  fromView: _super_view].size.width;
+    }
 }
 
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta
@@ -4651,8 +4661,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 
   delta = width - (_columnOrigins[_numberOfColumns - 1]
                    + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
-  if ((delta > -0.01 && delta < 0.01)
-      || (delta > 0 && _columnsReachedVisibleWidth == NO))
+  if (delta > -0.01 && delta < 0.01)
     {
       return;
     }
@@ -4712,9 +4721,18 @@ This method is deprecated, use -columnIndexesInRect:. */
   [self _noteColumnsReachingVisibleWidth];
 }
 
+- (CGFloat) _columnsEnd
+{
+  if (_numberOfColumns == 0)
+    return 0;
+  return _columnOrigins[_numberOfColumns - 1]
+    + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width];
+}
+
 - (void) _noteColumnsReachingVisibleWidth
 {
   CGFloat end = 0;
+  CGFloat width;
   NSUInteger i;
 
   if (_super_view == nil)
@@ -4728,8 +4746,9 @@ This method is deprecated, use -columnIndexesInRect:. */
       if (![column isHidden])
         end += _intercellSpacing.width;
     }
-  if (end >= [self convertRect: [_super_view bounds]
-                      fromView: _super_view].size.width - 0.01)
+  width = [self convertRect: [_super_view bounds]
+		   fromView: _super_view].size.width;
+  if (fabs(end - width) < 0.5 || fabs([self _columnsEnd] - width) < 0.5)
     {
       _columnsReachedVisibleWidth = YES;
     }
@@ -4859,6 +4878,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) viewDidMoveToSuperview
 {
   [super viewDidMoveToSuperview];
+  if (_super_view != nil && _columnAutoresizingStyleSet)
+    {
+      _superview_width = [self convertRect: [_super_view bounds]
+				  fromView: _super_view].size.width;
+    }
   /* The width depends on the clip view, which is only known now.  Don't tile
      without a superview: when the table is being deallocated, its data source
      and delegate may be gone already. */
@@ -5673,8 +5697,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 
       // Encode that the table is view based...
       [aCoder encodeBool: _viewBased forKey: @"NSViewBased"];
-      [aCoder encodeInt: (int)_columnAutoresizingStyle
-                 forKey: @"NSColumnAutoresizingStyle"];
+      if (_columnAutoresizingStyleSet)
+        {
+          [aCoder encodeInt: (int)_columnAutoresizingStyle
+                     forKey: @"NSColumnAutoresizingStyle"];
+        }
     }
   else
     {
@@ -5871,6 +5898,7 @@ This method is deprecated, use -columnIndexesInRect:. */
 	{
 	  _columnAutoresizingStyle =
 	    [aDecoder decodeIntForKey: @"NSColumnAutoresizingStyle"];
+	  _columnAutoresizingStyleSet = YES;
 	}
 
       // get the table columns...
@@ -6298,13 +6326,21 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (void) superviewFrameChanged: (NSNotification*)aNotification
 {
-  if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing)
+  if (_columnAutoresizingStyleSet)
     {
       CGFloat visible_width = [self convertRect: [_super_view bounds]
                                        fromView: _super_view].size.width;
+      CGFloat old_width = _superview_width;
+      CGFloat end = [self _columnsEnd];
 
-      [self _resizeColumnsToFitWidth: visible_width];
       _superview_width = visible_width;
+      if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
+	  && (_columnsReachedVisibleWidth
+	      || (end > MIN(old_width, visible_width) - 0.5
+		  && end < MAX(old_width, visible_width) + 0.5)))
+	{
+	  [self _resizeColumnsToFitWidth: visible_width];
+	}
     }
   else if (_autoresizesAllColumnsToFit == YES)
     {
