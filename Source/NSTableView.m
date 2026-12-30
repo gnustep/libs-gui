@@ -4582,11 +4582,27 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) setAutoresizesAllColumnsToFit: (BOOL)flag
 {
   _autoresizesAllColumnsToFit = flag;
+  if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing)
+    {
+      [self setColumnAutoresizingStyle: flag
+	? NSTableViewUniformColumnAutoresizingStyle
+	: NSTableViewLastColumnOnlyAutoresizingStyle];
+    }
 }
 
 - (BOOL) autoresizesAllColumnsToFit
 {
-  return _autoresizesAllColumnsToFit;
+  switch (_columnAutoresizingStyle)
+    {
+      case NSTableViewNoColumnAutoresizing:
+	return _autoresizesAllColumnsToFit;
+      case NSTableViewUniformColumnAutoresizingStyle:
+      case NSTableViewSequentialColumnAutoresizingStyle:
+      case NSTableViewReverseSequentialColumnAutoresizingStyle:
+	return YES;
+      default:
+	return NO;
+    }
 }
 
 - (NSTableViewColumnAutoresizingStyle) columnAutoresizingStyle
@@ -4882,6 +4898,7 @@ This method is deprecated, use -columnIndexesInRect:. */
   [self _roundColumns: columns toWidth: width];
   _tilingDisabled = NO;
   [self tile];
+  [self _noteColumnsReachingVisibleWidth];
 }
 
 - (void) noteNumberOfRowsChanged

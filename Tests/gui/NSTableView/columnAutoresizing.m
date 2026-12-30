@@ -4,8 +4,10 @@
    without NSTableColumnAutoresizingMask.  Columns that have not reached
    the clip view's edge are sized only when the view shrinks below their
    end; once they have reached it, counting each visible column's
-   intercell spacing as macOS does, they follow every resize.  Setting the
-   style sizes nothing.  Sized columns are whole points except one, and
+   intercell spacing as macOS does, or after -sizeToFit, they follow every
+   resize.  Setting the style sizes nothing, and
+   -setAutoresizesAllColumnsToFit: replaces a table's style with uniform or
+   last column only.  Sized columns are whole points except one, and
    end at the clip view's edge.  The style survives a keyed archive under
    the key NSColumnAutoresizingStyle. */
 #include "Testing.h"
@@ -298,6 +300,50 @@ main(int argc, const char **argv)
 	    " (%.2f %.2f %.2f in %.2f)", names[style], WIDTHS(scroll),
 	    visibleOf(scroll));
 	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  NSTableView	*table;
+
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  table = [scroll documentView];
+	  [table setAutoresizesAllColumnsToFit: YES];
+	  PASS([table columnAutoresizingStyle]
+	    == NSTableViewUniformColumnAutoresizingStyle
+	    && [table autoresizesAllColumnsToFit] == YES,
+	    "%s: -setAutoresizesAllColumnsToFit: YES selects uniform",
+	    names[style]);
+	  [scroll setFrameSize: NSMakeSize(700, 200)];
+	  PASS(widthsAre(scroll, 233, 233, 234),
+	    "%s: then all columns follow a wider view (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  table = [scroll documentView];
+	  PASS([table autoresizesAllColumnsToFit] == (style <= 3),
+	    "%s: the table resizes all columns with uniform and the"
+	    " sequential styles", names[style]);
+	  [table setAutoresizesAllColumnsToFit: NO];
+	  PASS([table columnAutoresizingStyle]
+	    == NSTableViewLastColumnOnlyAutoresizingStyle
+	    && [table autoresizesAllColumnsToFit] == NO,
+	    "%s: -setAutoresizesAllColumnsToFit: NO selects last column only",
+	    names[style]);
+	  [scroll setFrameSize: NSMakeSize(700, 200)];
+	  PASS(widthsAre(scroll, 133, 133, 434),
+	    "%s: then the last column follows a wider view (%.2f %.2f %.2f)",
+	    names[style], WIDTHS(scroll));
+	}
+
+      scroll = scrollOf(NSTableViewUniformColumnAutoresizingStyle,
+	400, 70, 50, 40);
+      [[scroll documentView] sizeToFit];
+      PASS(widthsAre(scroll, 150, 130, 120),
+	"uniform: -sizeToFit fills the view (%.2f %.2f %.2f)", WIDTHS(scroll));
+      [scroll setFrameSize: NSMakeSize(700, 200)];
+      PASS(widthsAre(scroll, 250, 230, 220),
+	"uniform: the columns -sizeToFit filled follow a wider view"
+	" (%.2f %.2f %.2f)", WIDTHS(scroll));
 
       for (style = 0; style <= 5; style++)
 	{
