@@ -1,3 +1,20 @@
+2026-12-30  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Tests/gui/NSBitmapImageRep/jpegProbeLeak.m: Pair each TIFF probe with
+	an empty +_bitmapIsJPEG: call and assert on second-half heap growth so
+	one-time arena use does not fail CI while the linear source-manager leak
+	still trips the test when the fix is reverted.
+
+2026-12-24  Joel Town Road <13539685+hippi345@users.noreply.github.com>
+
+	* Source/NSBitmapImageRep+JPEG.m (+_bitmapIsJPEG:): Keep the libjpeg
+	source manager in a volatile pointer so the setjmp error path can
+	free it when probing non-JPEG data with optimization enabled.
+	* Tests/gui/NSBitmapImageRep/jpegProbeLeak.m: New regression test;
+	probe +_bitmapIsJPEG: on TIFF bytes (not full decode).  The prior
+	TIFF-versus-PNG +imageRepsWithData: comparison falsely failed on GCC
+	when libtiff retained more arena than libpng after the leak was fixed.
+
 2026-12-16  Joel Town Road <13539685+hippi345@users.noreply.github.com>
 
 	* Source/NSOutlineView.m (-frameOfOutlineCellAtRow:): Measure the

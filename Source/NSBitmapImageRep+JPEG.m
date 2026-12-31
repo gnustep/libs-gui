@@ -357,6 +357,9 @@ static void gs_jpeg_memory_dest_destroy (j_compress_ptr cinfo)
 {
   struct jpeg_decompress_struct  cinfo;
   struct gs_jpeg_error_mgr  jerrMgr;
+  /* Set after gs_jpeg_memory_src_create and read in the longjmp() handler
+     below; a plain local may not survive the jump at -O2.  */
+  volatile struct jpeg_source_mgr *volatile  jpegSrc = NULL;
 
   memset((void*)&cinfo, 0, sizeof(struct jpeg_decompress_struct));
 
@@ -375,7 +378,11 @@ static void gs_jpeg_memory_dest_destroy (j_compress_ptr cinfo)
   // establish return context for error handling
   if (setjmp(jerrMgr.setjmpBuffer))
     {
-      gs_jpeg_memory_src_destroy(&cinfo);
+      if (jpegSrc != NULL)
+        {
+          free((void *)jpegSrc);
+          jpegSrc = NULL;
+        }
       jpeg_destroy_decompress(&cinfo);
       return NO;
     }
@@ -385,6 +392,7 @@ static void gs_jpeg_memory_dest_destroy (j_compress_ptr cinfo)
 
   /* Establish our own data source manager */
   gs_jpeg_memory_src_create(&cinfo, imageData);
+  jpegSrc = cinfo.src;
 
   jpeg_read_header(&cinfo, TRUE);
   gs_jpeg_memory_src_destroy(&cinfo);
