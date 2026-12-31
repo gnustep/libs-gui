@@ -35,6 +35,7 @@ static const char *names[] = {
 
 static CGFloat spacing = 0;
 static BOOL setStyle = YES;
+static BOOL columnsAfter = NO;
 
 static NSScrollView *
 scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
@@ -49,6 +50,8 @@ scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
     initWithFrame: NSMakeRect(0, 0, visible, 200)]);
   table = AUTORELEASE([[NSTableView alloc]
     initWithFrame: NSMakeRect(0, 0, 100, 100)]);
+  if (columnsAfter)
+    [scroll setDocumentView: table];
   for (i = 0; i < 3; i++)
     {
       NSString		*ident = [NSString stringWithFormat: @"%d", i];
@@ -64,7 +67,8 @@ scrollOf(NSTableViewColumnAutoresizingStyle style, CGFloat visible,
     [table setColumnAutoresizingStyle: style];
   if (spacing > 0)
     [table setIntercellSpacing: NSMakeSize(spacing, 2)];
-  [scroll setDocumentView: table];
+  if (!columnsAfter)
+    [scroll setDocumentView: table];
   return scroll;
 }
 
@@ -303,6 +307,76 @@ main(int argc, const char **argv)
 	    " width below that end (%.2f %.2f %.2f, end %.2f in %.2f)",
 	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
 	    visibleOf(scroll));
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
+	  NSTableView	*table;
+
+	  spacing = 5;
+	  columnsAfter = YES;
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(350, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: columns given after placing that overflow a narrower view fit"
+	    " it (%.2f %.2f %.2f, end %.2f in %.2f)", names[style],
+	    WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]), visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 133, 133, 134);
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(400, 300)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: and a taller view (%.2f %.2f %.2f, end %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
+	    visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 200, 150, 150);
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(450, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: and a view widened short of their end (%.2f %.2f %.2f,"
+	    " end %.2f in %.2f)", names[style], WIDTHS(scroll),
+	    NSMaxX([table rectOfColumn: 2]), visibleOf(scroll));
+
+	  scroll = scrollOf(style, 400, 200, 150, 150);
+	  [scroll setFrameSize: NSMakeSize(600, 200)];
+	  PASS(widthsAre(scroll, 200, 150, 150),
+	    "%s: but keep their widths in a view wider than their end"
+	    " (%.2f %.2f %.2f)", names[style], WIDTHS(scroll));
+
+	  scroll = scrollOf(style, 400, 100, 100, 100);
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(350, 200)];
+	  PASS(widthsAre(scroll, 100, 100, 100),
+	    "%s: columns given after placing short of the edge keep their"
+	    " widths above their end (%.2f %.2f %.2f)", names[style],
+	    WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(250, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: and fit a view below it (%.2f %.2f %.2f, end %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
+	    visibleOf(scroll));
+	  columnsAfter = NO;
+
+	  scroll = scrollOf(style, 400, 150, 133, 134);
+	  table = [scroll documentView];
+	  [columnOf(scroll, 2) setWidth: 234];
+	  [scroll setFrameSize: NSMakeSize(350, 200)];
+	  PASS(widthsAre(scroll, 150, 133, 234),
+	    "%s: columns that overflowed when placed and are widened keep"
+	    " their widths in a narrower view (%.2f %.2f %.2f)", names[style],
+	    WIDTHS(scroll));
+
+	  scroll = scrollOf(style, 400, 150, 133, 134);
+	  table = [scroll documentView];
+	  [columnOf(scroll, 2) setWidth: 34];
+	  [scroll setFrameSize: NSMakeSize(350, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: and narrowed below a view fill it (%.2f %.2f %.2f, end %.2f"
+	    " in %.2f)", names[style], WIDTHS(scroll),
+	    NSMaxX([table rectOfColumn: 2]), visibleOf(scroll));
+	  spacing = 0;
 	}
 
       for (style = 1; style <= 5; style++)

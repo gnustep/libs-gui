@@ -2011,6 +2011,7 @@ static void computeNewSelection
   _autoresizesAllColumnsToFit = NO;
   _columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
   _columnAutoresizingStyleSet = NO;
+  _columnsOverflowedWhenPlaced = NO;
   _selectingColumns = NO;
   _verticalMotionDrag = NO;
   _editedColumn = -1;
@@ -4899,6 +4900,10 @@ This method is deprecated, use -columnIndexesInRect:. */
       [self tile];
     }
   [self _noteColumnsReachingVisibleWidth];
+  _columnsOverflowedWhenPlaced = (_super_view != nil
+    && !_columnsReachedVisibleWidth
+    && [self _spacedColumnsEnd] > [self convertRect: [_super_view bounds]
+					   fromView: _super_view].size.width);
 }
 
 - (void) sizeToFit
@@ -6338,14 +6343,14 @@ This method is deprecated, use -columnIndexesInRect:. */
     {
       CGFloat visible_width = [self convertRect: [_super_view bounds]
                                        fromView: _super_view].size.width;
-      CGFloat old_width = _superview_width;
       CGFloat end = [self _spacedColumnsEnd];
 
       _superview_width = visible_width;
       if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
 	  && (_columnsReachedVisibleWidth
-	      || (end > MIN(old_width, visible_width) - 0.5
-		  && end < MAX(old_width, visible_width) + 0.5)))
+	      || (_columnsOverflowedWhenPlaced
+		  ? end < visible_width + 0.5
+		  : end > visible_width - 0.5)))
 	{
 	  [self _resizeColumnsToFitWidth: visible_width];
 	}

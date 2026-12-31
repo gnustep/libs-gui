@@ -196,6 +196,7 @@ APPKIT_EXPORT_CLASS
   unsigned char _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
   BOOL _columnsReachedVisibleWidth;
   BOOL _columnAutoresizingStyleSet;
+  BOOL _columnsOverflowedWhenPlaced;
 
   NSDragOperation _draggingSourceOperationMaskForLocal;
   NSDragOperation _draggingSourceOperationMaskForRemote;
