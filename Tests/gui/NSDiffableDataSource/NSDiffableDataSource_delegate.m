@@ -5,11 +5,14 @@
 
 /* These callbacks are implemented by the data source. */
 @interface NSTableViewDiffableDataSource (TestCallbacks)
+
 - (NSView *) tableView: (NSTableView *)view
    viewForTableColumn: (NSTableColumn *)column row: (NSInteger)row;
-- (NSTableRowView *) tableView: (NSTableView *)view rowViewForRow: (NSInteger)row;
+- (NSTableRowView *) tableView: (NSTableView *)view
+  rowViewForRow: (NSInteger)row;
 - (NSView *) tableView: (NSTableView *)view
  viewForSectionHeaderInSection: (NSInteger)section;
+
 @end
 
 /* Only the view operations needed by these data sources are simulated. */
@@ -19,22 +22,46 @@
   id dataSource;
   NSUInteger reloads;
 }
+
 @end
+
 @implementation DiffableTestView
-- (void) setDataSource: (id)value { dataSource = value; }
-- (void) setPrefetchDataSource: (id)value {}
-- (void) reloadData { reloads++; }
-- (NSInteger) numberOfColumns { return 1; }
+
+- (void) setDataSource: (id)value
+{
+  dataSource = value;
+}
+
+- (void) setPrefetchDataSource: (id)value
+{
+}
+
+- (void) reloadData
+{
+  reloads++;
+}
+
+- (NSInteger) numberOfColumns
+{
+  return 1;
+}
+
 - (void) reloadDataForRowIndexes: (NSIndexSet *)rows
                    columnIndexes: (NSIndexSet *)columns
 {
   reloads += [rows count];
 }
-- (id) itemAtIndexPath: (NSIndexPath *)path { return nil; }
+
+- (id) itemAtIndexPath: (NSIndexPath *)path
+{
+  return nil;
+}
+
 @end
 
 @interface DiffableTestProvider : NSObject
-  <NSCollectionViewDiffableDataSourceDelegate, NSTableViewDiffableDataSourceDelegate>
+  <NSCollectionViewDiffableDataSourceDelegate,
+   NSTableViewDiffableDataSourceDelegate>
 {
 @public
   id identifier;
@@ -43,8 +70,11 @@
   NSUInteger completions;
   BOOL lookupReady;
 }
+
 @end
+
 @implementation DiffableTestProvider
+
 - (NSCollectionViewItem *) collectionView: (NSCollectionView *)view
                       itemForIdentifier: (id)value
                             atIndexPath: (NSIndexPath *)indexPath
@@ -53,14 +83,17 @@
   path = indexPath;
   return (id)self;
 }
+
 - (NSView *) collectionView: (NSCollectionView *)view
- viewForSupplementaryElementOfKind: (NSCollectionViewSupplementaryElementKind)kind
+  viewForSupplementaryElementOfKind:
+    (NSCollectionViewSupplementaryElementKind)kind
                atIndexPath: (NSIndexPath *)indexPath
 {
   identifier = kind;
   path = indexPath;
   return (id)self;
 }
+
 - (NSView *) tableView: (NSTableView *)view viewForIdentifier: (id)value
           tableColumn: (NSTableColumn *)column row: (NSInteger)index
 {
@@ -68,6 +101,7 @@
   row = index;
   return (id)self;
 }
+
 - (NSTableRowView *) tableView: (NSTableView *)view
          rowViewForIdentifier: (id)value row: (NSInteger)index
 {
@@ -75,6 +109,7 @@
   row = index;
   return (id)self;
 }
+
 - (NSView *) tableView: (NSTableView *)view
  viewForSectionIdentifier: (id)value inSection: (NSInteger)index
 {
@@ -82,6 +117,7 @@
   row = index;
   return (id)self;
 }
+
 - (void) diffableDataSource: (id)source
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
 {
@@ -91,6 +127,7 @@
   /* The notification's snapshot must not expose the stored mutable state. */
   [snapshot deleteItemsWithIdentifiers: [snapshot itemIdentifiers]];
 }
+
 @end
 
 #if __has_feature(blocks)
@@ -130,31 +167,49 @@ BlockTable(DiffableTestView *view, void *token)
     }];
   return source;
 }
+
 #endif
 
-int main(void)
+int
+main(void)
 {
+  DiffableTestView *view;
+  DiffableTestProvider *provider;
+  NSDiffableDataSourceSnapshot *snapshot;
+  NSIndexPath *path;
+  NSCollectionViewDiffableDataSource *collection;
+  NSTableViewDiffableDataSource *table;
+  NSUInteger before;
+#if __has_feature(blocks)
+  NSCollectionViewDiffableDataSource *blockCollection;
+  NSTableViewDiffableDataSource *blockTable;
+  BLOCK_SCOPE NSUInteger completed;
+#endif
+
   START_SET("NSDiffableDataSource portable delegates")
-  DiffableTestView *view = [DiffableTestView new];
-  DiffableTestProvider *provider = [DiffableTestProvider new];
-  NSDiffableDataSourceSnapshot *snapshot = [NSDiffableDataSourceSnapshot new];
-  NSIndexPath *path = [NSIndexPath indexPathForItem: 0 inSection: 0];
-  [snapshot appendSectionsWithIdentifiers: [NSArray arrayWithObject: @"main section"]];
+  view = [[DiffableTestView alloc] init];
+  provider = [[DiffableTestProvider alloc] init];
+  snapshot = [[NSDiffableDataSourceSnapshot alloc] init];
+  path = [NSIndexPath indexPathForItem: 0 inSection: 0];
+  [snapshot appendSectionsWithIdentifiers:
+    [NSArray arrayWithObject: @"main section"]];
   [snapshot appendItemsWithIdentifiers: [NSArray arrayWithObject: @"item"]];
 
-  NSCollectionViewDiffableDataSource *collection =
+  collection =
     [[NSCollectionViewDiffableDataSource alloc] initWithCollectionView: (id)view
                                                            delegate: provider];
   PASS([collection delegate] == provider && view->dataSource == collection,
     "collection delegate initializer installs the data source");
   [collection applySnapshot: snapshot animatingDifferences: NO];
-  PASS(provider->completions == 1 && provider->lookupReady && view->reloads == 1,
+  PASS(provider->completions == 1
+       && provider->lookupReady && view->reloads == 1,
     "collection notifies after updating lookup and view");
   PASS([[collection snapshot] numberOfItems] == 1,
     "completion snapshot cannot mutate the data source");
   PASS((id)[collection collectionView: (id)view
     itemForRepresentedObjectAtIndexPath: path] == provider
-    && [provider->identifier isEqual: @"item"] && [provider->path isEqual: path],
+    && [provider->identifier isEqual:
+      @"item"] && [provider->path isEqual: path],
     "collection requests items by identifier through its delegate");
   PASS((id)[collection collectionView: (id)view
     viewForSupplementaryElementOfKind: @"header" atIndexPath: path] == provider
@@ -168,21 +223,24 @@ int main(void)
     viewForSupplementaryElementOfKind: @"header" atIndexPath: path] == nil,
     "missing supplementary delegate returns nil");
 
-  NSTableViewDiffableDataSource *table =
+  table =
     [[NSTableViewDiffableDataSource alloc] initWithTableView: (id)view
                                                   delegate: provider];
   PASS([table delegate] == provider && view->dataSource == table,
     "table delegate initializer installs the data source");
   [table applySnapshot: snapshot animatingDifferences: NO];
-  PASS(provider->completions == 2 && provider->lookupReady && view->reloads == 2,
+  PASS(provider->completions == 2
+       && provider->lookupReady && view->reloads == 2,
     "table notifies after updating lookup and view");
-  PASS((id)[table tableView: (id)view viewForTableColumn: nil row: 1] == provider
+  PASS((id)[table tableView: (id)view
+    viewForTableColumn: nil row: 1] == provider
     && [provider->identifier isEqual: @"item"] && provider->row == 1,
     "table requests cells by identifier through its delegate");
   PASS((id)[table tableView: (id)view rowViewForRow: 1] == provider
     && [provider->identifier isEqual: @"item"],
     "table requests row views through its delegate");
-  PASS((id)[table tableView: (id)view viewForSectionHeaderInSection: 0] == provider
+  PASS((id)[table tableView: (id)view
+    viewForSectionHeaderInSection: 0] == provider
     && [provider->identifier isEqual: @"main section"],
     "table requests section headers through its delegate");
   PASS([table tableView: (id)view viewForSectionHeaderInSection: 1] == nil,
@@ -191,9 +249,9 @@ int main(void)
   PASS([table tableView: (id)view rowViewForRow: 0] == nil,
     "missing row delegate returns nil");
 #if __has_feature(blocks)
-  NSCollectionViewDiffableDataSource *blockCollection = BlockCollection(view, provider);
-  NSTableViewDiffableDataSource *blockTable = BlockTable(view, provider);
-  BLOCK_SCOPE NSUInteger completed = 0;
+  blockCollection = BlockCollection(view, provider);
+  blockTable = BlockTable(view, provider);
+  completed = 0;
   [blockCollection applySnapshot: snapshot animatingDifferences: NO
     completionHandler: ^{ completed++; }];
   [blockTable applySnapshot: snapshot animatingDifferences: NO
@@ -207,15 +265,19 @@ int main(void)
   PASS((id)[blockCollection collectionView: (id)view
     viewForSupplementaryElementOfKind: @"header" atIndexPath: path] == provider,
     "copied supplementary provider survives its creating stack frame");
-  PASS((id)[blockTable tableView: (id)view viewForTableColumn: nil row: 1] == provider,
+  PASS((id)[blockTable tableView: (id)view
+    viewForTableColumn: nil row: 1] == provider,
     "copied cell provider survives its creating stack frame");
   PASS((id)[blockTable tableView: (id)view rowViewForRow: 1] == provider,
     "copied row provider survives its creating stack frame");
-  PASS((id)[blockTable tableView: (id)view viewForSectionHeaderInSection: 0] == provider,
+  PASS((id)[blockTable tableView: (id)view
+    viewForSectionHeaderInSection: 0] == provider,
     "copied header provider survives its creating stack frame");
-  [blockCollection setSupplementaryViewProvider: [blockCollection supplementaryViewProvider]];
+  [blockCollection setSupplementaryViewProvider:
+    [blockCollection supplementaryViewProvider]];
   [blockTable setRowViewProvider: [blockTable rowViewProvider]];
-  [blockTable setSectionHeaderViewProvider: [blockTable sectionHeaderViewProvider]];
+  [blockTable setSectionHeaderViewProvider:
+    [blockTable sectionHeaderViewProvider]];
   [blockCollection setSupplementaryViewProvider: NULL];
   [blockTable setRowViewProvider: NULL];
   [blockTable setSectionHeaderViewProvider: NULL];
@@ -224,20 +286,22 @@ int main(void)
     && [blockTable tableView: (id)view rowViewForRow: 0] == nil
     && [blockTable tableView: (id)view viewForSectionHeaderInSection: 0] == nil,
     "optional block providers can be reassigned and cleared");
-  [blockCollection release];
-  [blockTable release];
+  RELEASE(blockCollection);
+  RELEASE(blockTable);
 #endif
-  NSUInteger before = view->reloads;
+  before = view->reloads;
   [snapshot reloadItemsWithIdentifiers: [snapshot itemIdentifiers]];
   [table applySnapshot: snapshot animatingDifferences: YES];
   PASS(view->reloads == before + 1, "Explicit reload refreshes the item");
   [table applySnapshot: [table snapshot] animatingDifferences: YES];
-  PASS(view->reloads == before + 1, "A retrieved snapshot has no pending reloads");
-  [table release];
-  [collection release];
-  [snapshot release];
-  [provider release];
-  [view release];
+  PASS(view->reloads == before + 1,
+       "A retrieved snapshot has no pending reloads");
+  RELEASE(table);
+  RELEASE(collection);
+  RELEASE(snapshot);
+  RELEASE(provider);
+  RELEASE(view);
+
   END_SET("NSDiffableDataSource portable delegates")
   return 0;
 }

@@ -93,14 +93,17 @@ static NSMapTable *rowBatches;
   NSMutableArray *order;
   NSTableViewAnimationOptions options;
 }
+
 @end
 
 @implementation GSTableRowBatch
+
 - (void) dealloc
 {
   RELEASE(order);
-  [super dealloc];
+  DEALLOC;
 }
+
 @end
 
 static const int currentVersion = 6;
@@ -7313,13 +7316,14 @@ For a more detailed explanation, -setSortDescriptors:. */
 {
   NSUInteger row = [rowIndexes firstIndex];
 
-  while (row != NSNotFound && row < _numberOfRows)
+  while (row != NSNotFound && row < (NSUInteger)_numberOfRows)
     {
       NSUInteger column = [columnIndexes firstIndex];
 
-      while (column != NSNotFound && column < _numberOfColumns)
+      while (column != NSNotFound && column < (NSUInteger)_numberOfColumns)
         {
-          NSIndexPath *path = [NSIndexPath indexPathForItem: column inSection: row];
+          NSIndexPath *path =
+            [NSIndexPath indexPathForItem: column inSection: row];
           NSView *view = [_renderedViewPaths objectForKey: path];
 
           if (view != nil)
@@ -7337,7 +7341,8 @@ For a more detailed explanation, -setSortDescriptors:. */
 
 /* Commit a simultaneous old-to-new mapping. Re-key both directions of the
    view cache before laying out rows so swaps never displace a live view. */
-- (void) _gsUpdateRows: (NSDictionary *)destinations animation: (GSListAnimation *)animation
+- (void) _gsUpdateRows: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation
 {
   NSArray *keys = [_rowViews allKeys];
   NSDictionary *oldRows = AUTORELEASE([_rowViews copy]);
@@ -7383,12 +7388,15 @@ For a more detailed explanation, -setSortDescriptors:. */
   [self setNeedsDisplay: YES];
   if (_viewBased && _numberOfColumns > 0 && [[self window] isVisible])
     {
-      NSRange visible = [self rowsInRect: [self visibleRect]];
+      NSRect clip = [self visibleRect];
+      NSRange visible = [self rowsInRect: clip];
       NSUInteger row;
 
-      for (row = visible.location; row < NSMaxRange(visible) && row < _numberOfRows; row++)
+      for (row = visible.location;
+           row < NSMaxRange(visible) && row < (NSUInteger)_numberOfRows;
+           row++)
         {
-          [self _drawCellViewRow: row clipRect: [self visibleRect]];
+          [self _drawCellViewRow: row clipRect: clip];
           [animation updateView: [self rowViewAtRow: row makeIfNecessary: NO]];
         }
     }
@@ -7398,7 +7406,7 @@ For a more detailed explanation, -setSortDescriptors:. */
 {
   if (_beginEndUpdates == 0)
     {
-      GSTableRowBatch *batch = AUTORELEASE([GSTableRowBatch new]);
+      GSTableRowBatch *batch = AUTORELEASE([[GSTableRowBatch alloc] init]);
       NSInteger row;
 
       [GSListAnimation finishForView: self];
@@ -7406,7 +7414,7 @@ For a more detailed explanation, -setSortDescriptors:. */
         {
           rowBatches = RETAIN([NSMapTable weakToStrongObjectsMapTable]);
         }
-      batch->order = [NSMutableArray new];
+      batch->order = [[NSMutableArray alloc] init];
       for (row = 0; row < _numberOfRows; row++)
         {
           [batch->order addObject: [NSNumber numberWithInteger: row]];
@@ -7432,7 +7440,8 @@ For a more detailed explanation, -setSortDescriptors:. */
         {
           if (old != [NSNull null])
             {
-              [destinations setObject: [NSNumber numberWithUnsignedInteger: index]
+              [destinations setObject:
+                [NSNumber numberWithUnsignedInteger: index]
                                forKey: old];
               if ([_selectedRows containsIndex: [old unsignedIntegerValue]])
                 {
@@ -7531,7 +7540,8 @@ For a more detailed explanation, -setSortDescriptors:. */
   id row;
   NSUInteger count = [self _pendingRowCount];
 
-  if (oldIndex < 0 || newIndex < 0 || oldIndex >= count || newIndex >= count)
+  if (oldIndex < 0 || newIndex < 0 || (NSUInteger)oldIndex >= count
+      || (NSUInteger)newIndex >= count)
     {
       [NSException raise: NSRangeException format: @"Move outside table"];
     }
@@ -7647,7 +7657,8 @@ For a more detailed explanation, -setSortDescriptors:. */
 	    {
 	      rv = [_delegate tableView: self rowViewForRow: row];
 	    }
-          else if ([_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]])
+          else if ([_dataSource isKindOfClass:
+            [NSTableViewDiffableDataSource class]])
             {
               rv = [(id)_dataSource tableView: self rowViewForRow: row];
             }
@@ -7781,7 +7792,8 @@ For a more detailed explanation, -setSortDescriptors:. */
   NSRect drawingRect = [self frameOfCellAtColumn: column
 					     row: row];
 
-  BOOL header = [_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]]
+  BOOL header =
+    [_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]]
     && [(id)_dataSource _gsIsHeaderRow: row];
 
   if (header && column != 0)
@@ -7793,7 +7805,9 @@ For a more detailed explanation, -setSortDescriptors:. */
   if (view == nil
       && flag == YES)
     {
-      if (!header && [_delegate respondsToSelector: @selector(tableView:viewForTableColumn:row:)])
+      if (!header
+          && [_delegate respondsToSelector:
+            @selector(tableView:viewForTableColumn:row:)])
 	{
 	  view = [_delegate tableView: self
 		   viewForTableColumn: tb
@@ -7854,7 +7868,8 @@ For a more detailed explanation, -setSortDescriptors:. */
   if (identifier == nil)
     {
       [NSException raise: NSInvalidArgumentException
-		  format: @"NSTableView registerNib:forIdentifier: identifier must not be nil"];
+                  format: @"NSTableView registerNib:forIdentifier: "
+                          @"identifier must not be nil"];
     }
 
   _viewBased = YES;

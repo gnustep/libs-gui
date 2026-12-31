@@ -46,13 +46,16 @@
   BOOL _removing;
   BOOL _fade;
 }
+
 - (id) initWithView: (NSView *)view from: (NSRect)from to: (NSRect)to
            removing: (BOOL)removing fade: (BOOL)fade;
 - (void) advance: (CGFloat)progress;
 - (void) finish;
+
 @end
 
 @implementation GSListTransition
+
 - (id) initWithView: (NSView *)view from: (NSRect)from to: (NSRect)to
            removing: (BOOL)removing fade: (BOOL)fade
 {
@@ -88,7 +91,7 @@
 {
   RELEASE(_image);
   RELEASE(_original);
-  [super dealloc];
+  DEALLOC;
 }
 
 - (NSView *) hitTest: (NSPoint)point
@@ -121,6 +124,7 @@
   [_original setNeedsDisplay: YES];
   [self removeFromSuperview];
 }
+
 @end
 
 /* Only running animations are registered. A new update first commits the
@@ -128,7 +132,9 @@
 static NSMapTable *runningAnimations;
 
 @implementation GSListAnimation
-- (id) initWithView: (NSView *)view options: (NSTableViewAnimationOptions)options
+
+- (id) initWithView: (NSView *)view
+  options: (NSTableViewAnimationOptions)options
 {
   self = [super init];
   if (self != nil)
@@ -136,7 +142,7 @@ static NSMapTable *runningAnimations;
       _owner = RETAIN(view);
       _options = options;
       _frames = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
-      _changes = [NSMutableArray new];
+      _changes = [[NSMutableArray alloc] init];
     }
   return self;
 }
@@ -147,7 +153,7 @@ static NSMapTable *runningAnimations;
   RELEASE(_owner);
   RELEASE(_frames);
   RELEASE(_changes);
-  [super dealloc];
+  DEALLOC;
 }
 
 - (void) recordView: (NSView *)view
@@ -177,10 +183,18 @@ static NSMapTable *runningAnimations;
       other = rect;
       switch (_options & 0xf0)
         {
-          case NSTableViewAnimationSlideLeft: other.origin.x -= rect.size.width; break;
-          case NSTableViewAnimationSlideRight: other.origin.x += rect.size.width; break;
-          case NSTableViewAnimationSlideUp: other.origin.y -= rect.size.height; break;
-          case NSTableViewAnimationSlideDown: other.origin.y += rect.size.height; break;
+          case NSTableViewAnimationSlideLeft:
+            other.origin.x -= rect.size.width;
+            break;
+          case NSTableViewAnimationSlideRight:
+            other.origin.x += rect.size.width;
+            break;
+          case NSTableViewAnimationSlideUp:
+            other.origin.y -= rect.size.height;
+            break;
+          case NSTableViewAnimationSlideDown:
+            other.origin.y += rect.size.height;
+            break;
         }
       if (_options & NSTableViewAnimationEffectGap)
         {
@@ -285,7 +299,10 @@ static NSMapTable *runningAnimations;
   _start = [NSDate timeIntervalSinceReferenceDate];
   _timer = [NSTimer scheduledTimerWithTimeInterval: 1.0 / 60
     target: self selector: @selector(_tick:) userInfo: nil repeats: YES];
-  [[NSRunLoop currentRunLoop] addTimer: _timer forMode: NSModalPanelRunLoopMode];
-  [[NSRunLoop currentRunLoop] addTimer: _timer forMode: NSEventTrackingRunLoopMode];
+  [[NSRunLoop currentRunLoop] addTimer: _timer
+    forMode: NSModalPanelRunLoopMode];
+  [[NSRunLoop currentRunLoop] addTimer: _timer
+    forMode: NSEventTrackingRunLoopMode];
 }
+
 @end

@@ -58,46 +58,56 @@
  * Takes a collection view, index path, and item identifier,
  * and returns a configured NSCollectionViewItem.
  */
-DEFINE_BLOCK_TYPE(GSCollectionViewItemProviderBlock, NSCollectionViewItem*, NSCollectionView*, NSIndexPath*, id);
+DEFINE_BLOCK_TYPE(GSCollectionViewItemProviderBlock,
+  NSCollectionViewItem *, NSCollectionView *, NSIndexPath *, id);
 
 /**
  * Block type for providing table view cells.
  * Takes a table view, item identifier, table column, and row number,
  * and returns a configured NSView for the cell.
  */
-DEFINE_BLOCK_TYPE(GSTableViewCellProviderBlock, NSView*, NSTableView*, NSTableColumn*, NSInteger, id);
+DEFINE_BLOCK_TYPE(GSTableViewCellProviderBlock,
+  NSView *, NSTableView *, NSTableColumn *, NSInteger, id);
 
 /**
  * Block type for providing collection view supplementary views.
  * Takes a collection view, supplementary element kind, and index path,
  * and returns a configured NSView for the supplementary element.
  */
-DEFINE_BLOCK_TYPE(GSCollectionViewSupplementaryViewProviderBlock, NSView*, NSCollectionView*, NSString*, NSIndexPath*);
+DEFINE_BLOCK_TYPE(GSCollectionViewSupplementaryViewProviderBlock,
+  NSView *, NSCollectionView *, NSString *, NSIndexPath *);
 
 /**
  * Block type for providing table row views.
  * Takes a table view, row number, and item identifier,
  * and returns a configured NSTableRowView.
  */
-DEFINE_BLOCK_TYPE(GSTableViewRowViewProviderBlock, NSTableRowView*, NSTableView*, NSInteger, id);
+DEFINE_BLOCK_TYPE(GSTableViewRowViewProviderBlock,
+  NSTableRowView *, NSTableView *, NSInteger, id);
 
 /**
  * Block type for providing table section header views.
  * Takes a table view, section index, and section identifier,
  * and returns a configured NSView for the section header.
  */
-DEFINE_BLOCK_TYPE(GSTableViewSectionHeaderViewProviderBlock, NSView*, NSTableView*, NSInteger, id);
+DEFINE_BLOCK_TYPE(GSTableViewSectionHeaderViewProviderBlock,
+  NSView *, NSTableView *, NSInteger, id);
 
 /**
  * Block type called after a diffable data source finishes applying a snapshot.
  */
 DEFINE_BLOCK_TYPE_NO_ARGS(GSDiffableDataSourceCompletionBlock, void);
 
-typedef GSCollectionViewItemProviderBlock NSCollectionViewDiffableDataSourceItemProvider;
-typedef GSCollectionViewSupplementaryViewProviderBlock NSCollectionViewDiffableDataSourceSupplementaryViewProvider;
-typedef GSTableViewCellProviderBlock NSTableViewDiffableDataSourceCellProvider;
-typedef GSTableViewRowViewProviderBlock NSTableViewDiffableDataSourceRowProvider;
-typedef GSTableViewSectionHeaderViewProviderBlock NSTableViewDiffableDataSourceSectionHeaderViewProvider;
+typedef GSCollectionViewItemProviderBlock
+  NSCollectionViewDiffableDataSourceItemProvider;
+typedef GSCollectionViewSupplementaryViewProviderBlock
+  NSCollectionViewDiffableDataSourceSupplementaryViewProvider;
+typedef GSTableViewCellProviderBlock
+  NSTableViewDiffableDataSourceCellProvider;
+typedef GSTableViewRowViewProviderBlock
+  NSTableViewDiffableDataSourceRowProvider;
+typedef GSTableViewSectionHeaderViewProviderBlock
+  NSTableViewDiffableDataSourceSectionHeaderViewProvider;
 
 /**
  * <p>NSDiffableDataSourceSnapshot represents a snapshot of the current state
@@ -106,8 +116,8 @@ typedef GSTableViewSectionHeaderViewProviderBlock NSTableViewDiffableDataSourceS
  *
  * <p>A snapshot stores unique identifiers for sections and items, and tracks
  * which sections or items have been marked for reloading. Snapshots are
- * immutable after being applied to a data source, but you can create new
- * snapshots by copying and modifying them.</p>
+ * copied when applied. Later edits to the original snapshot do not change
+ * the data source.</p>
  */
 APPKIT_EXPORT_CLASS
 @interface NSDiffableDataSourceSnapshot : NSObject <NSCopying, NSMutableCopying>
@@ -164,29 +174,29 @@ APPKIT_EXPORT_CLASS
 
 /**
  * Appends the specified sections to the end of the snapshot.
- * sectionIdentifiers: An array of unique identifiers for the sections to append.
+ * sectionIdentifiers: Unique section identifiers to append.
  */
 - (void) appendSectionsWithIdentifiers: (NSArray *)sectionIdentifiers;
 
 /**
  * Inserts the specified sections before the given section.
- * sectionIdentifiers: An array of unique identifiers for the sections to insert.
+ * sectionIdentifiers: Unique section identifiers to insert.
  * sectionIdentifier: The identifier of the section before which to insert.
  */
 - (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
-	    beforeSectionWithIdentifier: (id)sectionIdentifier;
+            beforeSectionWithIdentifier: (id)sectionIdentifier;
 
 /**
  * Inserts the specified sections after the given section.
- * sectionIdentifiers: An array of unique identifiers for the sections to insert.
+ * sectionIdentifiers: Unique section identifiers to insert.
  * sectionIdentifier: The identifier of the section after which to insert.
  */
 - (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
-	     afterSectionWithIdentifier: (id)sectionIdentifier;
+             afterSectionWithIdentifier: (id)sectionIdentifier;
 
 /**
  * Removes the specified sections from the snapshot.
- * sectionIdentifiers: An array of unique identifiers for the sections to delete.
+ * sectionIdentifiers: Unique section identifiers to delete.
  */
 - (void) deleteSectionsWithIdentifiers: (NSArray *)sectionIdentifiers;
 
@@ -218,7 +228,7 @@ APPKIT_EXPORT_CLASS
  * sectionIdentifier: The identifier of the section into which to append items.
  */
 - (void) appendItemsWithIdentifiers: (NSArray *)itemIdentifiers
-	   intoSectionWithIdentifier: (id)sectionIdentifier;
+           intoSectionWithIdentifier: (id)sectionIdentifier;
 
 /**
  * Inserts the specified items before the given item.
@@ -226,7 +236,7 @@ APPKIT_EXPORT_CLASS
  * beforeIdentifier: The identifier of the item before which to insert.
  */
 - (void) insertItemsWithIdentifiers: (NSArray *)itemIdentifiers
-	  beforeItemWithIdentifier: (id)beforeIdentifier;
+          beforeItemWithIdentifier: (id)beforeIdentifier;
 
 /**
  * Inserts the specified items after the given item.
@@ -234,7 +244,7 @@ APPKIT_EXPORT_CLASS
  * afterIdentifier: The identifier of the item after which to insert.
  */
 - (void) insertItemsWithIdentifiers: (NSArray *)itemIdentifiers
-	   afterItemWithIdentifier: (id)afterIdentifier;
+           afterItemWithIdentifier: (id)afterIdentifier;
 
 /**
  * Removes the specified items from the snapshot.
@@ -252,7 +262,7 @@ APPKIT_EXPORT_CLASS
  * Moves the specified item to a position after another item.
  */
 - (void) moveItemWithIdentifier: (id)itemIdentifier
-	afterItemWithIdentifier: (id)toIdentifier;
+        afterItemWithIdentifier: (id)toIdentifier;
 
 /**
  * Marks the specified sections as needing reload when the snapshot is applied.
@@ -281,8 +291,9 @@ APPKIT_EXPORT_CLASS
  * Returns: A configured NSCollectionViewItem.
  */
 - (NSCollectionViewItem *) collectionView: (NSCollectionView *)collectionView
-		     itemForIdentifier: (id)itemIdentifier
-			       atIndexPath: (NSIndexPath *)indexPath;
+                     itemForIdentifier: (id)itemIdentifier
+                               atIndexPath: (NSIndexPath *)indexPath;
+
 @end
 
 /**
@@ -302,30 +313,35 @@ APPKIT_EXPORT_CLASS
  */
 - (NSView *) tableView: (NSTableView *)tableView
     viewForIdentifier: (id)itemIdentifier
-	  tableColumn: (NSTableColumn *)tableColumn
-		  row: (NSInteger)row;
+          tableColumn: (NSTableColumn *)tableColumn
+                  row: (NSInteger)row;
+
 @end
 
 /**
  * Portable provider API for a collection view diffable data source.
  * The delegate is not retained and must outlive the data source, or be cleared
- * with setDelegate: before it is destroyed. Optional view methods return nil when
- * omitted. Block initializers use the data source itself as the delegate.
+ * with setDelegate: before it is destroyed. Optional view methods return nil
+ * when omitted. Block initializers use the data source as the delegate.
  */
 @protocol NSCollectionViewDiffableDataSourceDelegate
   <NSObject, NSCollectionViewDiffableItemProvider>
 #if GS_PROTOCOLS_HAVE_OPTIONAL
 @optional
 #endif
+
 - (NSView *) collectionView: (NSCollectionView *)collectionView
- viewForSupplementaryElementOfKind: (NSCollectionViewSupplementaryElementKind)kind
+  viewForSupplementaryElementOfKind:
+    (NSCollectionViewSupplementaryElementKind)kind
                atIndexPath: (NSIndexPath *)indexPath;
+
 /** Called after the view update and any visible animations finish.
  * Delivery is on the main thread with an independent snapshot copy.
  * Background submissions are queued. A main-thread update with no
  * animation completes synchronously. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
+
 @end
 
 /**
@@ -338,18 +354,21 @@ APPKIT_EXPORT_CLASS
 #if GS_PROTOCOLS_HAVE_OPTIONAL
 @optional
 #endif
+
 - (NSTableRowView *) tableView: (NSTableView *)tableView
          rowViewForIdentifier: (id)itemIdentifier
                           row: (NSInteger)row;
 - (NSView *) tableView: (NSTableView *)tableView
  viewForSectionIdentifier: (id)sectionIdentifier
               inSection: (NSInteger)section;
+
 /** Called after the view update and any visible animations finish.
  * Delivery is on the main thread with an independent snapshot copy.
  * Background submissions are queued. A main-thread update with no
  * animation completes synchronously. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
+
 @end
 
 /**
@@ -358,16 +377,16 @@ APPKIT_EXPORT_CLASS
  * calculates and applies the differences between snapshots, enabling smooth
  * and efficient updates to the collection view.</p>
  *
- * <p>Rather than manually inserting, deleting, or reloading items by index path,
- * you create and apply snapshots that describe the desired state of your data.
- * The data source computes the minimal set of changes needed and applies them
- * with optional animations.</p>
+ * <p>Apply a snapshot to describe the desired sections and items. The data
+ * source updates the view and optionally animates the changes.</p>
  *
  * <p>This approach simplifies state management and eliminates many common
  * data source errors related to index path management.</p>
  */
 APPKIT_EXPORT_CLASS
-@interface NSCollectionViewDiffableDataSource : NSObject <NSCollectionViewDataSource, NSCollectionViewPrefetching, NSCollectionViewDiffableDataSourceDelegate>
+@interface NSCollectionViewDiffableDataSource : NSObject
+  <NSCollectionViewDataSource, NSCollectionViewPrefetching,
+   NSCollectionViewDiffableDataSourceDelegate>
 {
   NSCollectionView *_collectionView;
   id<NSCollectionViewDiffableDataSourceDelegate> _delegate;
@@ -383,7 +402,7 @@ APPKIT_EXPORT_CLASS
  * This is the designated initializer; no blocks are required.
  */
 - (id) initWithCollectionView: (NSCollectionView *)collectionView
-                   delegate: (id<NSCollectionViewDiffableDataSourceDelegate>)delegate;
+    delegate: (id<NSCollectionViewDiffableDataSourceDelegate>)delegate;
 - (id<NSCollectionViewDiffableDataSourceDelegate>) delegate;
 /**
  * Sets the non-retained provider delegate. Provider blocks are used only while
@@ -399,7 +418,7 @@ APPKIT_EXPORT_CLASS
  * Returns: An initialized NSCollectionViewDiffableDataSource.
  */
 - (id) initWithCollectionView: (NSCollectionView *)collectionView
-		itemProvider: (GSCollectionViewItemProviderBlock)itemProvider;
+                itemProvider: (GSCollectionViewItemProviderBlock)itemProvider;
 
 /**
  * Background calls copy the snapshot before scheduling the update and
@@ -420,7 +439,7 @@ APPKIT_EXPORT_CLASS
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
  *                       state and the new snapshot.
- * completion: A block called after the snapshot and any visible animations finish.
+ * completion: Called after the update and any visible animations finish.
  */
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
  animatingDifferences: (BOOL)animatingDifferences
@@ -428,7 +447,7 @@ APPKIT_EXPORT_CLASS
 
 /**
  * Returns the current snapshot representing the state of the data.
- * Returns: An NSDiffableDataSourceSnapshot containing all current sections and items.
+ * Returns: A copy of the current sections and items.
  */
 - (NSDiffableDataSourceSnapshot *) snapshot;
 
@@ -442,13 +461,13 @@ APPKIT_EXPORT_CLASS
 /**
  * Returns the item identifier for the item at the specified index path.
  * indexPath: The index path of the item.
- * Returns: The unique identifier for the item at that location, or nil if not found.
+ * Returns: The item identifier at that location, or nil if absent.
  */
 - (id) itemIdentifierForIndexPath: (NSIndexPath *)indexPath;
 
 /**
  * Reloads the specified sections in the collection view.
- * sectionIdentifiers: An array of unique identifiers for the sections to reload.
+ * sectionIdentifiers: Unique section identifiers to reload.
  */
 - (void) reloadSectionsWithIdentifiers: (NSArray *)sectionIdentifiers;
 
@@ -467,7 +486,9 @@ APPKIT_EXPORT_CLASS
  * Sets the block used to provide supplementary views.
  * provider: A block that creates and configures supplementary views.
  */
-- (void) setSupplementaryViewProvider: (GSCollectionViewSupplementaryViewProviderBlock)provider;
+- (void) setSupplementaryViewProvider:
+  (GSCollectionViewSupplementaryViewProviderBlock)provider;
+
 @end
 
 /**
@@ -486,7 +507,8 @@ APPKIT_EXPORT_CLASS
  * the likelihood of crashes due to inconsistent updates.</p>
  */
 APPKIT_EXPORT_CLASS
-@interface NSTableViewDiffableDataSource : NSObject <NSTableViewDataSource, NSTableViewDiffableDataSourceDelegate>
+@interface NSTableViewDiffableDataSource : NSObject
+  <NSTableViewDataSource, NSTableViewDiffableDataSourceDelegate>
 {
   NSTableView *_tableView;
   id<NSTableViewDiffableDataSourceDelegate> _delegate;
@@ -504,7 +526,7 @@ APPKIT_EXPORT_CLASS
  * This is the designated initializer; no blocks are required.
  */
 - (id) initWithTableView: (NSTableView *)tableView
-                   delegate: (id<NSTableViewDiffableDataSourceDelegate>)delegate;
+    delegate: (id<NSTableViewDiffableDataSourceDelegate>)delegate;
 - (id<NSTableViewDiffableDataSourceDelegate>) delegate;
 /**
  * Sets the non-retained provider delegate. Provider blocks are used only while
@@ -541,7 +563,7 @@ animatingDifferences: (BOOL)animatingDifferences;
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
  *                       state and the new snapshot.
- * completion: A block called after the snapshot and any visible animations finish.
+ * completion: Called after the update and any visible animations finish.
  */
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
  animatingDifferences: (BOOL)animatingDifferences
@@ -554,7 +576,7 @@ animatingDifferences: (BOOL)animatingDifferences;
 
 /**
  * Returns the current snapshot representing the state of the data.
- * Returns: An NSDiffableDataSourceSnapshot containing all current sections and items.
+ * Returns: A copy of the current sections and items.
  */
 - (NSDiffableDataSourceSnapshot *) snapshot;
 
@@ -568,14 +590,14 @@ animatingDifferences: (BOOL)animatingDifferences;
 /**
  * Returns the item identifier for the item at the specified index path.
  * indexPath: The index path of the item.
- * Returns: The unique identifier for the item at that location, or nil if not found.
+ * Returns: The item identifier at that location, or nil if absent.
  */
 - (id) itemIdentifierForIndexPath: (NSIndexPath *)indexPath;
 
 /**
- * Returns the item identifier at the specified row, or nil for a section header.
+ * Returns the item identifier at this row, or nil for a section header.
  * row: The row number of the item.
- * Returns: The unique identifier for the item at that row, or nil if not found.
+ * Returns: The item identifier at that row, or nil if absent.
  */
 - (id) itemIdentifierForRow: (NSInteger)row;
 
@@ -602,7 +624,7 @@ animatingDifferences: (BOOL)animatingDifferences;
 
 /**
  * Reloads the specified sections in the table view.
- * sectionIdentifiers: An array of unique identifiers for the sections to reload.
+ * sectionIdentifiers: Unique section identifiers to reload.
  */
 - (void) reloadSectionsWithIdentifiers: (NSArray *)sectionIdentifiers;
 
@@ -645,7 +667,9 @@ animatingDifferences: (BOOL)animatingDifferences;
  * continue to refer only to items within their sections.
  * provider: A block that creates and configures section header views.
  */
-- (void) setSectionHeaderViewProvider: (GSTableViewSectionHeaderViewProviderBlock)provider;
+- (void) setSectionHeaderViewProvider:
+  (GSTableViewSectionHeaderViewProviderBlock)provider;
+
 @end
 
 #endif /* end of #if OS_API_VERSION(MAC_OS_X_VERSION_10_15, GS_API_LATEST) */

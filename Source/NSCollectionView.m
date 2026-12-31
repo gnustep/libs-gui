@@ -95,6 +95,7 @@ static NSString *_placeholderItem = nil;
   NSMutableDictionary *moves;
   GSCollectionViewCompletionHandlerBlock completion;
 }
+
 @end
 
 @implementation GSCollectionBatch
@@ -104,14 +105,14 @@ static NSString *_placeholderItem = nil;
   self = [super init];
   if (self != nil)
     {
-      removedSections = [NSMutableIndexSet new];
-      insertedSections = [NSMutableIndexSet new];
-      reloadSections = [NSMutableIndexSet new];
-      sectionMoves = [NSMutableDictionary new];
-      removed = [NSMutableSet new];
-      inserted = [NSMutableSet new];
-      reloads = [NSMutableSet new];
-      moves = [NSMutableDictionary new];
+      removedSections = [[NSMutableIndexSet alloc] init];
+      insertedSections = [[NSMutableIndexSet alloc] init];
+      reloadSections = [[NSMutableIndexSet alloc] init];
+      sectionMoves = [[NSMutableDictionary alloc] init];
+      removed = [[NSMutableSet alloc] init];
+      inserted = [[NSMutableSet alloc] init];
+      reloads = [[NSMutableSet alloc] init];
+      moves = [[NSMutableDictionary alloc] init];
     }
   return self;
 }
@@ -130,7 +131,7 @@ static NSString *_placeholderItem = nil;
     {
       Block_release(completion);
     }
-  [super dealloc];
+  DEALLOC;
 }
 
 - (void) _gsListAnimationDidFinish
@@ -142,6 +143,7 @@ static NSString *_placeholderItem = nil;
 {
   CALL_BLOCK(completion, NO);
 }
+
 @end
 
 /* Only populated during the synchronous updates callback. */
@@ -229,7 +231,7 @@ static NSMapTable *collectionBatches;
 - (void) dealloc
 {
   RELEASE(_indexPath);
-  [super dealloc];
+  DEALLOC;
 }
 
 - (NSIndexPath *) indexPath
@@ -2360,7 +2362,7 @@ static NSMapTable *collectionBatches;
 {
   GSCollectionBatch *batch = [collectionBatches objectForKey: self];
 
-  return batch ? batch : AUTORELEASE([GSCollectionBatch new]);
+  return batch ? batch : AUTORELEASE([[GSCollectionBatch alloc] init]);
 }
 
 /* Build a simultaneous mapping before touching the live views. An item
@@ -2744,7 +2746,7 @@ static NSMapTable *collectionBatches;
 - (void) performBatchUpdates: (GSCollectionViewPerformBatchUpdatesBlock) updates
 	   completionHandler: (GSCollectionViewCompletionHandlerBlock) completionHandler
 {
-  GSCollectionBatch *batch = AUTORELEASE([GSCollectionBatch new]);
+  GSCollectionBatch *batch = AUTORELEASE([[GSCollectionBatch alloc] init]);
 
   if (collectionBatches == nil)
     {

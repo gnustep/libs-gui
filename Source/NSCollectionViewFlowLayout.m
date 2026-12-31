@@ -75,6 +75,7 @@
   NSRect header;
   NSRect footer;
 }
+
 @end
 
 @implementation GSFlowSection
@@ -82,8 +83,9 @@
 - (void) dealloc
 {
   RELEASE(items);
-  [super dealloc];
+  DEALLOC;
 }
+
 @end
 
 @implementation NSCollectionViewFlowLayout
@@ -456,7 +458,7 @@
   for (section = 0; section < sections; section++)
     {
       NSInteger items = [_collectionView numberOfItemsInSection: section];
-      GSFlowSection *group = AUTORELEASE([GSFlowSection new]);
+      GSFlowSection *group = AUTORELEASE([[GSFlowSection alloc] init]);
       id <NSCollectionViewDelegateFlowLayout> delegate =
         (id)[_collectionView delegate];
       NSSize header = [self headerReferenceSize];
@@ -503,7 +505,7 @@
 	      thickness = 0.0;
 	      at = start;
 	    }
-	  [group->items addObject: [NSValue valueWithRect: across
+          [group->items addObject: [NSValue valueWithRect: across
 	    ? NSMakeRect(line, at, sz.width, sz.height)
 	    : NSMakeRect(at, line, sz.width, sz.height)]];
 	  at += length + mis;

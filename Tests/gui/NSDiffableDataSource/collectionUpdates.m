@@ -2,6 +2,7 @@
 #import "Testing.h"
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import <AppKit/AppKitExceptions.h>
 #import <GNUstepBase/GSBlocks.h>
 
 static NSIndexPath *
@@ -26,6 +27,7 @@ path(NSInteger section, NSInteger item)
   BOOL failNextItem;
   NSConditionLock *submitted;
 }
+
 @end
 
 @implementation UpdateSource
@@ -43,7 +45,7 @@ path(NSInteger section, NSInteger item)
 - (void) dealloc
 {
   RELEASE(submitted);
-  [super dealloc];
+  DEALLOC;
 }
 
 - (NSInteger) numberOfSectionsInCollectionView: (NSCollectionView *)view
@@ -60,7 +62,7 @@ path(NSInteger section, NSInteger item)
 - (NSCollectionViewItem *) collectionView: (NSCollectionView *)view
       itemForRepresentedObjectAtIndexPath: (NSIndexPath *)index
 {
-  NSCollectionViewItem *item = AUTORELEASE([NSCollectionViewItem new]);
+  NSCollectionViewItem *item = AUTORELEASE([[NSCollectionViewItem alloc] init]);
 
   wrongThread |= ![NSThread isMainThread];
   if (failNextItem)
@@ -85,7 +87,7 @@ path(NSInteger section, NSInteger item)
            tableColumn: (NSTableColumn *)column row: (NSInteger)row
 {
   wrongThread |= ![NSThread isMainThread];
-  return AUTORELEASE([NSView new]);
+  return AUTORELEASE([[NSView alloc] init]);
 }
 
 - (NSView *) collectionView: (NSCollectionView *)view
@@ -123,8 +125,9 @@ path(NSInteger section, NSInteger item)
 
 - (void) submit: (NSArray *)sources
 {
-  NSAutoreleasePool *pool = [NSAutoreleasePool new];
-  NSDiffableDataSourceSnapshot *snapshot = [NSDiffableDataSourceSnapshot new];
+  ENTER_POOL
+  NSDiffableDataSourceSnapshot *snapshot =
+    [[NSDiffableDataSourceSnapshot alloc] init];
   NSCollectionViewDiffableDataSource *collection = [sources objectAtIndex: 0];
   NSTableViewDiffableDataSource *table = [sources objectAtIndex: 1];
 
@@ -149,10 +152,11 @@ path(NSInteger section, NSInteger item)
 #endif
   [snapshot deleteAllItems];
   RELEASE(snapshot);
-  [pool drain];
+  LEAVE_POOL
   [submitted lock];
   [submitted unlockWithCondition: 1];
 }
+
 @end
 
 int
@@ -163,6 +167,8 @@ main(void)
   NSString *footer = NSCollectionElementKindSectionFooter;
   NSCollectionView *view;
   NSCollectionViewFlowLayout *layout;
+  NSCollectionViewFlowLayout *decoded;
+  NSData *archive;
   UpdateSource *source;
   NSWindow *window;
   NSView *h;
@@ -183,15 +189,17 @@ main(void)
   NS_DURING
     [NSApplication sharedApplication];
   NS_HANDLER
-    if ([[localException name] isEqual: NSInternalInconsistencyException])
-      SKIP("No display available")
-    else
-      [localException raise];
+    if ([[localException name] isEqual: NSInternalInconsistencyException]
+      || [[localException name] isEqual: NSWindowServerCommunicationException])
+      {
+        SKIP("No GNUstep display backend available")
+      }
+    [localException raise];
   NS_ENDHANDLER
 
   view = AUTORELEASE([[NSCollectionView alloc] initWithFrame: frame]);
-  layout = AUTORELEASE([NSCollectionViewFlowLayout new]);
-  source = AUTORELEASE([UpdateSource new]);
+  layout = AUTORELEASE([[NSCollectionViewFlowLayout alloc] init]);
+  source = AUTORELEASE([[UpdateSource alloc] init]);
   window = AUTORELEASE([[NSWindow alloc]
     initWithContentRect: frame
               styleMask: NSTitledWindowMask
@@ -202,6 +210,17 @@ main(void)
   [layout setHeaderReferenceSize: NSMakeSize(12, 22)];
   [layout setFooterReferenceSize: NSMakeSize(8, 16)];
   [layout setItemSize: NSMakeSize(30, 20)];
+  archive = [NSKeyedArchiver archivedDataWithRootObject: layout];
+  decoded = [NSKeyedUnarchiver unarchiveObjectWithData: archive];
+  PASS(NSEqualSizes([decoded headerReferenceSize], NSMakeSize(12, 22))
+       && NSEqualSizes([decoded footerReferenceSize], NSMakeSize(8, 16)),
+       "Keyed archives preserve both supplementary sizes");
+  archive = [NSArchiver archivedDataWithRootObject: layout];
+  decoded = [NSUnarchiver unarchiveObjectWithData: archive];
+  PASS(NSEqualSizes([decoded headerReferenceSize], NSMakeSize(12, 22))
+       && NSEqualSizes([decoded footerReferenceSize], NSMakeSize(8, 16)),
+       "Unkeyed archives preserve both supplementary sizes");
+
   [view setCollectionViewLayout: layout];
   [view registerClass: [NSView class]
     forSupplementaryViewOfKind: header withIdentifier: @"boundary"];
@@ -321,6 +340,7 @@ main(void)
   collection = AUTORELEASE([[NSCollectionViewDiffableDataSource alloc]
     initWithCollectionView: view delegate: source]);
   table = AUTORELEASE([[NSTableView alloc] initWithFrame: frame]);
+  [table setUsesAlternatingRowBackgroundColors: YES];
   tableData = AUTORELEASE([[NSTableViewDiffableDataSource alloc]
     initWithTableView: table delegate: source]);
   [NSThread detachNewThreadSelector: @selector(submit:) toTarget: source
