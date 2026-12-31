@@ -53,6 +53,9 @@
 #import "AppKit/DPSOperators.h"
 #import "AppKit/PSOperators.h"
 #import "GNUstepGUI/GSImageMagickImageRep.h"
+#if HAVE_LIBRSVG
+#import "GNUstepGUI/GSSVGImageRep.h"
+#endif
 
 static NSMutableArray *imageReps = nil;
 static Class NSImageRep_class = NULL;
@@ -61,12 +64,14 @@ static Class NSImageRep_class = NULL;
 
 + (void) initialize
 {
-  /* While there are four imageRep subclasses, in practice, only two of
-     them can load in data from an external source. */
   if (self == [NSImageRep class])
     {
       NSImageRep_class = self;
       imageReps = [[NSMutableArray alloc] initWithCapacity: 4];
+#if HAVE_LIBRSVG
+      /* Identify XML before the bitmap decoder tries to open it as TIFF. */
+      [imageReps addObject: [GSSVGImageRep class]];
+#endif
       [imageReps addObject: [NSBitmapImageRep class]];
 #if HAVE_IMAGEMAGICK
       [imageReps addObject: [NSPDFImageRep class]];
@@ -556,6 +561,32 @@ implement, so we can't do that. */
   return ok;
 }
 
+/* Size of the full representation in the intermediate drawing cache. */
+- (NSSize) _cacheSizeForDrawing: (NSSize)srcSize toSize: (NSSize)dstSize
+{
+  NSGraphicsContext *ctxt = GSCurrentContext();
+  NSSize repSize = [self size];
+  NSSize cacheSize;
+
+  if (([self pixelsWide] == NSImageRepMatchesDevice &&
+       [self pixelsHigh] == NSImageRepMatchesDevice) &&
+      (dstSize.width > repSize.width ||
+       dstSize.height > repSize.height))
+    {
+      cacheSize = [[ctxt GSCurrentCTM] transformSize: dstSize];
+    }
+  else
+    {
+      cacheSize = [[ctxt GSCurrentCTM] transformSize: repSize];
+    }
+
+  if (cacheSize.width < 0)
+    cacheSize.width *= -1;
+  if (cacheSize.height < 0)
+    cacheSize.height *= -1;
+  return cacheSize;
+}
+
 /* New code path that delegates as much as possible to the backend and whose 
 behavior precisely matches Cocoa. */
 - (void) nativeDrawInRect: (NSRect)dstRect
@@ -581,25 +612,10 @@ behavior precisely matches Cocoa. */
   NSRect srcRectInCache;
   NSAffineTransform *transform, *backup;
   
-  // FIXME: Revisit this calculation of cache size
+  cacheSize = [self _cacheSizeForDrawing: srcRect.size toSize: dstRect.size];
+  if (NSEqualSizes(cacheSize, NSZeroSize))
+    return;
 
-  if (([self pixelsWide] == NSImageRepMatchesDevice &&
-       [self pixelsHigh] == NSImageRepMatchesDevice) &&
-      (dstRect.size.width > repSize.width ||
-       dstRect.size.height > repSize.height))
-    {
-      cacheSize = [[ctxt GSCurrentCTM] transformSize: dstRect.size];
-    }
-  else
-    {
-      cacheSize = [[ctxt GSCurrentCTM] transformSize: repSize];
-    }
-  
-  if (cacheSize.width < 0)
-    cacheSize.width *= -1;
-  if (cacheSize.height < 0)
-    cacheSize.height *= -1;
-  
   repToCacheWidthScaleFactor = cacheSize.width / repSize.width;
   repToCacheHeightScaleFactor = cacheSize.height / repSize.height;
   

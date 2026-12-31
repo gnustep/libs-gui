@@ -336,6 +336,7 @@ GSTypesetter.m \
 GSHorizontalTypesetter.m \
 GSGormLoading.m \
 GSIconManager.m \
+GSSVGImageRep.m \
 GSImageMagickImageRep.m \
 GSNibLoading.m \
 GSTheme.m \
@@ -695,6 +696,7 @@ GSPrintOperation.h \
 GSEPSPrintOperation.h \
 GSPDFPrintOperation.h \
 GSModelLoaderFactory.h \
+GSSVGImageRep.h \
 GSImageMagickImageRep.h \
 GSInstantiator.h \
 GSSoundSink.h \
