@@ -27,6 +27,7 @@
 #import "AppKit/NSCollectionView.h"
 #import "AppKit/NSCollectionViewFlowLayout.h"
 #import "AppKit/NSCollectionViewItem.h"
+#import "AppKit/NSScrollView.h"
 
 #import "GSGuiPrivate.h"
 
@@ -63,6 +64,26 @@
   return _invalidateFlowLayoutAttributes;
 }
 
+@end
+
+/* Cache the boundary frames alongside the items. Empty sections may
+   still have a header and a footer. */
+@interface GSFlowSection : NSObject
+{
+@public
+  NSMutableArray *items;
+  NSRect header;
+  NSRect footer;
+}
+@end
+
+@implementation GSFlowSection
+
+- (void) dealloc
+{
+  RELEASE(items);
+  [super dealloc];
+}
 @end
 
 @implementation NSCollectionViewFlowLayout
@@ -116,6 +137,11 @@
               _scrollDirection = [coder decodeIntForKey: @"NSScrollDirection"];
             }
           if ([coder containsValueForKey: @"NSHeaderReferenceSize"])
+            {
+              _headerReferenceSize =
+                [coder decodeSizeForKey: @"NSHeaderReferenceSize"];
+            }
+          else if ([coder containsValueForKey: @"NSHeaderReferneceSize"])
             {
               _headerReferenceSize = [coder decodeSizeForKey: @"NSHeaderReferneceSize"];
             }
@@ -196,7 +222,7 @@
       [coder encodeInt: _scrollDirection
                 forKey: @"NSScrollDirection"];
       [coder encodeSize: _headerReferenceSize
-                 forKey: @"NSHeaderReferneceSize"];
+                 forKey: @"NSHeaderReferenceSize"];
       [coder encodeSize: _footerReferenceSize
                  forKey: @"NSFooterReferenceSize"];
       
@@ -301,6 +327,7 @@
 - (void) setHeaderReferenceSize: (NSSize)size
 {
   _headerReferenceSize = size;
+  DESTROY(_itemFrames);
 }
   
 - (NSSize) footerReferenceSize
@@ -311,6 +338,7 @@
 - (void) setFooterReferenceSize: (NSSize)size
 {
   _footerReferenceSize = size;
+  DESTROY(_itemFrames);
 }
   
 - (NSEdgeInsets) sectionInset
@@ -428,16 +456,39 @@
   for (section = 0; section < sections; section++)
     {
       NSInteger items = [_collectionView numberOfItemsInSection: section];
-      NSMutableArray *frames = [NSMutableArray arrayWithCapacity: items];
+      GSFlowSection *group = AUTORELEASE([GSFlowSection new]);
+      id <NSCollectionViewDelegateFlowLayout> delegate =
+        (id)[_collectionView delegate];
+      NSSize header = [self headerReferenceSize];
+      NSSize footer = [self footerReferenceSize];
       NSEdgeInsets in = [self _insetForSection: section];
       CGFloat mls = [self _lineSpacingForSection: section];
       CGFloat mis = [self _interitemSpacingForSection: section];
       CGFloat start = across ? in.top : in.left;
       CGFloat end = room - (across ? in.bottom : in.right);
-      CGFloat line = along + (across ? in.left : in.top); // the line's top (left, across)
+      CGFloat line;
       CGFloat thickness = 0.0; // the line's height (width, across)
       CGFloat at = start;
       NSInteger item;
+
+      if ([delegate respondsToSelector:
+        @selector(collectionView:layout:referenceSizeForHeaderInSection:)])
+        {
+          header = [delegate collectionView: _collectionView layout: self
+            referenceSizeForHeaderInSection: section];
+        }
+      if ([delegate respondsToSelector:
+        @selector(collectionView:layout:referenceSizeForFooterInSection:)])
+        {
+          footer = [delegate collectionView: _collectionView layout: self
+            referenceSizeForFooterInSection: section];
+        }
+      group->items = [[NSMutableArray alloc] initWithCapacity: items];
+      group->header = across
+        ? NSMakeRect(along, 0, MAX(0, header.width), room)
+        : NSMakeRect(0, along, room, MAX(0, header.height));
+      line = across ? NSMaxX(group->header) + in.left
+                    : NSMaxY(group->header) + in.top;
 
       for (item = 0; item < items; item++)
 	{
@@ -452,14 +503,18 @@
 	      thickness = 0.0;
 	      at = start;
 	    }
-	  [frames addObject: [NSValue valueWithRect: across
+	  [group->items addObject: [NSValue valueWithRect: across
 	    ? NSMakeRect(line, at, sz.width, sz.height)
 	    : NSMakeRect(at, line, sz.width, sz.height)]];
 	  at += length + mis;
 	  thickness = MAX(thickness, depth);
 	}
-      [_itemFrames addObject: frames];
       along = line + thickness + (across ? in.right : in.bottom);
+      group->footer = across
+        ? NSMakeRect(along, 0, MAX(0, footer.width), room)
+        : NSMakeRect(0, along, room, MAX(0, footer.height));
+      along = across ? NSMaxX(group->footer) : NSMaxY(group->footer);
+      [_itemFrames addObject: group];
     }
 
   _contentSize = across ? NSMakeSize(along, visible.height)
@@ -469,20 +524,25 @@
 - (NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (NSIndexPath *)indexPath
 {
   NSCollectionViewLayoutAttributes *attrs;
-  NSInteger section = [indexPath section];
-  NSInteger item = [indexPath item];
+  GSFlowSection *group;
+  NSUInteger section = [indexPath section];
+  NSUInteger item = [indexPath item];
   NSRect f;
 
   if (_itemFrames == nil)
     {
       [self prepareLayout];
     }
-  if (section >= (NSInteger)[_itemFrames count]
-      || item >= (NSInteger)[[_itemFrames objectAtIndex: section] count])
+  if (section >= [_itemFrames count])
     {
       return nil;
     }
-  f = [[[_itemFrames objectAtIndex: section] objectAtIndex: item] rectValue];
+  group = [_itemFrames objectAtIndex: section];
+  if (item >= [group->items count])
+    {
+      return nil;
+    }
+  f = [[group->items objectAtIndex: item] rectValue];
 
   attrs = [NSCollectionViewLayoutAttributes layoutAttributesForItemWithIndexPath: indexPath];
   [attrs setFrame: f];
@@ -498,7 +558,80 @@
   layoutAttributesForSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind)elementKind
                                  atIndexPath: (NSIndexPath *)indexPath
 {
-  return nil;
+  GSFlowSection *group;
+  NSCollectionViewLayoutAttributes *attrs;
+  NSRect rect;
+
+  if (_itemFrames == nil)
+    {
+      [self prepareLayout];
+    }
+  if ([indexPath length] != 2 || [indexPath item] != 0
+      || (NSUInteger)[indexPath section] >= [_itemFrames count])
+    {
+      return nil;
+    }
+  group = [_itemFrames objectAtIndex: [indexPath section]];
+  if ([elementKind isEqual: NSCollectionElementKindSectionHeader])
+    {
+      rect = group->header;
+    }
+  else if ([elementKind isEqual: NSCollectionElementKindSectionFooter])
+    {
+      rect = group->footer;
+    }
+  else
+    {
+      return nil;
+    }
+  if (NSIsEmptyRect(rect))
+    {
+      return nil;
+    }
+  attrs = [NSCollectionViewLayoutAttributes
+    layoutAttributesForSupplementaryViewOfKind: elementKind
+                                 withIndexPath: indexPath];
+  [attrs setFrame: rect];
+  return attrs;
+}
+
+- (NSArray *) layoutAttributesForElementsInRect: (NSRect)rect
+{
+  NSMutableArray *result = [NSMutableArray array];
+  NSUInteger section;
+
+  if (_itemFrames == nil)
+    {
+      [self prepareLayout];
+    }
+  for (section = 0; section < [_itemFrames count]; section++)
+    {
+      GSFlowSection *group = [_itemFrames objectAtIndex: section];
+      NSIndexPath *path = [NSIndexPath indexPathForItem: 0 inSection: section];
+      NSUInteger item;
+
+      if (NSIntersectsRect(rect, group->header))
+        {
+          [result addObject: [self layoutAttributesForSupplementaryViewOfKind:
+            NSCollectionElementKindSectionHeader atIndexPath: path]];
+        }
+      for (item = 0; item < [group->items count]; item++)
+        {
+          NSRect frame = [[group->items objectAtIndex: item] rectValue];
+
+          if (NSIntersectsRect(rect, frame))
+            {
+              [result addObject: [self layoutAttributesForItemAtIndexPath:
+                [NSIndexPath indexPathForItem: item inSection: section]]];
+            }
+        }
+      if (NSIntersectsRect(rect, group->footer))
+        {
+          [result addObject: [self layoutAttributesForSupplementaryViewOfKind:
+            NSCollectionElementKindSectionFooter atIndexPath: path]];
+        }
+    }
+  return result;
 }
 
 - (NSCollectionViewLayoutAttributes *)

@@ -312,13 +312,18 @@ APPKIT_EXPORT_CLASS
  * with setDelegate: before it is destroyed. Optional view methods return nil when
  * omitted. Block initializers use the data source itself as the delegate.
  */
-@protocol NSCollectionViewDiffableDataSourceDelegate <NSObject, NSCollectionViewDiffableItemProvider>
+@protocol NSCollectionViewDiffableDataSourceDelegate
+  <NSObject, NSCollectionViewDiffableItemProvider>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
 @optional
+#endif
 - (NSView *) collectionView: (NSCollectionView *)collectionView
  viewForSupplementaryElementOfKind: (NSCollectionViewSupplementaryElementKind)kind
                atIndexPath: (NSIndexPath *)indexPath;
 /** Called after the view update and any visible animations finish.
- * With no animation this is synchronous. The snapshot is an independent copy. */
+ * Delivery is on the main thread with an independent snapshot copy.
+ * Background submissions are queued. A main-thread update with no
+ * animation completes synchronously. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
 @end
@@ -328,8 +333,11 @@ APPKIT_EXPORT_CLASS
  * The delegate is not retained. Optional view methods return nil when omitted.
  * Block initializers use the data source itself as the delegate.
  */
-@protocol NSTableViewDiffableDataSourceDelegate <NSObject, NSTableViewDiffableCellProvider>
+@protocol NSTableViewDiffableDataSourceDelegate
+  <NSObject, NSTableViewDiffableCellProvider>
+#if GS_PROTOCOLS_HAVE_OPTIONAL
 @optional
+#endif
 - (NSTableRowView *) tableView: (NSTableView *)tableView
          rowViewForIdentifier: (id)itemIdentifier
                           row: (NSInteger)row;
@@ -337,7 +345,9 @@ APPKIT_EXPORT_CLASS
  viewForSectionIdentifier: (id)sectionIdentifier
               inSection: (NSInteger)section;
 /** Called after the view update and any visible animations finish.
- * With no animation this is synchronous. The snapshot is an independent copy. */
+ * Delivery is on the main thread with an independent snapshot copy.
+ * Background submissions are queued. A main-thread update with no
+ * animation completes synchronously. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
 @end
@@ -392,6 +402,8 @@ APPKIT_EXPORT_CLASS
 		itemProvider: (GSCollectionViewItemProviderBlock)itemProvider;
 
 /**
+ * Background calls copy the snapshot before scheduling the update and
+ * completion on the main thread.
  * Applies a snapshot to the data source, updating the collection view.
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
@@ -401,6 +413,8 @@ APPKIT_EXPORT_CLASS
  animatingDifferences: (BOOL)animatingDifferences;
 
 /**
+ * Background calls copy the snapshot before scheduling the update and
+ * completion on the main thread.
  * Applies a snapshot to the data source, updating the collection view and
  * calling the completion block after the update finishes.
  * snapshot: The snapshot describing the new state of the data.
@@ -509,6 +523,8 @@ APPKIT_EXPORT_CLASS
 cellProvider: (GSTableViewCellProviderBlock)cellProvider;
 
 /**
+ * Background calls copy the snapshot before scheduling the update and
+ * completion on the main thread.
  * Applies a snapshot to the data source, updating the table view.
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
@@ -518,6 +534,8 @@ cellProvider: (GSTableViewCellProviderBlock)cellProvider;
 animatingDifferences: (BOOL)animatingDifferences;
 
 /**
+ * Background calls copy the snapshot before scheduling the update and
+ * completion on the main thread.
  * Applies a snapshot to the data source, updating the table view and calling
  * the completion block after the update finishes.
  * snapshot: The snapshot describing the new state of the data.
