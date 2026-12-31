@@ -155,14 +155,17 @@ GSRegionHasContent(NSBitmapImageRep *rep, NSRect r)
    loop is pumped: dispatching the mouse-down starts the control's tracking
    loop, which dequeues the mouse-up itself. */
 static inline void
-GSClick(NSWindow *w, NSView *v, NSPoint pInView)
+GSClickWithModifiers(NSWindow *w, NSView *v, NSPoint pInView,
+  NSUInteger modifiers)
 {
   NSPoint p = [v convertPoint: pInView toView: nil];
   NSEvent *down = [NSEvent mouseEventWithType: NSLeftMouseDown
-    location: p modifierFlags: 0 timestamp: 0 windowNumber: [w windowNumber]
+    location: p modifierFlags: modifiers timestamp: 0
+    windowNumber: [w windowNumber]
     context: nil eventNumber: 1 clickCount: 1 pressure: 1.0];
   NSEvent *up = [NSEvent mouseEventWithType: NSLeftMouseUp
-    location: p modifierFlags: 0 timestamp: 0 windowNumber: [w windowNumber]
+    location: p modifierFlags: modifiers timestamp: 0
+    windowNumber: [w windowNumber]
     context: nil eventNumber: 2 clickCount: 1 pressure: 1.0];
   NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow: 1.0];
   NSEvent *e;
@@ -177,6 +180,12 @@ GSClick(NSWindow *w, NSView *v, NSPoint pInView)
     {
       [NSApp sendEvent: e];
     }
+}
+
+static inline void
+GSClick(NSWindow *w, NSView *v, NSPoint pInView)
+{
+  GSClickWithModifiers(w, v, pInView, 0);
 }
 
 /* Run a panel modally but end the session ourselves by performing `dismiss`
