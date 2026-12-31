@@ -3315,11 +3315,8 @@ checkCursorRectanglesExited(NSView *theView,  NSEvent *theEvent, NSPoint lastPoi
         {
           RETAIN(self);
         }
-      else
-        {
-          AUTORELEASE(RETAIN(_windowController));
-          AUTORELEASE(RETAIN(_delegate));
-        }
+      AUTORELEASE(RETAIN(_windowController));
+      AUTORELEASE(RETAIN(_delegate));
 
       [nc postNotificationName: NSWindowWillCloseNotification object: self];
       _f.has_opened = NO;
