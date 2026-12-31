@@ -72,6 +72,7 @@
 #import "AppKit/NSHelpManager.h"
 #import "AppKit/NSKeyValueBinding.h"
 #import "AppKit/NSImage.h"
+#import "AppKit/NSInterfaceStyle.h"
 #import "AppKit/NSMenu.h"
 #import "AppKit/NSPasteboard.h"
 #import "AppKit/NSScreen.h"
@@ -1919,6 +1920,25 @@ titleWithRepresentedFilename(NSString *representedFilename)
   is minus one, then the backend should not try to keep the window below the
   current key/main window
 */
+
+static void
+_attachMainMenuIfNeeded (NSWindow *self)
+{
+  NSMenu *mainMenu;
+
+  if ([self canBecomeMainWindow] == NO)
+    return;
+  if (NSInterfaceStyleForKey(@"NSMenuInterfaceStyle", nil)
+      != NSWindows95InterfaceStyle)
+    return;
+
+  mainMenu = [NSApp mainMenu];
+  if (mainMenu == nil || [self menu] == mainMenu)
+    return;
+
+  [[GSTheme theme] updateMenu: mainMenu forWindow: self];
+}
+
 - (void) orderWindow: (NSWindowOrderingMode)place relativeTo: (NSInteger)otherWin
 {
   GSDisplayServer *srv = GSServerForWindow(self);
@@ -2027,6 +2047,7 @@ titleWithRepresentedFilename(NSString *representedFilename)
           [srv setinputfocus: _windowNum];
         }
       _f.visible = YES;
+      _attachMainMenuIfNeeded (self);
     }
   else if ([self isOneShot])
     {
