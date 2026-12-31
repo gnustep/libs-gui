@@ -139,7 +139,7 @@ int main(void)
   DiffableTestProvider *provider = [DiffableTestProvider new];
   NSDiffableDataSourceSnapshot *snapshot = [NSDiffableDataSourceSnapshot new];
   NSIndexPath *path = [NSIndexPath indexPathForItem: 0 inSection: 0];
-  [snapshot appendSectionsWithIdentifiers: [NSArray arrayWithObject: @"section"]];
+  [snapshot appendSectionsWithIdentifiers: [NSArray arrayWithObject: @"main section"]];
   [snapshot appendItemsWithIdentifiers: [NSArray arrayWithObject: @"item"]];
 
   NSCollectionViewDiffableDataSource *collection =
@@ -176,14 +176,14 @@ int main(void)
   [table applySnapshot: snapshot animatingDifferences: NO];
   PASS(provider->completions == 2 && provider->lookupReady && view->reloads == 2,
     "table notifies after updating lookup and view");
-  PASS((id)[table tableView: (id)view viewForTableColumn: nil row: 0] == provider
-    && [provider->identifier isEqual: @"item"] && provider->row == 0,
+  PASS((id)[table tableView: (id)view viewForTableColumn: nil row: 1] == provider
+    && [provider->identifier isEqual: @"item"] && provider->row == 1,
     "table requests cells by identifier through its delegate");
-  PASS((id)[table tableView: (id)view rowViewForRow: 0] == provider
+  PASS((id)[table tableView: (id)view rowViewForRow: 1] == provider
     && [provider->identifier isEqual: @"item"],
     "table requests row views through its delegate");
   PASS((id)[table tableView: (id)view viewForSectionHeaderInSection: 0] == provider
-    && [provider->identifier isEqual: @"section"],
+    && [provider->identifier isEqual: @"main section"],
     "table requests section headers through its delegate");
   PASS([table tableView: (id)view viewForSectionHeaderInSection: 1] == nil,
     "invalid section does not call the delegate");
@@ -193,7 +193,7 @@ int main(void)
 #if __has_feature(blocks)
   NSCollectionViewDiffableDataSource *blockCollection = BlockCollection(view, provider);
   NSTableViewDiffableDataSource *blockTable = BlockTable(view, provider);
-  __block NSUInteger completed = 0;
+  BLOCK_SCOPE NSUInteger completed = 0;
   [blockCollection applySnapshot: snapshot animatingDifferences: NO
     completionHandler: ^{ completed++; }];
   [blockTable applySnapshot: snapshot animatingDifferences: NO
@@ -207,9 +207,9 @@ int main(void)
   PASS((id)[blockCollection collectionView: (id)view
     viewForSupplementaryElementOfKind: @"header" atIndexPath: path] == provider,
     "copied supplementary provider survives its creating stack frame");
-  PASS((id)[blockTable tableView: (id)view viewForTableColumn: nil row: 0] == provider,
+  PASS((id)[blockTable tableView: (id)view viewForTableColumn: nil row: 1] == provider,
     "copied cell provider survives its creating stack frame");
-  PASS((id)[blockTable tableView: (id)view rowViewForRow: 0] == provider,
+  PASS((id)[blockTable tableView: (id)view rowViewForRow: 1] == provider,
     "copied row provider survives its creating stack frame");
   PASS((id)[blockTable tableView: (id)view viewForSectionHeaderInSection: 0] == provider,
     "copied header provider survives its creating stack frame");

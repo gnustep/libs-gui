@@ -30,6 +30,9 @@
 #ifndef _GNUstep_H_NSDiffableDataSource
 #define _GNUstep_H_NSDiffableDataSource
 
+#import <GNUstepBase/GSVersionMacros.h>
+#import <GNUstepBase/GSBlocks.h>
+
 #if OS_API_VERSION(MAC_OS_X_VERSION_10_15, GS_API_LATEST)
 
 #import <AppKit/AppKitDefines.h>
@@ -44,6 +47,7 @@
 @class NSIndexPath;
 @class NSView;
 @class NSTableRowView;
+@class GSTableSnapshotRows;
 
 @protocol NSCollectionViewDataSource;
 @protocol NSCollectionViewPrefetching;
@@ -94,7 +98,6 @@ typedef GSCollectionViewSupplementaryViewProviderBlock NSCollectionViewDiffableD
 typedef GSTableViewCellProviderBlock NSTableViewDiffableDataSourceCellProvider;
 typedef GSTableViewRowViewProviderBlock NSTableViewDiffableDataSourceRowProvider;
 typedef GSTableViewSectionHeaderViewProviderBlock NSTableViewDiffableDataSourceSectionHeaderViewProvider;
-
 
 /**
  * <p>NSDiffableDataSourceSnapshot represents a snapshot of the current state
@@ -314,7 +317,8 @@ APPKIT_EXPORT_CLASS
 - (NSView *) collectionView: (NSCollectionView *)collectionView
  viewForSupplementaryElementOfKind: (NSCollectionViewSupplementaryElementKind)kind
                atIndexPath: (NSIndexPath *)indexPath;
-/** Called synchronously after the view and identifier lookup are updated. */
+/** Called after the view update and any visible animations finish.
+ * With no animation this is synchronous. The snapshot is an independent copy. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
 @end
@@ -332,7 +336,8 @@ APPKIT_EXPORT_CLASS
 - (NSView *) tableView: (NSTableView *)tableView
  viewForSectionIdentifier: (id)sectionIdentifier
               inSection: (NSInteger)section;
-/** Called synchronously after the view and identifier lookup are updated. */
+/** Called after the view update and any visible animations finish.
+ * With no animation this is synchronous. The snapshot is an independent copy. */
 - (void) diffableDataSource: (id)dataSource
           didApplySnapshot: (NSDiffableDataSourceSnapshot *)snapshot;
 @end
@@ -401,7 +406,7 @@ APPKIT_EXPORT_CLASS
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
  *                       state and the new snapshot.
- * completion: A block called after the snapshot has been applied.
+ * completion: A block called after the snapshot and any visible animations finish.
  */
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
  animatingDifferences: (BOOL)animatingDifferences
@@ -477,7 +482,7 @@ APPKIT_EXPORT_CLASS
   GSTableViewSectionHeaderViewProviderBlock _sectionHeaderViewProvider;
   NSTableViewAnimationOptions _defaultRowAnimation;
   NSMutableDictionary *_identifierToIndexPath;
-  NSMutableSet *_creatingIndexPaths;
+  GSTableSnapshotRows *_rowMapping;
 }
 
 /**
@@ -518,7 +523,7 @@ animatingDifferences: (BOOL)animatingDifferences;
  * snapshot: The snapshot describing the new state of the data.
  * animatingDifferences: Whether to animate the changes between the current
  *                       state and the new snapshot.
- * completion: A block called after the snapshot has been applied.
+ * completion: A block called after the snapshot and any visible animations finish.
  */
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
  animatingDifferences: (BOOL)animatingDifferences
@@ -550,7 +555,7 @@ animatingDifferences: (BOOL)animatingDifferences;
 - (id) itemIdentifierForIndexPath: (NSIndexPath *)indexPath;
 
 /**
- * Returns the item identifier for the item at the specified row.
+ * Returns the item identifier at the specified row, or nil for a section header.
  * row: The row number of the item.
  * Returns: The unique identifier for the item at that row, or nil if not found.
  */
@@ -618,6 +623,8 @@ animatingDifferences: (BOOL)animatingDifferences;
 
 /**
  * Sets the block used to provide table section header views.
+ * When supplied, each section starts with a header row. Item index paths
+ * continue to refer only to items within their sections.
  * provider: A block that creates and configures section header views.
  */
 - (void) setSectionHeaderViewProvider: (GSTableViewSectionHeaderViewProviderBlock)provider;

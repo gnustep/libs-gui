@@ -52,6 +52,7 @@
 
 #import "GSGuiPrivate.h"
 #import "GSFastEnumeration.h"
+#import "GSListAnimation.h"
 
 #include <math.h>
 
@@ -79,6 +80,7 @@ static NSString *_placeholderItem = nil;
 
 @interface NSCollectionView (CollectionViewInternalPrivate)
 
+- (void) _gsRemapItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation;
 - (void) _initDefaults;
 - (void) _resetItemSize;
 - (void) _removeItemsViews;
@@ -150,7 +152,13 @@ static NSString *_placeholderItem = nil;
 
 - (void) setIndexPath: (NSIndexPath *)p
 {
-  _indexPath = p;
+  ASSIGN(_indexPath, p);
+}
+
+- (void) dealloc
+{
+  RELEASE(_indexPath);
+  [super dealloc];
 }
 
 - (NSIndexPath *) indexPath
@@ -1831,7 +1839,12 @@ static NSString *_placeholderItem = nil;
 
 - (void) _loadItemAtIndexPath: (NSIndexPath *)path
 {
-  NSCollectionViewItem *item = [self _itemFromDataSourceAtIndexPath: path];
+  NSCollectionViewItem *item = [_indexPathsToItems objectForKey: path];
+
+  if (item == nil)
+    {
+      item = [self _itemFromDataSourceAtIndexPath: path];
+    }
 
   NSDebugLog(@"NSCollectionView _loadItemAtIndexPath:%@ item=%@ view=%@", path, item, [item view]);
 
@@ -1845,19 +1858,30 @@ static NSString *_placeholderItem = nil;
 	  return;
 	}
 
-      NSRect f = [v frame];
-      _GSCollectionViewItemTrackingView *tv =
-	[[_GSCollectionViewItemTrackingView alloc]
-	  initWithFrame: NSMakeRect(0.0, 0.0, f.size.width, f.size.height)];
+      _GSCollectionViewItemTrackingView *tv = nil;
+      NSArray *children = [v subviews];
 
-      // Set up tracking view...
-      [v setNextResponder: tv];
-      [tv setAlphaValue: 0.0];
+      FOR_IN(NSView *, child, children)
+        {
+          if ([child isKindOfClass: [_GSCollectionViewItemTrackingView class]])
+            {
+              tv = (_GSCollectionViewItemTrackingView *)child;
+              break;
+            }
+        }
+      END_FOR_IN(children);
+      if (tv == nil)
+        {
+          tv = AUTORELEASE([[_GSCollectionViewItemTrackingView alloc]
+            initWithFrame: [v bounds]]);
+          [tv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+          [v setNextResponder: tv];
+          [tv setAlphaValue: 0.0];
+          [v addSubview: tv positioned: NSWindowAbove relativeTo: nil];
+        }
       [tv setItem: item];
       [tv setCollectionView: self];
       [tv setIndexPath: path];
-      [v addSubview: tv positioned: NSWindowAbove relativeTo: nil];
-      RELEASE(tv);
 
       [_visibleItems addObject: item];
       if (_collectionViewLayout)
@@ -1878,7 +1902,10 @@ static NSString *_placeholderItem = nil;
 	  [_itemsToAttributes setObject: attrs
 				 forKey: item];
 
-	  [self addSubview: v];
+          if ([v superview] != self)
+            {
+              [self addSubview: v];
+            }
 	  NSDebugLog(@"NSCollectionView: Added item view %@ at frame %@", v, NSStringFromRect(frame));
 	}
       else
@@ -1953,17 +1980,17 @@ static NSString *_placeholderItem = nil;
   cf.size = ps;
   _frame = cf;
 
-  // Make certain that the view origin is reset properly...
-  id sv = [self superview];
-  if ([sv respondsToSelector: @selector(constrainScrollPoint:)])
+  /* Keep the visible origin when possible, clamping after deletions. */
+  if ([[self superview] isKindOfClass: [NSClipView class]])
     {
-      NSPoint p = [sv constrainScrollPoint: NSZeroPoint];
-      [sv setBoundsOrigin: p]; // all views respond to this...
+      NSClipView *clip = (NSClipView *)[self superview];
+      [clip scrollToPoint: [clip constrainScrollPoint: [clip bounds].origin]];
     }
 }
 
 - (void) reloadData
 {
+  [GSListAnimation finishForView: self];
   if (_allowReload)
     {
       NSInteger ns = [self numberOfSections];
@@ -2014,33 +2041,109 @@ static NSString *_placeholderItem = nil;
     }
 }
 
+/* oldPaths maps final positions to their pre-update positions. Rebuild
+   both maps before requesting new items so swaps cannot overwrite a peer. */
+- (void) _gsUpdateItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation
+{
+  if (!_allowReload)
+    {
+      return;
+    }
+  _allowReload = NO;
+  NS_DURING
+    [self _gsRemapItems: oldPaths animation: animation];
+  NS_HANDLER
+    _allowReload = YES;
+    [localException raise];
+  NS_ENDHANDLER
+  _allowReload = YES;
+}
+
+- (void) _gsRemapItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation
+{
+  NSMapTable *previous = _indexPathsToItems;
+  NSArray *paths = [oldPaths allKeys];
+  NSArray *oldItems = [[previous objectEnumerator] allObjects];
+  NSInteger section;
+  NSInteger count = [self numberOfSections];
+
+  _indexPathsToItems = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
+  [_visibleItems removeAllObjects];
+  [_itemsToAttributes removeAllObjects];
+  [_itemsToIndexPaths removeAllObjects];
+  FOR_IN(NSIndexPath *, path, paths)
+    {
+      id item = [previous objectForKey: [oldPaths objectForKey: path]];
+
+      if (item != nil)
+        {
+          [_indexPathsToItems setObject: item forKey: path];
+          [_itemsToIndexPaths setObject: path forKey: item];
+        }
+    }
+  END_FOR_IN(paths);
+  FOR_IN(NSCollectionViewItem *, item, oldItems)
+    {
+      NSView *view = [item view];
+
+      if ([_itemsToIndexPaths objectForKey: item] != nil)
+        {
+          [animation recordView: view];
+        }
+      else
+        {
+          [animation removeView: view];
+        }
+    }
+  END_FOR_IN(oldItems);
+  RELEASE(previous);
+  [_collectionViewLayout prepareLayout];
+  for (section = 0; section < count; section++)
+    {
+      [self _loadSectionAtIndex: section];
+    }
+  [self _updateParentViewFrame];
+  FOR_IN(NSCollectionViewItem *, item, _visibleItems)
+    {
+      [animation updateView: [item view]];
+    }
+  END_FOR_IN(_visibleItems);
+}
+
 - (void) reloadSections: (NSIndexSet *)sections
 {
-  NSUInteger *buffer = NULL;
-  NSUInteger c = 0;
-  NSUInteger i = 0;
+  NSMutableSet *paths = [NSMutableSet set];
+  NSArray *keys = [[_indexPathsToItems keyEnumerator] allObjects];
 
-  c = [sections getIndexes: buffer
-		  maxCount: [sections count]
-	      inIndexRange: NULL];
-
-  if (buffer != NULL)
+  FOR_IN(NSIndexPath *, path, keys)
     {
-      for (i = 0; i < c; i++)
-	{
-	  NSUInteger cs = buffer[i];
-	  [self _loadSectionAtIndex: cs];
-	}
+      if ([sections containsIndex: [path section]])
+        {
+          [paths addObject: path];
+        }
     }
+  END_FOR_IN(keys);
+  [self reloadItemsAtIndexPaths: paths];
 }
 
 - (void) reloadItemsAtIndexPaths: (NSSet *)indexPaths
 {
-  FOR_IN(NSIndexPath*, p, indexPaths)
+  NSMutableDictionary *keep = [NSMutableDictionary dictionary];
+  NSArray *keys = [[_indexPathsToItems keyEnumerator] allObjects];
+  GSListAnimation *animation;
+
+  [GSListAnimation finishForView: self];
+  animation = AUTORELEASE([[GSListAnimation alloc] initWithView: self options: 0]);
+  FOR_IN(NSIndexPath *, path, keys)
     {
-      [self _loadItemAtIndexPath: p];
+      if (![indexPaths containsObject: path])
+        {
+          [keep setObject: path forKey: path];
+        }
     }
-  END_FOR_IN(indexPaths);
+  END_FOR_IN(keys);
+  [self _gsUpdateItems: keep animation: animation];
+  [animation startWithDelegate: nil];
 }
 
 /* Prefetching Collection View Cells and Data */

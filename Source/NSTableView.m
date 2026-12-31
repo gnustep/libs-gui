@@ -74,10 +74,34 @@
 
 #import "GNUstepGUI/GSTheme.h"
 #import "GSBindingHelpers.h"
+#import "GSListAnimation.h"
+#import "GSFastEnumeration.h"
+#import <Foundation/NSNull.h>
+#import <Foundation/NSMapTable.h>
 
 #include <math.h>
 
 static NSNotificationCenter *nc = nil;
+
+/* A batch stores old row numbers in their evolving display order. Keeping
+   pending batches outside NSTableView preserves its fragile ABI. */
+static NSMapTable *rowBatches;
+
+@interface GSTableRowBatch : NSObject
+{
+@public
+  NSMutableArray *order;
+  NSTableViewAnimationOptions options;
+}
+@end
+
+@implementation GSTableRowBatch
+- (void) dealloc
+{
+  RELEASE(order);
+  [super dealloc];
+}
+@end
 
 static const int currentVersion = 6;
 
@@ -2471,6 +2495,7 @@ static void computeNewSelection
 
 - (void) reloadData
 {
+  [GSListAnimation finishForView: self];
   if (_viewBased)
     {
       // Remove all existing row views from the table view
@@ -4614,7 +4639,13 @@ This method is deprecated, use -columnIndexesInRect:. */
       || (rowIndex > (_numberOfRows - 1)))
     return NSZeroRect;
 
-	frameRect.origin.y  = [self _yOriginForRow: rowIndex];
+  if ([_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]]
+      && [(id)_dataSource _gsIsHeaderRow: rowIndex])
+    {
+      return columnIndex == 0 ? [self rectOfRow: rowIndex] : NSZeroRect;
+    }
+
+  frameRect.origin.y  = [self _yOriginForRow: rowIndex];
   frameRect.origin.y += _intercellSpacing.height / 2;
 	frameRect.size.height = [self _rowHeightForRow: rowIndex]
 		- _intercellSpacing.height;
@@ -5186,6 +5217,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 		     endingColumn: &endingColumn
 		       inClipRect: clipRect];
 
+  if ([dataSource isKindOfClass: [NSTableViewDiffableDataSource class]]
+      && [dataSource _gsIsHeaderRow: rowIndex] && _numberOfColumns > 0)
+    {
+      startingColumn = endingColumn = 0;
+    }
   rowView = [self _placedRowViewAtRow: rowIndex];
 
   /* Create and add the cell views for each column in the row */
@@ -7273,26 +7309,146 @@ For a more detailed explanation, -setSortDescriptors:. */
 }
 
 - (void) reloadDataForRowIndexes: (NSIndexSet*)rowIndexes
-		   columnIndexes: (NSIndexSet*)columnIndexes
+                   columnIndexes: (NSIndexSet*)columnIndexes
 {
-  [self reloadData];
+  NSUInteger row = [rowIndexes firstIndex];
+
+  while (row != NSNotFound && row < _numberOfRows)
+    {
+      NSUInteger column = [columnIndexes firstIndex];
+
+      while (column != NSNotFound && column < _numberOfColumns)
+        {
+          NSIndexPath *path = [NSIndexPath indexPathForItem: column inSection: row];
+          NSView *view = [_renderedViewPaths objectForKey: path];
+
+          if (view != nil)
+            {
+              [_pathsToViews removeObjectForKey: view];
+              [_renderedViewPaths removeObjectForKey: path];
+              [view removeFromSuperview];
+            }
+          column = [columnIndexes indexGreaterThanIndex: column];
+        }
+      [self setNeedsDisplayInRect: [self rectOfRow: row]];
+      row = [rowIndexes indexGreaterThanIndex: row];
+    }
+}
+
+/* Commit a simultaneous old-to-new mapping. Re-key both directions of the
+   view cache before laying out rows so swaps never displace a live view. */
+- (void) _gsUpdateRows: (NSDictionary *)destinations animation: (GSListAnimation *)animation
+{
+  NSArray *keys = [_rowViews allKeys];
+  NSDictionary *oldRows = AUTORELEASE([_rowViews copy]);
+  NSMapTable *cells = _renderedViewPaths;
+
+  _renderedViewPaths = nil;
+  [_pathsToViews removeAllObjects];
+  [_rowViews removeAllObjects];
+  FOR_IN(NSNumber *, key, keys)
+    {
+      NSNumber *destination = [destinations objectForKey: key];
+      NSView *row = [oldRows objectForKey: key];
+
+      if (destination == nil)
+        {
+          [animation removeView: row];
+        }
+      else
+        {
+          NSInteger column;
+
+          [animation recordView: row];
+          [_rowViews setObject: row forKey: destination];
+          for (column = 0; column < _numberOfColumns; column++)
+            {
+              NSIndexPath *path = [NSIndexPath indexPathForItem: column
+                inSection: [key integerValue]];
+              NSView *cell = [cells objectForKey: path];
+
+              if (cell != nil)
+                {
+                  path = [NSIndexPath indexPathForItem: column
+                    inSection: [destination integerValue]];
+                  [self _setRenderedView: cell forPath: path];
+                }
+            }
+        }
+    }
+  END_FOR_IN(keys);
+  RELEASE(cells);
+  [self noteNumberOfRowsChanged];
+  [self _layoutViewBasedRows];
+  [self setNeedsDisplay: YES];
+  if (_viewBased && _numberOfColumns > 0 && [[self window] isVisible])
+    {
+      NSRange visible = [self rowsInRect: [self visibleRect]];
+      NSUInteger row;
+
+      for (row = visible.location; row < NSMaxRange(visible) && row < _numberOfRows; row++)
+        {
+          [self _drawCellViewRow: row clipRect: [self visibleRect]];
+          [animation updateView: [self rowViewAtRow: row makeIfNecessary: NO]];
+        }
+    }
 }
 
 - (void) beginUpdates
 {
+  if (_beginEndUpdates == 0)
+    {
+      GSTableRowBatch *batch = AUTORELEASE([GSTableRowBatch new]);
+      NSInteger row;
+
+      [GSListAnimation finishForView: self];
+      if (rowBatches == nil)
+        {
+          rowBatches = RETAIN([NSMapTable weakToStrongObjectsMapTable]);
+        }
+      batch->order = [NSMutableArray new];
+      for (row = 0; row < _numberOfRows; row++)
+        {
+          [batch->order addObject: [NSNumber numberWithInteger: row]];
+        }
+      [rowBatches setObject: batch forKey: self];
+    }
   _beginEndUpdates++;
 }
 
 - (void) endUpdates
 {
-  if (_beginEndUpdates > 0)
+  if (_beginEndUpdates > 0 && --_beginEndUpdates == 0)
     {
-      if (--_beginEndUpdates == 0)
-	{
-	  // Process batched inserts/removes....
-	  // Just reload table for now until we get inserts/removes working...
-	  [self reloadData];
-	}
+      GSTableRowBatch *batch = [rowBatches objectForKey: self];
+      GSListAnimation *animation = AUTORELEASE([[GSListAnimation alloc]
+        initWithView: self options: batch->options]);
+      NSMutableDictionary *destinations = [NSMutableDictionary dictionary];
+      NSMutableIndexSet *selection = [NSMutableIndexSet indexSet];
+      NSUInteger index = 0;
+      NSArray *order = batch->order;
+
+      FOR_IN(id, old, order)
+        {
+          if (old != [NSNull null])
+            {
+              [destinations setObject: [NSNumber numberWithUnsignedInteger: index]
+                               forKey: old];
+              if ([_selectedRows containsIndex: [old unsignedIntegerValue]])
+                {
+                  [selection addIndex: index];
+                }
+            }
+          index++;
+        }
+      END_FOR_IN(order);
+      [rowBatches removeObjectForKey: self];
+      [self _gsUpdateRows: destinations animation: animation];
+      if (!_selectingColumns && ([_selectedRows count] || [selection count]))
+        {
+          [self selectRowIndexes: selection byExtendingSelection: NO];
+        }
+      [animation startWithDelegate: nil];
     }
 }
 
@@ -7317,14 +7473,83 @@ For a more detailed explanation, -setSortDescriptors:. */
   return path == nil ? -1 : (NSInteger)[path item];
 }
 
-- (void) insertRowsAtIndexes: (NSIndexSet*)indexes
-	       withAnimation: (NSTableViewAnimationOptions)animationOptions
+- (NSUInteger) _pendingRowCount
 {
+  GSTableRowBatch *batch = [rowBatches objectForKey: self];
+
+  return batch ? [batch->order count] : (NSUInteger)_numberOfRows;
 }
 
-- (void) removeRowsAtIndexes: (NSIndexSet*)indexes
-	       withAnimation: (NSTableViewAnimationOptions)animationOptions
+- (void) insertRowsAtIndexes: (NSIndexSet *)indexes
+               withAnimation: (NSTableViewAnimationOptions)options
 {
+  GSTableRowBatch *batch;
+  NSUInteger index = [indexes firstIndex];
+
+  if ([indexes count] == 0)
+    {
+      return;
+    }
+  if ([indexes lastIndex] >= [self _pendingRowCount] + [indexes count])
+    {
+      [NSException raise: NSRangeException format: @"Insertion outside table"];
+    }
+  [self beginUpdates];
+  batch = [rowBatches objectForKey: self];
+  batch->options = options;
+  while (index != NSNotFound)
+    {
+      [batch->order insertObject: [NSNull null] atIndex: index];
+      index = [indexes indexGreaterThanIndex: index];
+    }
+  [self endUpdates];
+}
+
+- (void) removeRowsAtIndexes: (NSIndexSet *)indexes
+               withAnimation: (NSTableViewAnimationOptions)options
+{
+  GSTableRowBatch *batch;
+
+  if ([indexes count] == 0)
+    {
+      return;
+    }
+  if ([indexes lastIndex] >= [self _pendingRowCount])
+    {
+      [NSException raise: NSRangeException format: @"Removal outside table"];
+    }
+  [self beginUpdates];
+  batch = [rowBatches objectForKey: self];
+  batch->options = options;
+  [batch->order removeObjectsAtIndexes: indexes];
+  [self endUpdates];
+}
+
+- (void) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex
+{
+  GSTableRowBatch *batch;
+  id row;
+  NSUInteger count = [self _pendingRowCount];
+
+  if (oldIndex < 0 || newIndex < 0 || oldIndex >= count || newIndex >= count)
+    {
+      [NSException raise: NSRangeException format: @"Move outside table"];
+    }
+  if (oldIndex == newIndex)
+    {
+      return;
+    }
+  [self beginUpdates];
+  batch = [rowBatches objectForKey: self];
+  if (batch->options == 0)
+    {
+      batch->options = NSTableViewAnimationEffectGap;
+    }
+  row = RETAIN([batch->order objectAtIndex: oldIndex]);
+  [batch->order removeObjectAtIndex: oldIndex];
+  [batch->order insertObject: row atIndex: newIndex];
+  RELEASE(row);
+  [self endUpdates];
 }
 
 - (NSInteger) rowForView: (NSView*)view
@@ -7556,12 +7781,19 @@ For a more detailed explanation, -setSortDescriptors:. */
   NSRect drawingRect = [self frameOfCellAtColumn: column
 					     row: row];
 
+  BOOL header = [_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]]
+    && [(id)_dataSource _gsIsHeaderRow: row];
+
+  if (header && column != 0)
+    {
+      return nil;
+    }
   // If the view has been stored use it, if not
   // then grab it.
   if (view == nil
       && flag == YES)
     {
-      if ([_delegate respondsToSelector: @selector(tableView:viewForTableColumn:row:)])
+      if (!header && [_delegate respondsToSelector: @selector(tableView:viewForTableColumn:row:)])
 	{
 	  view = [_delegate tableView: self
 		   viewForTableColumn: tb

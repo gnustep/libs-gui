@@ -9,6 +9,7 @@
 #include "Testing.h"
 
 #include <Foundation/NSAutoreleasePool.h>
+#include <Foundation/NSException.h>
 #include <Foundation/NSString.h>
 #include <Foundation/NSArray.h>
 #include <Foundation/NSIndexPath.h>

@@ -9,6 +9,7 @@
 #include "Testing.h"
 
 #include <Foundation/NSAutoreleasePool.h>
+#include <Foundation/NSException.h>
 #include <Foundation/NSString.h>
 #include <Foundation/NSArray.h>
 #include <AppKit/NSDiffableDataSource.h>
@@ -115,7 +116,7 @@ int main()
     NS_HANDLER
       PASS([[localException name] isEqualToString: NSInvalidArgumentException], "Duplicate item identifier raises invalid argument");
     NS_ENDHANDLER
-    
+
     PASS([snapshot numberOfItemsInSection: @"Section1"] == 4,
          "Section counts reflect cross-section moves");
     PASS([snapshot indexOfSectionIdentifier: @"Section1"] == 1,

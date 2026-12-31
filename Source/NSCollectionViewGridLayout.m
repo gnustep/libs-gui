@@ -302,6 +302,17 @@
   row = r / columns;
   col = r % columns;
 
+  /* Sections occupy successive rows. A move between equal local indexes
+     must still have a distinct destination frame. */
+  NSInteger section;
+  for (section = 0; section < [indexPath section]; section++)
+    {
+      NSUInteger count = [_collectionView numberOfItemsInSection: section];
+      NSUInteger rows = (count + columns - 1) / columns;
+
+      row += _maximumNumberOfRows ? MIN(rows, _maximumNumberOfRows) : rows;
+    }
+
   // Calculate position
   x = col * (w + mis) + si.left;
   y = row * (h + mls) + si.top;
@@ -328,11 +339,11 @@
   CGFloat w = sz.width;
   CGFloat h = sz.height;
   NSUInteger totalSections = [_collectionView numberOfSections];
-  NSUInteger maxRows = 0;
+  NSUInteger totalRows = 0;
   NSUInteger maxCols = 0;
   NSInteger s = 0;
 
-  // Find the maximum number of items in any section
+  // Use the same section offsets as the item layout.
   for (s = 0; s < totalSections; s++)
     {
       NSUInteger ni = [_collectionView numberOfItemsInSection: s];
@@ -357,13 +368,13 @@
         }
 
       NSUInteger rows = (ni + columns - 1) / columns; // Ceiling division
-      if (rows > maxRows) maxRows = rows;
+      totalRows += _maximumNumberOfRows ? MIN(rows, _maximumNumberOfRows) : rows;
       if (columns > maxCols) maxCols = columns;
     }
 
   // Calculate content size
   CGFloat contentWidth = maxCols * (w + mis) - mis + si.left + si.right;
-  CGFloat contentHeight = maxRows * (h + mls) - mls + si.top + si.bottom;
+  CGFloat contentHeight = totalRows * (h + mls) - mls + si.top + si.bottom;
 
   // Ensure minimum size
   if (contentWidth < vf.size.width) contentWidth = vf.size.width;
