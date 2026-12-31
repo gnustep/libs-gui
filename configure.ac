@@ -485,6 +485,21 @@ AC_CHECK_FUNCS(QuantizeBuffer)
 AC_CHECK_FUNCS(GifQuantizeBuffer)
 
 #--------------------------------------------------------------------
+# Optional scalable SVG image representation
+AC_ARG_ENABLE([librsvg],
+  [AS_HELP_STRING([--disable-librsvg], [Disable SVG support via librsvg])],
+  [], [enable_librsvg=auto])
+AS_IF([test "x$enable_librsvg" != xno], [
+  PKG_CHECK_MODULES([LIBRSVG], [librsvg-2.0 >= 2.52 cairo], [
+    GRAPHIC_CFLAGS="$LIBRSVG_CFLAGS $GRAPHIC_CFLAGS"
+    GRAPHIC_LFLAGS="$LIBRSVG_LIBS $GRAPHIC_LFLAGS"
+    AC_DEFINE([HAVE_LIBRSVG], [1], [Have librsvg])
+  ], [
+    AS_IF([test "x$enable_librsvg" = xyes],
+      [AC_MSG_ERROR([SVG support requires librsvg >= 2.52 and Cairo])])
+  ])
+])
+
 # Find ImageMagick
 #--------------------------------------------------------------------
 

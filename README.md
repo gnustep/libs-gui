@@ -23,6 +23,17 @@ gives instructions for installing the library.
 
 [1]: http://www.gnustep.org/resources/documentation/User/GNUstep/gnustep-howto.pdf
 
+SVG images
+----------
+
+When pkg-config finds librsvg 2.52 or newer and Cairo, `NSImage` loads
+static SVG files and data through `GSSVGImageRep`. The representation
+keeps the document and rasterizes it at the drawing resolution. Embed
+resources in the SVG because relative file references are not resolved.
+
+Use `./configure --enable-librsvg` to require these dependencies or
+`./configure --disable-librsvg` to omit this representation.
+
 License
 -------
 

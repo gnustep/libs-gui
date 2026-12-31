@@ -55,6 +55,9 @@
 #import "AppKit/NSWindow.h"
 #import "AppKit/DPSOperators.h"
 #import "GNUstepGUI/GSDisplayServer.h"
+#if HAVE_LIBRSVG
+#import "GNUstepGUI/GSSVGImageRep.h"
+#endif
 #import "GSThemePrivate.h"
 
 BOOL NSImageForceCaching = NO; /* use on missmatch */
@@ -1200,6 +1203,10 @@ repd_for_rep(NSArray *_reps, NSImageRep *rep)
    */
   if (_cacheMode != NSImageCacheNever &&
       ![rep isKindOfClass: customClass] &&
+#if HAVE_LIBRSVG
+      /* A fixed-size cache would discard detail when scaling an SVG. */
+      ![rep isKindOfClass: [GSSVGImageRep class]] &&
+#endif
       [ctxt supportsDrawGState])
     {
       NSCachedImageRep *cache = [self _doImageCache: rep];
