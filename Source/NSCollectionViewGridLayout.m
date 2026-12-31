@@ -224,87 +224,87 @@
   return _minimumInteritemSpacing;
 }
 
-// Methods to override for specific layouts...
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (NSIndexPath *)indexPath
+/* Item placement and content size must agree about how many rows a
+   section occupies, including when the margins exceed the view width. */
+static NSUInteger
+GSGridColumns(NSUInteger maximum, CGFloat width, CGFloat item, CGFloat gap)
 {
-  NSCollectionViewLayoutAttributes *attrs = AUTORELEASE([[NSCollectionViewLayoutAttributes alloc] init]);
-  NSSize sz = NSZeroSize;
-  NSInteger r = [indexPath item];
-  NSEdgeInsets si;
-  CGFloat mls = 0.0;
-  CGFloat mis = 0.0;
-  CGFloat h = 0.0, w = 0.0, x = 0.0, y = 0.0;
-  NSRect f = NSZeroRect;
-  NSRect vf = [_collectionView frame];
-  NSUInteger columns = 0;
-  NSUInteger row = 0;
-  NSUInteger col = 0;
-  
-  sz = [self minimumItemSize];
-  si = [self margins];
-  mls = [self minimumInteritemSpacing];
-  mis = [self minimumInteritemSpacing];
-
-  // Determine number of columns
-  if (_maximumNumberOfColumns > 0)
+  if (maximum > 0)
     {
-      columns = _maximumNumberOfColumns;
+      return maximum;
     }
-  else
+  if (item + gap <= 0 || width <= item)
     {
-      // Calculate based on available width
-      CGFloat availableWidth = vf.size.width - si.left - si.right;
-      if (sz.width + mis > 0)
-        {
-          columns = floor((availableWidth + mis) / (sz.width + mis));
-          if (columns == 0) columns = 1;
-        }
-      else
-        {
-          columns = 1;
-        }
+      return 1;
     }
+  return (NSUInteger)floor((width + gap) / (item + gap));
+}
 
-  // Ensure we don't exceed max rows if set
-  if (_maximumNumberOfRows > 0)
+static NSUInteger
+GSGridRows(NSUInteger count, NSUInteger columns, NSUInteger maximum)
+{
+  NSUInteger rows = count / columns + (count % columns != 0);
+
+  return maximum ? MIN(rows, maximum) : rows;
+}
+
+- (NSCollectionViewLayoutAttributes *)
+  layoutAttributesForItemAtIndexPath: (NSIndexPath *)indexPath
+{
+  NSCollectionViewLayoutAttributes *attrs =
+    AUTORELEASE([[NSCollectionViewLayoutAttributes alloc] init]);
+  NSSize sz = [self minimumItemSize];
+  NSUInteger r = [indexPath item];
+  NSInteger section;
+  NSEdgeInsets si = [self margins];
+  CGFloat mis = [self minimumInteritemSpacing];
+  CGFloat availableWidth =
+    NSWidth([_collectionView frame]) - si.left - si.right;
+  NSUInteger columns = GSGridColumns(_maximumNumberOfColumns,
+    availableWidth, sz.width, mis);
+  NSUInteger row;
+  NSUInteger col;
+  CGFloat h = sz.height;
+  CGFloat w = sz.width;
+  CGFloat x;
+  CGFloat y;
+  NSRect f;
+
+  row = r / columns;
+  col = r % columns;
+  if (_maximumNumberOfRows > 0 && row >= _maximumNumberOfRows)
     {
-      NSUInteger maxItems = columns * _maximumNumberOfRows;
-      if (r >= maxItems)
-        {
-          // Item doesn't fit, hide it
-          [attrs setFrame: NSZeroRect];
-          [attrs setZIndex: 0];
-          [attrs setSize: NSZeroSize];
-          [attrs setHidden: YES];
-          [attrs setAlpha: 1.0];
-          return attrs;
-        }
+      [attrs setFrame: NSZeroRect];
+      [attrs setZIndex: 0];
+      [attrs setSize: NSZeroSize];
+      [attrs setHidden: YES];
+      [attrs setAlpha: 1.0];
+      return attrs;
     }
 
-  // Calculate item size
-  h = sz.height;
-  w = sz.width;
-
-  // Adjust size if needed to fit
   if (_maximumNumberOfColumns == 0)
     {
-      // If columns were calculated, adjust width to fit
-      CGFloat availableWidth = vf.size.width - si.left - si.right;
       CGFloat totalSpacing = (columns - 1) * mis;
-      w = (availableWidth - totalSpacing) / columns;
+
+      w = MAX(0, (availableWidth - totalSpacing) / columns);
       if (w > [self maximumItemSize].width)
         {
           w = [self maximumItemSize].width;
         }
     }
 
-  // Calculate row and column
-  row = r / columns;
-  col = r % columns;
+  /* Sections occupy successive rows. A move between equal local indexes
+     must still have a distinct destination frame. */
+  for (section = 0; section < [indexPath section]; section++)
+    {
+      NSUInteger count = [_collectionView numberOfItemsInSection: section];
+
+      row += GSGridRows(count, columns, _maximumNumberOfRows);
+    }
 
   // Calculate position
   x = col * (w + mis) + si.left;
-  y = row * (h + mls) + si.top;
+  y = row * (h + mis) + si.top;
 
   f = NSMakeRect(x, y, w, h);
 
@@ -323,53 +323,30 @@
   NSRect vf = [_collectionView frame];
   NSEdgeInsets si = [self margins];
   CGFloat mis = [self minimumInteritemSpacing];
-  CGFloat mls = [self minimumInteritemSpacing];
-  NSSize sz = [self minimumItemSize];
-  CGFloat w = sz.width;
-  CGFloat h = sz.height;
-  NSUInteger totalSections = [_collectionView numberOfSections];
-  NSUInteger maxRows = 0;
-  NSUInteger maxCols = 0;
-  NSInteger s = 0;
+  NSSize item = [self minimumItemSize];
+  NSUInteger sections = [_collectionView numberOfSections];
+  NSUInteger columns = GSGridColumns(_maximumNumberOfColumns,
+    vf.size.width - si.left - si.right, item.width, mis);
+  NSUInteger totalRows = 0;
+  NSUInteger section;
+  CGFloat width = si.left + si.right;
+  CGFloat height = si.top + si.bottom;
 
-  // Find the maximum number of items in any section
-  for (s = 0; s < totalSections; s++)
+  for (section = 0; section < sections; section++)
     {
-      NSUInteger ni = [_collectionView numberOfItemsInSection: s];
-      NSUInteger columns = 0;
+      NSUInteger count = [_collectionView numberOfItemsInSection: section];
 
-      if (_maximumNumberOfColumns > 0)
-        {
-          columns = _maximumNumberOfColumns;
-        }
-      else
-        {
-          CGFloat availableWidth = vf.size.width - si.left - si.right;
-          if (sz.width + mis > 0)
-            {
-              columns = floor((availableWidth + mis) / (sz.width + mis));
-              if (columns == 0) columns = 1;
-            }
-          else
-            {
-              columns = 1;
-            }
-        }
-
-      NSUInteger rows = (ni + columns - 1) / columns; // Ceiling division
-      if (rows > maxRows) maxRows = rows;
-      if (columns > maxCols) maxCols = columns;
+      totalRows += GSGridRows(count, columns, _maximumNumberOfRows);
     }
-
-  // Calculate content size
-  CGFloat contentWidth = maxCols * (w + mis) - mis + si.left + si.right;
-  CGFloat contentHeight = maxRows * (h + mls) - mls + si.top + si.bottom;
-
-  // Ensure minimum size
-  if (contentWidth < vf.size.width) contentWidth = vf.size.width;
-  if (contentHeight < vf.size.height) contentHeight = vf.size.height;
-
-  return NSMakeSize(contentWidth, contentHeight);
+  if (sections > 0)
+    {
+      width += columns * item.width + (columns - 1) * mis;
+    }
+  if (totalRows > 0)
+    {
+      height += totalRows * item.height + (totalRows - 1) * mis;
+    }
+  return NSMakeSize(MAX(width, vf.size.width), MAX(height, vf.size.height));
 }
 
 @end

@@ -413,6 +413,7 @@ APPKIT_EXPORT_CLASS
 - (void) beginUpdates;
 - (void) endUpdates;
 - (NSInteger) columnForView: (NSView*)view;
+- (void) moveRowAtIndex: (NSInteger)oldIndex toIndex: (NSInteger)newIndex;
 - (void) insertRowsAtIndexes: (NSIndexSet*)indexes withAnimation: (NSTableViewAnimationOptions)animationOptions;
 - (void) removeRowsAtIndexes: (NSIndexSet*)indexes withAnimation: (NSTableViewAnimationOptions)animationOptions;
 - (NSInteger) rowForView: (NSView*)view;

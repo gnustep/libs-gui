@@ -8,6 +8,9 @@ This includes basic snapshot operations (create, append, insert, delete, move)
 as well as integration with NSCollectionView.
 
 Tests:
+  collectionUpdates - Section boundaries, batch updates and background snapshots
+  updates - Header rows, animated moves, completion and view reuse
+  NSDiffableDataSource_delegate - Portable delegates and optional block adapters
   NSDiffableDataSource_snapshot - Tests snapshot functionality
   NSDiffableDataSource_collectionView - Tests integration with NSCollectionView
 

@@ -100,6 +100,7 @@ NSController.m \
 NSCursor.m \
 NSCustomImageRep.m \
 NSCustomTouchBarItem.m \
+GSListAnimation.m \
 NSDiffableDataSource.m \
 NSDataAsset.m \
 NSDataLink.m \
