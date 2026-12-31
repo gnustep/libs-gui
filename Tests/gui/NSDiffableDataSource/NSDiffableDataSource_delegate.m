@@ -24,6 +24,12 @@
 - (void) setDataSource: (id)value { dataSource = value; }
 - (void) setPrefetchDataSource: (id)value {}
 - (void) reloadData { reloads++; }
+- (NSInteger) numberOfColumns { return 1; }
+- (void) reloadDataForRowIndexes: (NSIndexSet *)rows
+                   columnIndexes: (NSIndexSet *)columns
+{
+  reloads += [rows count];
+}
 - (id) itemAtIndexPath: (NSIndexPath *)path { return nil; }
 @end
 
@@ -191,7 +197,7 @@ int main(void)
   [blockCollection applySnapshot: snapshot animatingDifferences: NO
     completionHandler: ^{ completed++; }];
   [blockTable applySnapshot: snapshot animatingDifferences: NO
-    completionHandler: ^{ completed++; }];
+    completion: ^{ completed++; }];
   PASS(completed == 2 && [blockCollection delegate] == blockCollection
     && [blockTable delegate] == blockTable,
     "block initializers use self delegates and completion adapters run");
@@ -221,6 +227,12 @@ int main(void)
   [blockCollection release];
   [blockTable release];
 #endif
+  NSUInteger before = view->reloads;
+  [snapshot reloadItemsWithIdentifiers: [snapshot itemIdentifiers]];
+  [table applySnapshot: snapshot animatingDifferences: YES];
+  PASS(view->reloads == before + 1, "Explicit reload refreshes the item");
+  [table applySnapshot: [table snapshot] animatingDifferences: YES];
+  PASS(view->reloads == before + 1, "A retrieved snapshot has no pending reloads");
   [table release];
   [collection release];
   [snapshot release];

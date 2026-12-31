@@ -12,7 +12,10 @@
 #include <Foundation/NSString.h>
 #include <Foundation/NSArray.h>
 #include <Foundation/NSIndexPath.h>
+#include <Foundation/NSSet.h>
+#include <Foundation/NSIndexSet.h>
 #include <AppKit/NSApplication.h>
+#include <AppKit/NSTableRowView.h>
 #include <AppKit/NSCollectionView.h>
 #include <AppKit/NSCollectionViewLayout.h>
 #include <AppKit/NSCollectionViewGridLayout.h>
@@ -120,6 +123,51 @@ int main()
     PASS([[tableDataSource sectionIdentifierForRow: 3] isEqual: @"Section2"], "Table row maps to section identifier");
     PASS([tableDataSource rowForSectionIdentifier: @"Section2"] == 2, "Table section maps to first row");
 
+    NSIndexPath *shortPath = [NSIndexPath indexPathWithIndex: 0];
+    PASS([dataSource itemIdentifierForIndexPath: shortPath] == nil
+         && [tableDataSource itemIdentifierForIndexPath: shortPath] == nil
+         && [tableDataSource itemIdentifierForIndexPath: nil] == nil,
+         "Incomplete paths never resolve to the first item");
+#if __has_feature(blocks)
+    NSTableRowView *customRow = AUTORELEASE([[NSTableRowView alloc] init]);
+    NSTableViewDiffableDataSourceRowProvider rowProvider =
+      ^NSTableRowView *(NSTableView *view, NSInteger row, id identifier) {
+        return [identifier isEqual: @"Item1"] ? customRow : nil;
+      };
+    [tableDataSource setRowViewProvider: rowProvider];
+    PASS([tableView rowViewAtRow: 0 makeIfNecessary: YES] == customRow,
+         "The table requests the row view from its diffable provider");
+#endif
+    PASS([tableView rowViewAtRow: 0 makeIfNecessary: YES] != nil,
+         "A diffable table uses view-based rows without a registered nib");
+
+    NSIndexPath *first = [NSIndexPath indexPathForItem: 0 inSection: 0];
+    PASS([collectionView itemAtIndexPath: first] != nil,
+         "The collection contains an item before reset");
+    [collectionView setSelectable: YES];
+    [collectionView setSelectionIndexPaths: [NSSet setWithObject: first]];
+    [tableView selectRowIndexes: [NSIndexSet indexSetWithIndex: 0]
+           byExtendingSelection: NO];
+    [snapshot moveItemWithIdentifier: @"Item1" afterItemWithIdentifier: @"Item3"];
+    [dataSource applySnapshot: snapshot animatingDifferences: YES];
+    [tableDataSource applySnapshot: snapshot animatingDifferences: YES];
+    PASS([tableView selectedRow] == 2, "Table selection follows the moved item");
+    PASS([[collectionView selectionIndexPaths] containsObject:
+           [NSIndexPath indexPathForItem: 1 inSection: 1]],
+         "Collection selection follows the item into another section");
+    [snapshot deleteAllItems];
+    [dataSource applySnapshot: snapshot animatingDifferences: NO];
+    [tableDataSource applySnapshot: snapshot animatingDifferences: YES completion: NULL];
+    PASS([collectionView itemAtIndexPath: first] == nil
+         && [dataSource indexPathForItemIdentifier: @"Item1"] == nil,
+         "Empty snapshot clears displayed items and identifier lookup");
+    PASS([tableView numberOfRows] == 0
+         && [tableDataSource rowForItemIdentifier: @"Item1"] == NSNotFound,
+         "Animated reset removes all table rows");
+
+    PASS([[collectionView selectionIndexPaths] count] == 0
+         && [tableView selectedRow] == -1, "Deleted items leave no selection");
+
     // Clean up
     [snapshot release];
     [dataSource release];
@@ -131,6 +179,8 @@ int main()
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]
       || [[localException name] isEqualToString: @"NSWindowServerCommunicationException"])
       SKIP("No display available")
+    else
+      [localException raise];
   NS_ENDHANDLER
     
   END_SET("NSDiffableDataSource with NSCollectionView")

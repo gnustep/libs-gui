@@ -2455,6 +2455,11 @@ static void computeNewSelection
 
   /* We do *not* retain the dataSource, it's like a delegate */
   _dataSource = anObject;
+  if ([anObject isKindOfClass: [NSTableViewDiffableDataSource class]])
+    {
+      _viewBased = YES;
+      [self _initViewBasedSupport];
+    }
 
   [self tile];
   [self reloadData];
@@ -7417,6 +7422,10 @@ For a more detailed explanation, -setSortDescriptors:. */
 	    {
 	      rv = [_delegate tableView: self rowViewForRow: row];
 	    }
+          else if ([_dataSource isKindOfClass: [NSTableViewDiffableDataSource class]])
+            {
+              rv = [(id)_dataSource tableView: self rowViewForRow: row];
+            }
 	  if (rv == nil)
 	    {
 	      rv = AUTORELEASE([[NSTableRowView alloc] init]);

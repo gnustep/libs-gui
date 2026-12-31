@@ -30,6 +30,7 @@
 #import <Foundation/NSIndexSet.h>
 #import <Foundation/NSException.h>
 #import <Foundation/NSSet.h>
+#import <Foundation/NSValue.h>
 #import <GNUstepBase/GSBlocks.h>
 
 #import "AppKit/NSCollectionView.h"
@@ -44,47 +45,11 @@
 #import "GSGuiPrivate.h"
 #import "GSFastEnumeration.h"
 
-static id
-GSDiffableDefaultSectionIdentifier()
-{
-  static id defaultIdentifier = nil;
-
-  if (defaultIdentifier == nil)
-    {
-      defaultIdentifier = RETAIN(@"__GSDiffableDefaultSectionIdentifier");
-    }
-
-  return defaultIdentifier;
-}
-
 @interface NSDiffableDataSourceSnapshot (GSDiffablePrivate)
 - (void) _validateNewItemIdentifiers: (NSArray *)itemIdentifiers;
 - (NSSet *) _gsReloadedSections;
 - (NSSet *) _gsReloadedItems;
 @end
-
-static NSInteger
-GSDiffableRowForItemInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
-			       id itemIdentifier)
-{
-  NSArray *sections = [snapshot sectionIdentifiers];
-  NSInteger row = 0;
-
-  FOR_IN(id, section, sections)
-    {
-      NSArray *items = [snapshot itemIdentifiersInSectionWithIdentifier: section];
-      NSUInteger itemIndex = [items indexOfObject: itemIdentifier];
-
-      if (itemIndex != NSNotFound)
-	{
-	  return row + itemIndex;
-	}
-      row += [items count];
-    }
-  END_FOR_IN(sections);
-
-  return NSNotFound;
-}
 
 static id
 GSDiffableSectionForRowInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
@@ -96,7 +61,7 @@ GSDiffableSectionForRowInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
   FOR_IN(id, section, sections)
     {
       NSInteger itemCount =
-	[[snapshot itemIdentifiersInSectionWithIdentifier: section] count];
+	[snapshot numberOfItemsInSection: section];
 
       if (row >= runningTotal && row < runningTotal + itemCount)
 	{
@@ -120,10 +85,10 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
     {
       if ([section isEqual: sectionIdentifier])
 	{
-	  return runningTotal;
+	  return [snapshot numberOfItemsInSection: section] ? runningTotal : NSNotFound;
 	}
       runningTotal +=
-	[[snapshot itemIdentifiersInSectionWithIdentifier: section] count];
+	[snapshot numberOfItemsInSection: section];
     }
   END_FOR_IN(sections);
 
@@ -131,11 +96,6 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 }
 
 @implementation NSDiffableDataSourceSnapshot
-
-- (id) _normalizedSectionIdentifier: (id)sectionIdentifier
-{
-  return sectionIdentifier ?: GSDiffableDefaultSectionIdentifier();
-}
 
 - (void) _raiseInvalidArgument: (NSString *)reason
 {
@@ -243,7 +203,6 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 
 - (NSArray *) itemIdentifiersInSectionWithIdentifier: (id)sectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
 
   NSArray *items = [_itemsBySection objectForKey: sectionIdentifier];
 
@@ -279,104 +238,107 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
   return count;
 }
 
-- (void) _ensureSection: (id)sectionIdentifier
+- (NSInteger) numberOfItemsInSection: (id)sectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
+  return [[_itemsBySection objectForKey: sectionIdentifier] count];
+}
 
-  if ([_sections containsObject: sectionIdentifier] == NO)
-    {
-      [_sections addObject: sectionIdentifier];
-    }
+- (NSInteger) indexOfSectionIdentifier: (id)sectionIdentifier
+{
+  return [_sections indexOfObject: sectionIdentifier];
+}
 
-  if ([_itemsBySection objectForKey: sectionIdentifier] == nil)
+- (NSInteger) indexOfItemIdentifier: (id)itemIdentifier
+{
+  NSInteger offset = 0;
+
+  FOR_IN(id, section, _sections)
     {
-      [_itemsBySection setObject: [NSMutableArray array]
-			  forKey: sectionIdentifier];
+      NSArray *items = [_itemsBySection objectForKey: section];
+      NSUInteger index = [items indexOfObject: itemIdentifier];
+
+      if (index != NSNotFound)
+        {
+          return offset + index;
+        }
+      offset += [items count];
     }
+  END_FOR_IN(_sections);
+  return NSNotFound;
+}
+
+- (void) deleteAllItems
+{
+  [_sections removeAllObjects];
+  [_itemsBySection removeAllObjects];
+  [_reloadedItems removeAllObjects];
+  [_reloadedSections removeAllObjects];
+}
+
+- (void) _insertSections: (NSArray *)identifiers atIndex: (NSUInteger)index
+{
+  NSMutableSet *seen = [NSMutableSet set];
+
+  /* Check the entire batch before changing the snapshot. */
+  FOR_IN(id, section, identifiers)
+    {
+      if ([_itemsBySection objectForKey: section] || [seen containsObject: section])
+        {
+          [self _raiseInvalidArgument:
+            [NSString stringWithFormat: @"Section identifier %@ already exists", section]];
+        }
+      [seen addObject: section];
+    }
+  END_FOR_IN(identifiers);
+
+  FOR_IN(id, section, identifiers)
+    {
+      [_sections insertObject: section atIndex: index++];
+      [_itemsBySection setObject: [NSMutableArray array] forKey: section];
+    }
+  END_FOR_IN(identifiers);
 }
 
 - (void) appendSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
 {
-  FOR_IN(id, section, sectionIdentifiers)
-    {
-      section = [self _normalizedSectionIdentifier: section];
-      if ([_sections containsObject: section])
-	{
-	  [self _raiseInvalidArgument:
-	    [NSString stringWithFormat: @"Section identifier %@ already exists", section]];
-	}
-      [self _ensureSection: section];
-    }
-  END_FOR_IN(sectionIdentifiers);
+  [self _insertSections: sectionIdentifiers atIndex: [_sections count]];
 }
 
-- (NSInteger) _indexForSection: (id)sectionIdentifier
+- (NSUInteger) _requiredSectionIndex: (id)sectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
-  return [_sections indexOfObject: sectionIdentifier];
-}
-
-- (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
-	   beforeSectionWithIdentifier: (id)sectionIdentifier
-{
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
-  NSUInteger insertionIndex = [_sections indexOfObject: sectionIdentifier];
-
-  if (insertionIndex == NSNotFound)
-    {
-      insertionIndex = [_sections count];
-    }
-
-  FOR_IN(id, section, sectionIdentifiers)
-    {
-      section = [self _normalizedSectionIdentifier: section];
-      if ([_sections containsObject: section])
-	{
-	  [self _raiseInvalidArgument:
-	    [NSString stringWithFormat: @"Section identifier %@ already exists", section]];
-	}
-      [_sections insertObject: section atIndex: insertionIndex];
-      [_itemsBySection setObject: [NSMutableArray array]
-			  forKey: section];
-      insertionIndex++;
-    }
-  END_FOR_IN(sectionIdentifiers);
-}
-
-- (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
-	    afterSectionWithIdentifier: (id)sectionIdentifier
-{
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
   NSUInteger index = [_sections indexOfObject: sectionIdentifier];
 
   if (index == NSNotFound)
     {
-      [self appendSectionsWithIdentifiers: sectionIdentifiers];
-      return;
+      [self _raiseInvalidArgument: @"Section identifier is not in the snapshot"];
     }
+  return index;
+}
 
-  NSUInteger insertionIndex = index + 1;
-  FOR_IN(id, section, sectionIdentifiers)
-    {
-      section = [self _normalizedSectionIdentifier: section];
-      if ([_sections containsObject: section])
-	{
-	  [self _raiseInvalidArgument:
-	    [NSString stringWithFormat: @"Section identifier %@ already exists", section]];
-	}
-      [_sections insertObject: section atIndex: insertionIndex];
-      [_itemsBySection setObject: [NSMutableArray array]
-			  forKey: section];
-      insertionIndex++;
-    }
-  END_FOR_IN(sectionIdentifiers);
+- (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
+          beforeSectionWithIdentifier: (id)sectionIdentifier
+{
+  [self _insertSections: sectionIdentifiers
+                atIndex: [self _requiredSectionIndex: sectionIdentifier]];
+}
+
+- (void) insertSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
+           afterSectionWithIdentifier: (id)sectionIdentifier
+{
+  [self _insertSections: sectionIdentifiers
+                atIndex: [self _requiredSectionIndex: sectionIdentifier] + 1];
 }
 
 - (void) deleteSectionsWithIdentifiers: (NSArray *)sectionIdentifiers
 {
   FOR_IN(id, section, sectionIdentifiers)
     {
-      section = [self _normalizedSectionIdentifier: section];
+      NSArray *items = [_itemsBySection objectForKey: section];
+
+      if (items != nil)
+        {
+          [_reloadedItems minusSet: [NSSet setWithArray: items]];
+        }
       [_sections removeObject: section];
       [_itemsBySection removeObjectForKey: section];
       [_reloadedSections removeObject: section];
@@ -387,17 +349,10 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 - (void) moveSectionWithIdentifier: (id)sectionIdentifier
        beforeSectionWithIdentifier: (id)otherSectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
-  otherSectionIdentifier = [self _normalizedSectionIdentifier: otherSectionIdentifier];
-  NSUInteger fromIndex = [_sections indexOfObject: sectionIdentifier];
-  NSUInteger toIndex = [_sections indexOfObject: otherSectionIdentifier];
+  NSUInteger fromIndex = [self _requiredSectionIndex: sectionIdentifier];
+  NSUInteger toIndex = [self _requiredSectionIndex: otherSectionIdentifier];
 
   if ([sectionIdentifier isEqual: otherSectionIdentifier])
-    {
-      return;
-    }
-
-  if (fromIndex == NSNotFound || toIndex == NSNotFound)
     {
       return;
     }
@@ -414,17 +369,10 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 - (void) moveSectionWithIdentifier: (id)sectionIdentifier
 	afterSectionWithIdentifier: (id)otherSectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
-  otherSectionIdentifier = [self _normalizedSectionIdentifier: otherSectionIdentifier];
-  NSUInteger fromIndex = [_sections indexOfObject: sectionIdentifier];
-  NSUInteger toIndex = [_sections indexOfObject: otherSectionIdentifier];
+  NSUInteger fromIndex = [self _requiredSectionIndex: sectionIdentifier];
+  NSUInteger toIndex = [self _requiredSectionIndex: otherSectionIdentifier];
 
   if ([sectionIdentifier isEqual: otherSectionIdentifier])
-    {
-      return;
-    }
-
-  if (fromIndex == NSNotFound || toIndex == NSNotFound)
     {
       return;
     }
@@ -440,22 +388,20 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 
 - (void) appendItemsWithIdentifiers: (NSArray *)itemIdentifiers
 {
-  id section = [_sections lastObject];
-  if (section == nil)
-    {
-      section = GSDiffableDefaultSectionIdentifier();
-      [self appendSectionsWithIdentifiers: [NSArray arrayWithObject: section]];
-    }
-  [self appendItemsWithIdentifiers: itemIdentifiers intoSectionWithIdentifier: section];
+  [self appendItemsWithIdentifiers: itemIdentifiers
+         intoSectionWithIdentifier: [_sections lastObject]];
 }
 
 - (void) appendItemsWithIdentifiers: (NSArray *)itemIdentifiers
-	  intoSectionWithIdentifier: (id)sectionIdentifier
+         intoSectionWithIdentifier: (id)sectionIdentifier
 {
-  sectionIdentifier = [self _normalizedSectionIdentifier: sectionIdentifier];
-  [self _ensureSection: sectionIdentifier];
+  NSMutableArray *items = sectionIdentifier == nil ? nil
+    : [_itemsBySection objectForKey: sectionIdentifier];
 
-  NSMutableArray *items = [_itemsBySection objectForKey: sectionIdentifier];
+  if (items == nil)
+    {
+      [self _raiseInvalidArgument: @"Append a section before appending items"];
+    }
   [self _validateNewItemIdentifiers: itemIdentifiers];
   [items addObjectsFromArray: itemIdentifiers];
 }
@@ -486,6 +432,34 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 	}
     }
   return NO;
+}
+
+- (id) sectionIdentifierForSectionContainingItemIdentifier: (id)itemIdentifier
+{
+  id section = nil;
+
+  [self _findItemIdentifier: itemIdentifier inSection: &section index: NULL];
+  return section;
+}
+
+- (id) _itemIdentifierForIndexPath: (NSIndexPath *)path
+{
+  NSUInteger section;
+  NSUInteger index;
+  NSArray *items;
+
+  if ([path length] != 2)
+    {
+      return nil;
+    }
+  section = [path indexAtPosition: 0];
+  index = [path indexAtPosition: 1];
+  if (section >= [_sections count])
+    {
+      return nil;
+    }
+  items = [_itemsBySection objectForKey: [_sections objectAtIndex: section]];
+  return index < [items count] ? [items objectAtIndex: index] : nil;
 }
 
 - (void) _validateNewItemIdentifiers: (NSArray *)itemIdentifiers
@@ -525,7 +499,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
     }
   else
     {
-      [self appendItemsWithIdentifiers: itemIdentifiers];
+      [self _raiseInvalidArgument: @"Insertion target is not in the snapshot"];
     }
 }
 
@@ -550,7 +524,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
     }
   else
     {
-      [self appendItemsWithIdentifiers: itemIdentifiers];
+      [self _raiseInvalidArgument: @"Insertion target is not in the snapshot"];
     }
 }
 
@@ -589,7 +563,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
   if ([self _findItemIdentifier: itemIdentifier inSection: &fromSection index: &fromIndex] == NO
       || [self _findItemIdentifier: toIdentifier inSection: &toSection index: &toIndex] == NO)
     {
-      return;
+      [self _raiseInvalidArgument: @"Cannot move an unknown item"];
     }
 
   NSMutableArray *fromItems = [_itemsBySection objectForKey: fromSection];
@@ -621,7 +595,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
   if ([self _findItemIdentifier: itemIdentifier inSection: &fromSection index: &fromIndex] == NO
       || [self _findItemIdentifier: toIdentifier inSection: &toSection index: &toIndex] == NO)
     {
-      return;
+      [self _raiseInvalidArgument: @"Cannot move an unknown item"];
     }
 
   NSMutableArray *fromItems = [_itemsBySection objectForKey: fromSection];
@@ -641,25 +615,29 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 {
   FOR_IN(id, section, sectionIdentifiers)
     {
-      section = [self _normalizedSectionIdentifier: section];
-      if ([_sections containsObject: section])
-	{
-	  [_reloadedSections addObject: section];
-	}
+      [self _requiredSectionIndex: section];
     }
   END_FOR_IN(sectionIdentifiers);
+  [_reloadedSections addObjectsFromArray: sectionIdentifiers];
 }
 
 - (void) reloadItemsWithIdentifiers: (NSArray *)itemIdentifiers
 {
   FOR_IN(id, item, itemIdentifiers)
     {
-      if ([self _findItemIdentifier: item inSection: NULL index: NULL])
-	{
-	  [_reloadedItems addObject: item];
-	}
+      if (![self _findItemIdentifier: item inSection: NULL index: NULL])
+        {
+          [self _raiseInvalidArgument: @"Cannot reload an unknown item"];
+        }
     }
   END_FOR_IN(itemIdentifiers);
+  [_reloadedItems addObjectsFromArray: itemIdentifiers];
+}
+
+- (void) _clearReloads
+{
+  [_reloadedSections removeAllObjects];
+  [_reloadedItems removeAllObjects];
 }
 
 @end
@@ -748,6 +726,25 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
   animatingDifferences: (BOOL)animatingDifferences
 {
+  NSMutableArray *selectedItems = [NSMutableArray array];
+
+  /* A selection follows identifiers, even when sections change position. */
+  if ([_collectionView respondsToSelector: @selector(selectionIndexPaths)])
+    {
+      NSSet *paths = [_collectionView selectionIndexPaths];
+
+      FOR_IN(NSIndexPath *, path, paths)
+        {
+          id item = [self itemIdentifierForIndexPath: path];
+
+          if (item != nil)
+            {
+              [selectedItems addObject: item];
+            }
+        }
+      END_FOR_IN(paths);
+    }
+
   if (snapshot == nil)
     {
       snapshot = [[NSDiffableDataSourceSnapshot alloc] init];
@@ -755,8 +752,25 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
     }
 
   ASSIGNCOPY(_snapshot, snapshot);
+  [_snapshot _clearReloads];
   [self _rebuildIndexLookup];
   [_collectionView reloadData];
+  if ([selectedItems count] != 0)
+    {
+      NSMutableSet *paths = [NSMutableSet set];
+
+      FOR_IN(id, item, selectedItems)
+        {
+          NSIndexPath *path = [self indexPathForItemIdentifier: item];
+
+          if (path != nil)
+            {
+              [paths addObject: path];
+            }
+        }
+      END_FOR_IN(selectedItems);
+      [_collectionView setSelectionIndexPaths: paths];
+    }
 
   if ([_delegate respondsToSelector:
         @selector(diffableDataSource:didApplySnapshot:)])
@@ -788,41 +802,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
 
 - (id) itemIdentifierForIndexPath: (NSIndexPath *)indexPath
 {
-  NSUInteger sectionIndex = 0;
-  NSUInteger itemIndex = 0;
-  NSArray *sections = nil;
-
-  if (_snapshot == nil || indexPath == nil)
-    {
-      return nil;
-    }
-
-  sections = [_snapshot sectionIdentifiers];
-  if (sections == nil)
-    {
-      return nil;
-    }
-
-  if ([indexPath length] >= 2)
-    {
-      sectionIndex = [indexPath indexAtPosition: 0];
-      itemIndex = [indexPath indexAtPosition: 1];
-    }
-
-  if (sectionIndex >= [sections count])
-    {
-      return nil;
-    }
-
-  id sectionIdentifier = [sections objectAtIndex: sectionIndex];
-  NSArray *items = [_snapshot itemIdentifiersInSectionWithIdentifier: sectionIdentifier];
-  if (itemIndex >= [items count])
-    {
-      NSLog(@"No items");
-      return nil;
-    }
-
-  return [items objectAtIndex: itemIndex];
+  return [_snapshot _itemIdentifierForIndexPath: indexPath];
 }
 
 - (NSInteger) numberOfSectionsInCollectionView: (NSCollectionView *)collectionView
@@ -860,7 +840,7 @@ GSDiffableRowForSectionInSnapshot(NSDiffableDataSourceSnapshot *snapshot,
       return 0;
     }
 
-  return [[_snapshot itemIdentifiersInSectionWithIdentifier: sectionIdentifier] count];
+  return [_snapshot numberOfItemsInSection: sectionIdentifier];
 }
 
 - (NSCollectionViewItem *) collectionView: (NSCollectionView *)collectionView
@@ -1085,76 +1065,101 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
   animatingDifferences: (BOOL)animatingDifferences
 {
-  NSDiffableDataSourceSnapshot *oldSnapshot = [_snapshot copy];
   NSMutableIndexSet *deletedRows = [NSMutableIndexSet indexSet];
   NSMutableIndexSet *insertedRows = [NSMutableIndexSet indexSet];
   NSMutableIndexSet *reloadedRows = [NSMutableIndexSet indexSet];
-  NSArray *oldItems = nil;
-  NSArray *newItems = nil;
 
   if (snapshot == nil)
     {
-      snapshot = [[NSDiffableDataSourceSnapshot alloc] init];
-      AUTORELEASE(snapshot);
+      snapshot = AUTORELEASE([[NSDiffableDataSourceSnapshot alloc] init]);
     }
 
-  oldItems = [oldSnapshot itemIdentifiers];
-  newItems = [snapshot itemIdentifiers];
-
-  FOR_IN(id, item, oldItems)
+  NSMutableIndexSet *selection = nil;
+  if ([_tableView respondsToSelector: @selector(selectedRowIndexes)])
     {
-      if ([newItems containsObject: item] == NO)
-	{
-	  NSInteger row = GSDiffableRowForItemInSnapshot(oldSnapshot, item);
-	  if (row != NSNotFound)
-	    {
-	      [deletedRows addIndex: row];
-	    }
-	}
-    }
-  END_FOR_IN(oldItems);
+      NSIndexSet *selectedRows = [_tableView selectedRowIndexes];
 
-  FOR_IN(id, item, newItems)
+      if ([selectedRows count] != 0)
+        {
+          NSArray *oldItems = [_snapshot itemIdentifiers];
+          NSArray *newItems = [snapshot itemIdentifiers];
+          NSMutableSet *selected = [NSMutableSet set];
+          NSUInteger index = [selectedRows firstIndex];
+
+          selection = [NSMutableIndexSet indexSet];
+          while (index != NSNotFound && index < [oldItems count])
+            {
+              [selected addObject: [oldItems objectAtIndex: index]];
+              index = [selectedRows indexGreaterThanIndex: index];
+            }
+          for (index = 0; index < [newItems count]; index++)
+            {
+              if ([selected containsObject: [newItems objectAtIndex: index]])
+                {
+                  [selection addIndex: index];
+                }
+            }
+        }
+    }
+
+  if (animatingDifferences)
     {
-      NSInteger newRow = GSDiffableRowForItemInSnapshot(snapshot, item);
-      NSInteger oldRow = GSDiffableRowForItemInSnapshot(oldSnapshot, item);
+      NSArray *sections = [snapshot sectionIdentifiers];
+      NSArray *oldItems = [_snapshot itemIdentifiers];
+      NSArray *newItems = [snapshot itemIdentifiers];
+      NSMutableDictionary *oldRows = [NSMutableDictionary dictionary];
+      NSSet *reloads = [snapshot _gsReloadedItems];
+      NSUInteger row = 0;
 
-      if (oldRow == NSNotFound)
-	{
-	  [insertedRows addIndex: newRow];
-	}
-      else if (oldRow != newRow)
-	{
-	  [reloadedRows addIndex: newRow];
-	}
+      /* Deleted rows use old coordinates. Insertions and reloads use new ones. */
+      [deletedRows addIndexesInRange: NSMakeRange(0, [oldItems count])];
+      FOR_IN(id, item, oldItems)
+        {
+          [oldRows setObject: [NSNumber numberWithUnsignedInteger: row++]
+                      forKey: item];
+        }
+      END_FOR_IN(oldItems);
+
+      row = 0;
+      FOR_IN(id, item, newItems)
+        {
+          NSNumber *old = [oldRows objectForKey: item];
+
+          if (old == nil)
+            {
+              [insertedRows addIndex: row];
+            }
+          else
+            {
+              NSUInteger previous = [old unsignedIntegerValue];
+
+              [deletedRows removeIndex: previous];
+              if (previous != row || [reloads containsObject: item])
+                {
+                  [reloadedRows addIndex: row];
+                }
+            }
+          row++;
+        }
+      END_FOR_IN(newItems);
+
+      row = 0;
+      FOR_IN(id, section, sections)
+        {
+          NSUInteger count = [snapshot numberOfItemsInSection: section];
+
+          if ([[snapshot _gsReloadedSections] containsObject: section])
+            {
+              [reloadedRows addIndexesInRange: NSMakeRange(row, count)];
+            }
+          row += count;
+        }
+      END_FOR_IN(sections);
+      [reloadedRows removeIndexes: insertedRows];
     }
-  END_FOR_IN(newItems);
-
-  NSSet *reloadedSections = [snapshot _gsReloadedSections];
-  FOR_IN(id, section, reloadedSections)
-    {
-      NSInteger firstRow = GSDiffableRowForSectionInSnapshot(snapshot, section);
-      NSInteger count = [[snapshot itemIdentifiersInSectionWithIdentifier: section] count];
-
-      if (firstRow != NSNotFound && count > 0)
-	{
-	  [reloadedRows addIndexesInRange: NSMakeRange(firstRow, count)];
-	}
-    }
-  END_FOR_IN(reloadedSections);
-
-  NSSet *reloadedItems = [snapshot _gsReloadedItems];
-  FOR_IN(id, item, reloadedItems)
-    {
-      NSInteger row = GSDiffableRowForItemInSnapshot(snapshot, item);
-      if (row != NSNotFound)
-	{
-	  [reloadedRows addIndex: row];
-	}
-    }
-  END_FOR_IN(reloadedItems);
 
   ASSIGNCOPY(_snapshot, snapshot);
+  [_snapshot _clearReloads];
   [self _rebuildIndexLookup];
 
   if (animatingDifferences == NO)
@@ -1188,13 +1193,24 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 	}
     }
 
+  if (selection != nil)
+    {
+      [_tableView selectRowIndexes: selection byExtendingSelection: NO];
+    }
+
   if ([_delegate respondsToSelector:
         @selector(diffableDataSource:didApplySnapshot:)])
     {
       [_delegate diffableDataSource: self didApplySnapshot: [self snapshot]];
     }
+}
 
-  RELEASE(oldSnapshot);
+- (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
+  animatingDifferences: (BOOL)animatingDifferences
+            completion: (GSDiffableDataSourceCompletionBlock)completion
+{
+  [self applySnapshot: snapshot animatingDifferences: animatingDifferences
+    completionHandler: completion];
 }
 
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
@@ -1220,29 +1236,7 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 
 - (id) itemIdentifierForIndexPath: (NSIndexPath *)indexPath
 {
-  NSArray *sections = [_snapshot sectionIdentifiers];
-  NSUInteger sectionIndex = 0;
-  NSUInteger itemIndex = 0;
-
-  if ([indexPath length] >= 2)
-    {
-      sectionIndex = [indexPath indexAtPosition: 0];
-      itemIndex = [indexPath indexAtPosition: 1];
-    }
-
-  if (sectionIndex >= [sections count])
-    {
-      return nil;
-    }
-
-  id sectionIdentifier = [sections objectAtIndex: sectionIndex];
-  NSArray *items = [_snapshot itemIdentifiersInSectionWithIdentifier: sectionIdentifier];
-  if (itemIndex >= [items count])
-    {
-      return nil;
-    }
-
-  return [items objectAtIndex: itemIndex];
+  return [_snapshot _itemIdentifierForIndexPath: indexPath];
 }
 
 - (id) itemIdentifierForRow: (NSInteger)row
@@ -1273,7 +1267,7 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 
 - (NSInteger) rowForItemIdentifier: (id)itemIdentifier
 {
-  return GSDiffableRowForItemInSnapshot(_snapshot, itemIdentifier);
+  return [_snapshot indexOfItemIdentifier: itemIdentifier];
 }
 
 - (id) sectionIdentifierForRow: (NSInteger)row
@@ -1380,7 +1374,7 @@ objectValueForTableColumn: (NSTableColumn *)tableColumn
   [textField setBordered: NO];
   [textField setBackgroundColor: [NSColor clearColor]];
   [textField setStringValue: [identifier description]];
-  return textField;
+  return AUTORELEASE(textField);
 }
 
 /* Adapter used by the block initializer's self delegate. */

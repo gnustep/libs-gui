@@ -1972,7 +1972,13 @@ static NSString *_placeholderItem = nil;
 
       if (ns == 0)
 	{
-	  NSDebugLog(@"NSCollectionView: No sections to load - check dataSource implementation");
+          /* Applying an empty snapshot must also discard the previous views. */
+          if ([_indexPathsToItems count] != 0)
+            {
+              _allowReload = NO;
+              [self _clearMaps];
+              _allowReload = YES;
+            }
 	  return;
 	}
 

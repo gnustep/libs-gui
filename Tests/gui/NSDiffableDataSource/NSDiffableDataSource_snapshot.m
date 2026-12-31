@@ -116,6 +116,42 @@ int main()
       PASS([[localException name] isEqualToString: NSInvalidArgumentException], "Duplicate item identifier raises invalid argument");
     NS_ENDHANDLER
     
+    PASS([snapshot numberOfItemsInSection: @"Section1"] == 4,
+         "Section counts reflect cross-section moves");
+    PASS([snapshot indexOfSectionIdentifier: @"Section1"] == 1,
+         "Section indexes include empty sections");
+    PASS([snapshot indexOfItemIdentifier: @"Item4"] == 4,
+         "Item indexes use snapshot order across sections");
+    PASS([[snapshot sectionIdentifierForSectionContainingItemIdentifier: @"Item5"]
+           isEqual: @"Section1"], "Moved item reports its new section");
+    PASS([snapshot indexOfItemIdentifier: @"missing"] == NSNotFound
+         && [snapshot indexOfSectionIdentifier: @"missing"] == NSNotFound
+         && [snapshot sectionIdentifierForSectionContainingItemIdentifier: @"missing"] == nil,
+         "Unknown identifiers have no position or containing section");
+
+    NSArray *batch = [NSArray arrayWithObjects: @"new", @"Section1", nil];
+    PASS_EXCEPTION([snapshot appendSectionsWithIdentifiers: batch],
+                   NSInvalidArgumentException, "Reject duplicate sections");
+    PASS([snapshot numberOfSections] == 3, "Invalid batch leaves no partial sections");
+    PASS_EXCEPTION([snapshot insertItemsWithIdentifiers: newSections
+                                   afterItemWithIdentifier: @"missing"],
+                   NSInvalidArgumentException, "Missing insertion target raises");
+    PASS_EXCEPTION([snapshot appendItemsWithIdentifiers: newSections
+                              intoSectionWithIdentifier: @"missing"],
+                   NSInvalidArgumentException, "Appending cannot invent a section");
+    [snapshot reloadItemsWithIdentifiers: items1];
+    [snapshot reloadSectionsWithIdentifiers: sections];
+    [snapshot deleteAllItems];
+    PASS([snapshot numberOfSections] == 0 && [snapshot numberOfItems] == 0,
+         "Deleting all items resets the snapshot");
+    PASS_EXCEPTION([snapshot appendItemsWithIdentifiers: items1],
+                   NSInvalidArgumentException, "Appending requires a section");
+    [snapshot appendSectionsWithIdentifiers: sections];
+    [snapshot appendItemsWithIdentifiers: items1];
+    PASS([[snapshot itemIdentifiersInSectionWithIdentifier: @"Section3"]
+           isEqual: items1], "Implicit append uses the last section after reset");
+    PASS([copiedSnapshot numberOfItems] == 5, "Reset leaves other copies intact");
+
     [snapshot release];
     [copiedSnapshot release];
     

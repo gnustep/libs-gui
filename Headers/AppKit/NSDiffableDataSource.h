@@ -89,6 +89,13 @@ DEFINE_BLOCK_TYPE(GSTableViewSectionHeaderViewProviderBlock, NSView*, NSTableVie
  */
 DEFINE_BLOCK_TYPE_NO_ARGS(GSDiffableDataSourceCompletionBlock, void);
 
+typedef GSCollectionViewItemProviderBlock NSCollectionViewDiffableDataSourceItemProvider;
+typedef GSCollectionViewSupplementaryViewProviderBlock NSCollectionViewDiffableDataSourceSupplementaryViewProvider;
+typedef GSTableViewCellProviderBlock NSTableViewDiffableDataSourceCellProvider;
+typedef GSTableViewRowViewProviderBlock NSTableViewDiffableDataSourceRowProvider;
+typedef GSTableViewSectionHeaderViewProviderBlock NSTableViewDiffableDataSourceSectionHeaderViewProvider;
+
+
 /**
  * <p>NSDiffableDataSourceSnapshot represents a snapshot of the current state
  * of data in a collection view or table view. It maintains sections and items,
@@ -136,6 +143,21 @@ APPKIT_EXPORT_CLASS
  * Returns the total number of items across all sections in the snapshot.
  */
 - (NSInteger) numberOfItems;
+
+/** Returns the item count for the specified section identifier. */
+- (NSInteger) numberOfItemsInSection: (id)sectionIdentifier;
+
+/** Returns the zero-based index across all sections, or NSNotFound. */
+- (NSInteger) indexOfItemIdentifier: (id)itemIdentifier;
+
+/** Returns the zero-based section index, or NSNotFound. */
+- (NSInteger) indexOfSectionIdentifier: (id)sectionIdentifier;
+
+/** Returns the item's section identifier, or nil for an unknown item. */
+- (id) sectionIdentifierForSectionContainingItemIdentifier: (id)itemIdentifier;
+
+/** Clears the snapshot, including its sections and pending reloads. */
+- (void) deleteAllItems;
 
 /**
  * Appends the specified sections to the end of the snapshot.
@@ -500,6 +522,11 @@ animatingDifferences: (BOOL)animatingDifferences;
  */
 - (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
  animatingDifferences: (BOOL)animatingDifferences
+            completion: (GSDiffableDataSourceCompletionBlock)completion;
+
+/** Compatibility spelling for existing GNUstep callers. */
+- (void) applySnapshot: (NSDiffableDataSourceSnapshot *)snapshot
+  animatingDifferences: (BOOL)animatingDifferences
      completionHandler: (GSDiffableDataSourceCompletionBlock)completion;
 
 /**
