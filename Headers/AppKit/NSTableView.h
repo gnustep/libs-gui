@@ -193,6 +193,10 @@ APPKIT_EXPORT_CLASS
      the NSTableColumns) during the computation.  We perform a global
      tile at the end */
   BOOL _tilingDisabled;
+  unsigned char _columnAutoresizingStyle; /* NSTableViewColumnAutoresizingStyle */
+  BOOL _columnsReachedVisibleWidth;
+  BOOL _columnAutoresizingStyleSet;
+  BOOL _columnsOverflowedWhenPlaced;
 
   NSDragOperation _draggingSourceOperationMaskForLocal;
   NSDragOperation _draggingSourceOperationMaskForRemote;

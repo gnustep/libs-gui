@@ -207,65 +207,6 @@ typedef struct _tableViewFlags
 @end
 
 /*
- *  A specific struct and its associated quick sort function
- *  This is used by the -sizeToFit method
- */
-typedef struct {
-  CGFloat width;
-  BOOL isMax;
-} columnSorting;
-
-
-static
-void quick_sort_internal(columnSorting *data, int p, int r)
-{
-  if (p < r)
-    {
-      int q;
-      {
-	CGFloat x = data[p].width;
-	BOOL y = data[p].isMax;
-	int i = p - 1;
-	int j = r + 1;
-	columnSorting exchange;
-	while (1)
-	  {
-	    j--;
-	    for (;
-		(data[j].width > x)
-		  || ((data[j].width == x)
-		      && (data[j].isMax == YES)
-		      && (y == NO));
-		j--)
-	      ;
-
-	    i++;
-	    for (;
-		(data[i].width < x)
-		  || ((data[i].width == x)
-		      && (data[i].isMax == NO)
-		      && (y == YES));
-		i++)
-	      ;
-	    if (i < j)
-	      {
-		exchange = data[j];
-		data[j] = data[i];
-		data[i] = exchange;
-	      }
-	    else
-	      {
-		q = j;
-		break;
-	      }
-	  }
-      }
-      quick_sort_internal(data, p, q);
-      quick_sort_internal(data, q + 1, r);
-    }
-}
-
-/*
  * Now some auxiliary functions used to manage real-time user selections.
  *
  */
@@ -2017,6 +1958,12 @@ static void computeNewSelection
 @end
 
 @interface NSTableView (TableViewInternalPrivate)
+- (void) _resizeColumnsToFitWidth: (CGFloat)width;
+- (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta;
+- (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width;
+- (CGFloat) _columnsEnd;
+- (CGFloat) _spacedColumnsEnd;
+- (void) _noteColumnsReachingVisibleWidth;
 - (void) _setSelectingColumns: (BOOL)flag;
 - (BOOL) _editNextEditableCellAfterRow: (NSInteger)row
 				column: (NSInteger)column;
@@ -2062,6 +2009,9 @@ static void computeNewSelection
   _allowsColumnResizing = YES;
   _allowsColumnReordering = YES;
   _autoresizesAllColumnsToFit = NO;
+  _columnAutoresizingStyle = NSTableViewNoColumnAutoresizing;
+  _columnAutoresizingStyleSet = NO;
+  _columnsOverflowedWhenPlaced = NO;
   _selectingColumns = NO;
   _verticalMotionDrag = NO;
   _editedColumn = -1;
@@ -4636,22 +4586,215 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) setAutoresizesAllColumnsToFit: (BOOL)flag
 {
   _autoresizesAllColumnsToFit = flag;
+  if (_columnAutoresizingStyleSet)
+    {
+      [self setColumnAutoresizingStyle: flag
+	? NSTableViewUniformColumnAutoresizingStyle
+	: NSTableViewLastColumnOnlyAutoresizingStyle];
+    }
 }
 
 - (BOOL) autoresizesAllColumnsToFit
 {
-  return _autoresizesAllColumnsToFit;
+  if (_columnAutoresizingStyleSet == NO)
+    {
+      return _autoresizesAllColumnsToFit;
+    }
+  switch (_columnAutoresizingStyle)
+    {
+      case NSTableViewUniformColumnAutoresizingStyle:
+      case NSTableViewSequentialColumnAutoresizingStyle:
+      case NSTableViewReverseSequentialColumnAutoresizingStyle:
+	return YES;
+      default:
+	return NO;
+    }
 }
 
 - (NSTableViewColumnAutoresizingStyle) columnAutoresizingStyle
 {
-  // FIXME
-  return NSTableViewNoColumnAutoresizing;
+  return (NSTableViewColumnAutoresizingStyle)_columnAutoresizingStyle;
 }
 
 - (void) setColumnAutoresizingStyle: (NSTableViewColumnAutoresizingStyle)style
 {
-  // FIXME
+  _columnAutoresizingStyle = style;
+  _columnAutoresizingStyleSet = YES;
+}
+
+- (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta
+{
+  NSMutableArray *open = [NSMutableArray arrayWithArray: columns];
+
+  while ([open count] > 0 && (delta <= -0.01 || delta >= 0.01))
+    {
+      CGFloat share = delta / [open count];
+      NSEnumerator *en = [[NSArray arrayWithArray: open] objectEnumerator];
+      NSTableColumn *column;
+
+      while ((column = [en nextObject]) != nil)
+        {
+          CGFloat old = [column width];
+          CGFloat new = MIN(MAX(old + share, [column minWidth]),
+                            [column maxWidth]);
+
+          [column setWidth: new];
+          delta -= new - old;
+          if (new != old + share)
+            [open removeObject: column];
+        }
+    }
+}
+
+- (void) _resizeColumnsToFitWidth: (CGFloat)width
+{
+  NSTableViewColumnAutoresizingStyle style = [self columnAutoresizingStyle];
+  NSMutableArray *columns;
+  NSUInteger i;
+  CGFloat delta;
+
+  if (style == NSTableViewNoColumnAutoresizing || _numberOfColumns == 0)
+    return;
+
+  delta = width - (_columnOrigins[_numberOfColumns - 1]
+                   + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
+  if (delta > -0.01 && delta < 0.01)
+    {
+      return;
+    }
+
+  columns = [NSMutableArray array];
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+
+      if (![column isHidden]
+          && ([column resizingMask] & NSTableColumnAutoresizingMask))
+        [columns addObject: column];
+    }
+  if ([columns count] == 0)
+    return;
+
+  switch (style)
+    {
+      case NSTableViewFirstColumnOnlyAutoresizingStyle:
+        [columns setArray: [NSArray arrayWithObject: [columns objectAtIndex: 0]]];
+        break;
+      case NSTableViewLastColumnOnlyAutoresizingStyle:
+        [columns setArray: [NSArray arrayWithObject: [columns lastObject]]];
+        break;
+      case NSTableViewSequentialColumnAutoresizingStyle:
+        /* from the last column backwards */
+        [columns setArray: [[columns reverseObjectEnumerator] allObjects]];
+        break;
+      default:
+        break;
+    }
+
+  _tilingDisabled = YES;
+  if (style == NSTableViewUniformColumnAutoresizingStyle)
+    {
+      [self _resizeColumns: columns uniformlyBy: delta];
+    }
+  else
+    {
+      NSEnumerator *en = [columns objectEnumerator];
+      NSTableColumn *column;
+
+      while ((column = [en nextObject]) != nil
+             && (delta <= -0.01 || delta >= 0.01))
+        {
+          CGFloat old = [column width];
+          CGFloat new = MIN(MAX(old + delta, [column minWidth]),
+                            [column maxWidth]);
+
+          [column setWidth: new];
+          delta -= new - old;
+        }
+    }
+  [self _roundColumns: columns toWidth: width];
+  _tilingDisabled = NO;
+  [self tile];
+  [self _noteColumnsReachingVisibleWidth];
+}
+
+- (CGFloat) _columnsEnd
+{
+  if (_numberOfColumns == 0)
+    return 0;
+  return _columnOrigins[_numberOfColumns - 1]
+    + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width];
+}
+
+- (CGFloat) _spacedColumnsEnd
+{
+  CGFloat end = 0;
+  NSUInteger i;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+
+      end += [column width];
+      if (![column isHidden])
+        end += _intercellSpacing.width;
+    }
+  return end;
+}
+
+- (void) _noteColumnsReachingVisibleWidth
+{
+  CGFloat width;
+
+  if (_super_view == nil)
+    return;
+
+  width = [self convertRect: [_super_view bounds]
+		   fromView: _super_view].size.width;
+  if (fabs([self _spacedColumnsEnd] - width) < 0.5
+      || fabs([self _columnsEnd] - width) < 0.5)
+    {
+      _columnsReachedVisibleWidth = YES;
+    }
+}
+
+- (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width
+{
+  NSTableColumn *last = nil;
+  CGFloat others = 0;
+  CGFloat exact = 0;
+  CGFloat rounded = 0;
+  NSUInteger i;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+
+      if ([columns indexOfObjectIdenticalTo: column] != NSNotFound)
+        last = column;
+    }
+  if (last == nil)
+    return;
+
+  for (i = 0; i < _numberOfColumns; i++)
+    {
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
+      CGFloat w = [column width];
+
+      if (column == last)
+        continue;
+      if ([columns indexOfObjectIdenticalTo: column] != NSNotFound)
+        {
+          exact += w;
+          w = MIN(MAX(floor(exact + 0.5) - rounded, [column minWidth]),
+                  [column maxWidth]);
+          rounded += w;
+          [column setWidth: w];
+        }
+      others += w;
+    }
+  [last setWidth: MIN(MAX(width - others, [last minWidth]),
+                      [last maxWidth])];
 }
 
 - (void) sizeLastColumnToFit
@@ -4746,213 +4889,43 @@ This method is deprecated, use -columnIndexesInRect:. */
     {
       [self tile];
     }
+  [self _noteColumnsReachingVisibleWidth];
+  _columnsOverflowedWhenPlaced = (_super_view != nil
+    && !_columnsReachedVisibleWidth
+    && [self _spacedColumnsEnd] > [self convertRect: [_super_view bounds]
+					   fromView: _super_view].size.width);
 }
 
 - (void) sizeToFit
 {
-  NSTableColumn *tb;
-  NSInteger i, j;
-  CGFloat remainingWidth;
-  columnSorting *columnInfo;
-  CGFloat *currentWidth;
-  CGFloat *maxWidth;
-  CGFloat *minWidth;
-  BOOL *isResizable;
-  NSInteger numberOfCurrentColumns = 0;
-  CGFloat previousPoint;
-  CGFloat nextPoint;
-  CGFloat toAddToCurrentColumns;
+  NSMutableArray *columns;
+  NSUInteger i;
+  CGFloat width;
+  CGFloat delta;
 
   if ((_super_view == nil) || (_numberOfColumns == 0))
     return;
 
-  columnInfo = NSZoneMalloc(NSDefaultMallocZone(),
-			    sizeof(columnSorting) * 2
-			    * _numberOfColumns);
-  currentWidth = NSZoneMalloc(NSDefaultMallocZone(),
-			      sizeof(CGFloat) * _numberOfColumns);
-  maxWidth = NSZoneMalloc(NSDefaultMallocZone(),
-			  sizeof(CGFloat) * _numberOfColumns);
-  minWidth = NSZoneMalloc(NSDefaultMallocZone(),
-			  sizeof(CGFloat) * _numberOfColumns);
-  isResizable = NSZoneMalloc(NSDefaultMallocZone(),
-			     sizeof(BOOL) * _numberOfColumns);
-
-  remainingWidth = NSMaxX([self convertRect: [_super_view bounds]
-				fromView: _super_view]);
-
-  /*
-   *  We store the minWidth and the maxWidth of every column
-   *  because we'll use those values *a lot*
-   *  At the same time we set every column to its mininum width
-   */
+  width = [self convertRect: [_super_view bounds]
+		   fromView: _super_view].size.width;
+  delta = width - (_columnOrigins[_numberOfColumns - 1]
+       + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width]);
+  columns = [NSMutableArray array];
   for (i = 0; i < _numberOfColumns; i++)
     {
-      tb = [_tableColumns objectAtIndex: i];
-      isResizable[i] = [tb isResizable];
-      if (isResizable[i] == YES)
-	{
-	  minWidth[i] = [tb minWidth];
-	  maxWidth[i] = [tb maxWidth];
+      NSTableColumn *column = [_tableColumns objectAtIndex: i];
 
-	  if (minWidth[i] < 0)
-	    minWidth[i] = 0;
-	  if (minWidth[i] > maxWidth[i])
-	    {
-	      minWidth[i] = [tb width];
-	      maxWidth[i] = minWidth[i];
-	    }
-	  columnInfo[i * 2].width = minWidth[i];
-	  columnInfo[i * 2].isMax = 0;
-	  currentWidth[i] = minWidth[i];
-	  remainingWidth -= minWidth[i];
-
-	  columnInfo[i * 2 + 1].width = maxWidth[i];
-	  columnInfo[i * 2 + 1].isMax = 1;
-	}
-      else
-	{
-	  minWidth[i] = [tb width];
-	  columnInfo[i * 2].width = minWidth[i];
-	  columnInfo[i * 2].isMax = 0;
-	  currentWidth[i] = minWidth[i];
-	  remainingWidth -= minWidth[i];
-
-	  maxWidth[i] = minWidth[i];
-	  columnInfo[i * 2 + 1].width = maxWidth[i];
-	  columnInfo[i * 2 + 1].isMax = 1;
-	}
-    }
-
-  // sort the info we have
-  quick_sort_internal(columnInfo, 0, 2 * _numberOfColumns - 1);
-
-  previousPoint = columnInfo[0].width;
-  numberOfCurrentColumns = 1;
-
-  if (remainingWidth >= 0.)
-    {
-      for (i = 1; i < 2 * _numberOfColumns; i++)
-	{
-	  nextPoint = columnInfo[i].width;
-
-	  if (numberOfCurrentColumns > 0 &&
-	      (nextPoint - previousPoint) > 0.)
-	    {
-	      NSInteger verification = 0;
-
-	      if ((nextPoint - previousPoint) * numberOfCurrentColumns
-		  <= remainingWidth)
-		{
-		  toAddToCurrentColumns = nextPoint - previousPoint;
-		  remainingWidth -=
-		    (nextPoint - previousPoint) * numberOfCurrentColumns;
-
-		  for (j = 0; j < _numberOfColumns; j++)
-		    {
-		      if (minWidth[j] <= previousPoint
-			  && maxWidth[j] >= nextPoint)
-			{
-			  verification++;
-			  currentWidth[j] += toAddToCurrentColumns;
-			}
-		    }
-		  if (verification != numberOfCurrentColumns)
-		    {
-		      NSLog(@"[NSTableView sizeToFit]: unexpected error");
-		    }
-		}
-	      else
-		{
-		  int remainingInt = floor(remainingWidth);
-		  int quotient = remainingInt / numberOfCurrentColumns;
-		  int remainder = remainingInt - quotient * numberOfCurrentColumns;
-		  int oldRemainder = remainder;
-
-		  for (j = _numberOfColumns - 1; j >= 0; j--)
-		    {
-		      if (minWidth[j] <= previousPoint
-			  && maxWidth[j] >= nextPoint)
-			{
-			  currentWidth[j] += quotient;
-			  if (remainder > 0
-			      && maxWidth[j] >= currentWidth[j] + 1)
-			    {
-			      remainder--;
-			      currentWidth[j]++;
-			    }
-			}
-		    }
-		  while (oldRemainder > remainder && remainder > 0)
-		    {
-		      oldRemainder = remainder;
-		      for (j = 0; j < _numberOfColumns; j++)
-			{
-			  if (minWidth[j] <= previousPoint
-			      && maxWidth[j] >= nextPoint)
-			    {
-			      if (remainder > 0
-				  && maxWidth[j] >= currentWidth[j] + 1)
-				{
-				  remainder--;
-				  currentWidth[j]++;
-				}
-			    }
-
-			}
-		    }
-		  if (remainder > 0)
-		    NSLog(@"There is still free space to fill.\
- However it seems better to use integer width for the columns");
-		  else
-		    remainingWidth = 0.;
-		}
-
-
-	    }
-	  else if (numberOfCurrentColumns < 0)
-	    {
-	      NSLog(@"[NSTableView sizeToFit]: unexpected error");
-	    }
-
-	  if (columnInfo[i].isMax)
-	    numberOfCurrentColumns--;
-	  else
-	    numberOfCurrentColumns++;
-	  previousPoint = nextPoint;
-
-	  if (remainingWidth == 0.)
-	    {
-	      break;
-	    }
-	}
+      if (![column isHidden]
+          && ([column resizingMask] & NSTableColumnAutoresizingMask))
+        [columns addObject: column];
     }
 
   _tilingDisabled = YES;
-
-  remainingWidth = 0.;
-  for (i = 0; i < _numberOfColumns; i++)
-    {
-      if (isResizable[i] == YES)
-	{
-	  tb = [_tableColumns objectAtIndex: i];
-	  remainingWidth += currentWidth[i];
-	  [tb setWidth: currentWidth[i]];
-	}
-      else
-	{
-	  remainingWidth += minWidth[i];
-	}
-    }
-
+  [self _resizeColumns: columns uniformlyBy: delta];
+  [self _roundColumns: columns toWidth: width];
   _tilingDisabled = NO;
-  NSZoneFree(NSDefaultMallocZone(), columnInfo);
-  NSZoneFree(NSDefaultMallocZone(), currentWidth);
-  NSZoneFree(NSDefaultMallocZone(), maxWidth);
-  NSZoneFree(NSDefaultMallocZone(), minWidth);
-  NSZoneFree(NSDefaultMallocZone(), isResizable);
-
   [self tile];
+  [self _noteColumnsReachingVisibleWidth];
 }
 
 - (void) noteNumberOfRowsChanged
@@ -5727,6 +5700,11 @@ This method is deprecated, use -columnIndexesInRect:. */
 
       // Encode that the table is view based...
       [aCoder encodeBool: _viewBased forKey: @"NSViewBased"];
+      if (_columnAutoresizingStyleSet)
+        {
+          [aCoder encodeInt: (int)_columnAutoresizingStyle
+                     forKey: @"NSColumnAutoresizingStyle"];
+        }
     }
   else
     {
@@ -5917,6 +5895,13 @@ This method is deprecated, use -columnIndexesInRect:. */
       if ([aDecoder containsValueForKey: @"NSViewBased"])
 	{
 	  _viewBased = [aDecoder decodeBoolForKey: @"NSViewBased"];
+	}
+
+      if ([aDecoder containsValueForKey: @"NSColumnAutoresizingStyle"])
+	{
+	  _columnAutoresizingStyle =
+	    [aDecoder decodeIntForKey: @"NSColumnAutoresizingStyle"];
+	  _columnAutoresizingStyleSet = YES;
 	}
 
       // get the table columns...
@@ -6344,7 +6329,22 @@ This method is deprecated, use -columnIndexesInRect:. */
 
 - (void) superviewFrameChanged: (NSNotification*)aNotification
 {
-  if (_autoresizesAllColumnsToFit == YES)
+  if (_columnAutoresizingStyleSet)
+    {
+      CGFloat visible_width = [self convertRect: [_super_view bounds]
+                                       fromView: _super_view].size.width;
+      CGFloat end = [self _spacedColumnsEnd];
+
+      if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
+	  && (_columnsReachedVisibleWidth
+	      || (_columnsOverflowedWhenPlaced
+		  ? visible_width - end >= 0.5
+		  : end - visible_width > 0.5)))
+	{
+	  [self _resizeColumnsToFitWidth: visible_width];
+	}
+    }
+  else if (_autoresizesAllColumnsToFit == YES)
     {
       CGFloat visible_width = [self convertRect: [_super_view bounds]
 				  fromView: _super_view].size.width;
