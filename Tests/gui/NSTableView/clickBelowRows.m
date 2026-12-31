@@ -1,7 +1,8 @@
 /* A table view in a scroll view taller than its rows, as on macOS: it fills
-   the clip view, and a click below its last row deselects every row when
-   the table allows an empty selection, and leaves the selection when it
-   does not.  The click is delivered as real events through GSClick, so this
+   the clip view, and a click below its last row, with or without Shift,
+   Control, Command or Alternate, deselects every row when the table allows
+   an empty selection, and leaves the selection when it does not or when
+   the delegate refuses to change it.  The click is delivered as real events through GSClick, so this
    needs a window server and keeps the usual START_SET / SKIP guard. */
 #import "Testing.h"
 #import "../GSRenderTest.h"
@@ -32,6 +33,16 @@
 }
 @end
 
+@interface Veto : NSObject
+@end
+
+@implementation Veto
+- (BOOL) selectionShouldChangeInTableView: (NSTableView *)tv
+{
+  return NO;
+}
+@end
+
 /* A point in the table, below its last row, inside what the clip view shows. */
 static NSPoint
 belowRows(NSTableView *tv)
@@ -51,6 +62,12 @@ main(int argc, const char **argv)
   NSTableColumn *col;
   NSScrollView *sv;
   NSWindow *w;
+  NSUInteger modifiers[5] = {
+    0, NSShiftKeyMask, NSControlKeyMask, NSCommandKeyMask, NSAlternateKeyMask
+  };
+  const char *names[5] = { "no", "Shift", "Control", "Command", "Alternate" };
+  int i;
+  int multiple;
 
   START_SET("NSTableView click below rows")
 
@@ -103,6 +120,42 @@ main(int argc, const char **argv)
       GSClick(w, tv, belowRows(tv));
       PASS([tv selectedRow] == 1 && [tv numberOfSelectedRows] == 1,
         "without empty selection the row stays selected");
+
+      for (multiple = 0; multiple < 2; multiple++)
+        {
+          [tv setAllowsMultipleSelection: multiple];
+          for (i = 0; i < 5; i++)
+            {
+              [tv setAllowsEmptySelection: YES];
+              [tv selectRowIndexes: multiple
+                ? [NSIndexSet indexSetWithIndexesInRange: NSMakeRange(0, 2)]
+                : [NSIndexSet indexSetWithIndex: 1]
+                byExtendingSelection: NO];
+              GSClickWithModifiers(w, tv, belowRows(tv), modifiers[i]);
+              PASS([tv numberOfSelectedRows] == 0 && [tv selectedRow] == -1,
+                "%s selection: a click below the last row with %s modifier"
+                " deselects every row", multiple ? "multiple" : "single",
+                names[i]);
+
+              [tv setAllowsEmptySelection: NO];
+              [tv selectRowIndexes: [NSIndexSet indexSetWithIndex: 1]
+                byExtendingSelection: NO];
+              GSClickWithModifiers(w, tv, belowRows(tv), modifiers[i]);
+              PASS([tv selectedRow] == 1 && [tv numberOfSelectedRows] == 1,
+                "%s selection: with %s modifier and without empty selection"
+                " the row stays selected", multiple ? "multiple" : "single",
+                names[i]);
+            }
+        }
+
+      [tv setAllowsEmptySelection: YES];
+      [tv selectRowIndexes: [NSIndexSet indexSetWithIndex: 1]
+        byExtendingSelection: NO];
+      [tv setDelegate: AUTORELEASE([[Veto alloc] init])];
+      GSClick(w, tv, belowRows(tv));
+      PASS([tv selectedRow] == 1 && [tv numberOfSelectedRows] == 1,
+        "the row stays selected when the delegate refuses the change");
+      [tv setDelegate: nil];
     }
   NS_HANDLER
     if ([[localException name] isEqualToString: NSInternalInconsistencyException]

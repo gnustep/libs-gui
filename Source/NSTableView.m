@@ -3886,7 +3886,6 @@ if (currentRow >= 0 && currentRow < _numberOfRows) \
       // A click on no row (below the last) deselects
       if (_clickedRow == -1
 	  && (selectionMode & ALLOWS_EMPTY)
-	  && !(selectionMode & (SHIFT_DOWN | CONTROL_DOWN))
 	  && [_selectedRows count] > 0)
 	{
 	  [self _postSelectionIsChangingNotification];
