@@ -213,7 +213,7 @@ static NSMapTable *runningAnimations;
   [self _transition: view removing: NO];
 }
 
-- (void) _finish
+- (void) _finish: (BOOL)completed
 {
   RETAIN(self);
   [_timer invalidate];
@@ -227,14 +227,22 @@ static NSMapTable *runningAnimations;
       [change finish];
     }
   END_FOR_IN(_changes);
-  [_delegate _gsListAnimationDidFinish];
+  if (!completed
+      && [_delegate respondsToSelector: @selector(_gsListAnimationDidStop)])
+    {
+      [_delegate _gsListAnimationDidStop];
+    }
+  else
+    {
+      [_delegate _gsListAnimationDidFinish];
+    }
   DESTROY(_delegate);
   RELEASE(self);
 }
 
 + (void) finishForView: (NSView *)view
 {
-  [[runningAnimations objectForKey: view] _finish];
+  [[runningAnimations objectForKey: view] _finish: NO];
 }
 
 - (void) _tick: (NSTimer *)timer
@@ -243,7 +251,7 @@ static NSMapTable *runningAnimations;
 
   if (p >= 1)
     {
-      [self _finish];
+      [self _finish: YES];
       return;
     }
   FOR_IN(GSListTransition *, change, _changes)

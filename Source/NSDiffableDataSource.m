@@ -31,6 +31,8 @@
 #import <Foundation/NSException.h>
 #import <Foundation/NSSet.h>
 #import <Foundation/NSValue.h>
+#import <Foundation/NSInvocation.h>
+#import <Foundation/NSThread.h>
 #import <GNUstepBase/GSBlocks.h>
 
 #import "AppKit/NSCollectionView.h"
@@ -508,13 +510,13 @@
 - (void) insertItemsWithIdentifiers: (NSArray *)itemIdentifiers
 	   beforeItemWithIdentifier: (id)beforeIdentifier
 {
+  id section = nil;
+  NSUInteger itemIndex = 0;
+
   if ([itemIdentifiers count] == 0)
     {
       return;
     }
-
-  id section = nil;
-  NSUInteger itemIndex = 0;
 
   if ([self _findItemIdentifier: beforeIdentifier inSection: &section index: &itemIndex])
     {
@@ -532,13 +534,13 @@
 - (void) insertItemsWithIdentifiers: (NSArray *)itemIdentifiers
 	    afterItemWithIdentifier: (id)afterIdentifier
 {
+  id section = nil;
+  NSUInteger itemIndex = 0;
+
   if ([itemIdentifiers count] == 0)
     {
       return;
     }
-
-  id section = nil;
-  NSUInteger itemIndex = 0;
 
   if ([self _findItemIdentifier: afterIdentifier inSection: &section index: &itemIndex])
     {
@@ -580,6 +582,8 @@
   id toSection = nil;
   NSUInteger fromIndex = 0;
   NSUInteger toIndex = 0;
+  NSMutableArray *fromItems;
+  NSMutableArray *toItems;
 
   if ([itemIdentifier isEqual: toIdentifier])
     {
@@ -592,8 +596,8 @@
       [self _raiseInvalidArgument: @"Cannot move an unknown item"];
     }
 
-  NSMutableArray *fromItems = [_itemsBySection objectForKey: fromSection];
-  NSMutableArray *toItems = [_itemsBySection objectForKey: toSection];
+  fromItems = [_itemsBySection objectForKey: fromSection];
+  toItems = [_itemsBySection objectForKey: toSection];
 
   RETAIN(itemIdentifier);
   [fromItems removeObjectAtIndex: fromIndex];
@@ -612,6 +616,8 @@
   id toSection = nil;
   NSUInteger fromIndex = 0;
   NSUInteger toIndex = 0;
+  NSMutableArray *fromItems;
+  NSMutableArray *toItems;
 
   if ([itemIdentifier isEqual: toIdentifier])
     {
@@ -624,8 +630,8 @@
       [self _raiseInvalidArgument: @"Cannot move an unknown item"];
     }
 
-  NSMutableArray *fromItems = [_itemsBySection objectForKey: fromSection];
-  NSMutableArray *toItems = [_itemsBySection objectForKey: toSection];
+  fromItems = [_itemsBySection objectForKey: fromSection];
+  toItems = [_itemsBySection objectForKey: toSection];
 
   RETAIN(itemIdentifier);
   [fromItems removeObjectAtIndex: fromIndex];
@@ -667,6 +673,28 @@
 }
 
 @end
+
+/* Copy at submission time. The caller can reuse its mutable snapshot as
+   soon as apply returns. Retaining the invocation also keeps the source
+   and its completion adapter alive until the main run loop receives it. */
+static void
+GSQueueSnapshot(id source, SEL selector, NSDiffableDataSourceSnapshot *snapshot,
+                BOOL animate, id completion)
+{
+  NSInvocation *request = [NSInvocation invocationWithMethodSignature:
+    [source methodSignatureForSelector: selector]];
+  NSDiffableDataSourceSnapshot *copy = [snapshot copy];
+
+  [request setTarget: source];
+  [request setSelector: selector];
+  [request setArgument: &copy atIndex: 2];
+  [request setArgument: &animate atIndex: 3];
+  [request setArgument: &completion atIndex: 4];
+  [request retainArguments];
+  RELEASE(copy);
+  [request performSelectorOnMainThread: @selector(invoke)
+                            withObject: nil waitUntilDone: NO];
+}
 
 /* The animation and provider paths use ordinary Objective-C messages.
    Only callers of the Cocoa completion APIs need a copied block. */
@@ -770,10 +798,10 @@
 
 - (void) _rebuildIndexLookup
 {
-  [_identifierToIndexPath removeAllObjects];
-
   NSArray *sections = [_snapshot sectionIdentifiers];
   NSUInteger sectionIndex = 0;
+
+  [_identifierToIndexPath removeAllObjects];
   FOR_IN(id, section, sections)
     {
       NSArray *items = [_snapshot itemIdentifiersInSectionWithIdentifier: section];
@@ -803,9 +831,20 @@
      completionDelegate: (id<GSListAnimationDelegate>)completionDelegate
 {
   GSListAnimation *animation;
-  NSMutableDictionary *oldPaths = [NSMutableDictionary dictionary];
-  NSMutableArray *selectedItems = [NSMutableArray array];
+  NSMutableDictionary *oldPaths;
+  NSMutableDictionary *destinations;
+  NSMutableArray *selectedItems;
 
+  if ([NSThread isMainThread] == NO)
+    {
+      GSQueueSnapshot(self, _cmd, snapshot, animatingDifferences,
+                      completionDelegate);
+      return;
+    }
+
+  oldPaths = [NSMutableDictionary dictionary];
+  destinations = [NSMutableDictionary dictionary];
+  selectedItems = [NSMutableArray array];
   [GSListAnimation finishForView: _collectionView];
   animation = AUTORELEASE([[GSListAnimation alloc] initWithView: _collectionView
     options: animatingDifferences ? NSTableViewAnimationEffectFade : 0]);
@@ -836,7 +875,19 @@
   if (animatingDifferences)
     {
       NSArray *sections = [snapshot sectionIdentifiers];
+      NSArray *oldSections = [_snapshot sectionIdentifiers];
+      NSMutableDictionary *positions = [NSMutableDictionary dictionary];
       NSUInteger sectionIndex = 0;
+
+      FOR_IN(id, oldSection, oldSections)
+        {
+          NSNumber *index = [NSNumber numberWithUnsignedInteger: sectionIndex];
+
+          [positions setObject: index forKey: oldSection];
+          sectionIndex++;
+        }
+      END_FOR_IN(oldSections);
+      sectionIndex = 0;
 
       FOR_IN(id, section, sections)
         {
@@ -844,7 +895,15 @@
             {
               NSArray *items = [snapshot itemIdentifiersInSectionWithIdentifier: section];
               NSUInteger index = 0;
+              NSNumber *prior = [positions objectForKey: section];
 
+              if (prior != nil)
+                {
+                  NSNumber *destination =
+                    [NSNumber numberWithUnsignedInteger: sectionIndex];
+
+                  [destinations setObject: destination forKey: prior];
+                }
               FOR_IN(id, item, items)
                 {
                   NSIndexPath *old = [_identifierToIndexPath objectForKey: item];
@@ -863,12 +922,19 @@
         }
       END_FOR_IN(sections);
     }
-  ASSIGNCOPY(_snapshot, snapshot);
-  [_snapshot _clearReloads];
-  [self _rebuildIndexLookup];
-  if (animatingDifferences && [_collectionView respondsToSelector: @selector(_gsUpdateItems:animation:)])
+  @synchronized (self)
     {
-      [_collectionView _gsUpdateItems: oldPaths animation: animation];
+      ASSIGNCOPY(_snapshot, snapshot);
+      [_snapshot _clearReloads];
+    }
+  [self _rebuildIndexLookup];
+  if (animatingDifferences
+      && [_collectionView respondsToSelector:
+        @selector(_gsUpdateItems:sections:animation:)])
+    {
+      [_collectionView _gsUpdateItems: oldPaths
+                             sections: destinations
+                            animation: animation];
     }
   else
     {
@@ -925,7 +991,10 @@
 
 - (NSDiffableDataSourceSnapshot *) snapshot
 {
-  return AUTORELEASE([_snapshot copy]);
+  @synchronized (self)
+    {
+      return AUTORELEASE([_snapshot copy]);
+    }
 }
 
 - (NSIndexPath *) indexPathForItemIdentifier: (id)itemIdentifier
@@ -955,65 +1024,53 @@
 - (NSInteger) collectionView: (NSCollectionView *)collectionView
       numberOfItemsInSection: (NSInteger)section
 {
-  (void)collectionView;
-  if (_snapshot == nil)
-    {
-      return 0;
-    }
-
   NSArray *sections = [_snapshot sectionIdentifiers];
-  if (sections == nil || section < 0 || section >= (NSInteger)[sections count])
+  id sectionIdentifier;
+
+  if (section < 0 || (NSUInteger)section >= [sections count])
     {
       return 0;
     }
-
-  id sectionIdentifier = [sections objectAtIndex: section];
-  if (sectionIdentifier == nil)
-    {
-      return 0;
-    }
-
+  sectionIdentifier = [sections objectAtIndex: section];
   return [_snapshot numberOfItemsInSection: sectionIdentifier];
 }
 
 - (NSCollectionViewItem *) collectionView: (NSCollectionView *)collectionView
       itemForRepresentedObjectAtIndexPath: (NSIndexPath *)indexPath
 {
-  // Recursion guard: if we're already creating an item for this index path, return nil
+  id identifier;
+  NSCollectionViewItem *result;
+
+  /* An item provider can ask the collection view for the same item. */
   if ([_creatingIndexPaths containsObject: indexPath])
     {
       return nil;
     }
-
-  id identifier = [self itemIdentifierForIndexPath: indexPath];
-  NSCollectionViewItem *result = [collectionView itemAtIndexPath: indexPath];
-
-  if (result == nil)
+  result = [collectionView itemAtIndexPath: indexPath];
+  if (result != nil)
     {
-      if (identifier == nil || _delegate == nil)
-	{
-	  return nil;
-	}
-
-      if (_delegate != nil)
-	{
-	  // Mark that we're creating an item for this index path
-	  [_creatingIndexPaths addObject: indexPath];
-
-          result = [_delegate collectionView: collectionView
-                           itemForIdentifier: identifier
-                                 atIndexPath: indexPath];
-
-	  if ([result respondsToSelector: @selector(setRepresentedObject:)])
-	    {
-	      [result setRepresentedObject: identifier];
-	    }
-
-	  // Always remove from the creating set
-	  [_creatingIndexPaths removeObject: indexPath];
-	}
+      return result;
+    }
+  identifier = [self itemIdentifierForIndexPath: indexPath];
+  if (identifier == nil || _delegate == nil)
+    {
+      return nil;
     }
 
+  [_creatingIndexPaths addObject: indexPath];
+  NS_DURING
+    result = [_delegate collectionView: collectionView
+                     itemForIdentifier: identifier
+                           atIndexPath: indexPath];
+    if ([result respondsToSelector: @selector(setRepresentedObject:)])
+      {
+        [result setRepresentedObject: identifier];
+      }
+  NS_HANDLER
+    [_creatingIndexPaths removeObject: indexPath];
+    [localException raise];
+  NS_ENDHANDLER
+  [_creatingIndexPaths removeObject: indexPath];
   return result;
 }
 
@@ -1187,10 +1244,10 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 
 - (void) _rebuildIndexLookup
 {
-  [_identifierToIndexPath removeAllObjects];
-
   NSArray *sections = [_snapshot sectionIdentifiers];
   NSUInteger sectionIndex = 0;
+
+  [_identifierToIndexPath removeAllObjects];
   FOR_IN(id, section, sections)
     {
       NSArray *items = [_snapshot itemIdentifiersInSectionWithIdentifier: section];
@@ -1220,12 +1277,22 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 {
   GSTableSnapshotRows *old;
   GSListAnimation *animation;
-  NSMutableDictionary *destinations = [NSMutableDictionary dictionary];
-  NSMutableIndexSet *selection = [NSMutableIndexSet indexSet];
-  NSMutableIndexSet *reloads = [NSMutableIndexSet indexSet];
+  NSMutableDictionary *destinations;
+  NSMutableIndexSet *selection;
+  NSMutableIndexSet *reloads;
   NSIndexSet *selected = nil;
   NSUInteger row;
 
+  if ([NSThread isMainThread] == NO)
+    {
+      GSQueueSnapshot(self, _cmd, snapshot, animatingDifferences,
+                      completionDelegate);
+      return;
+    }
+
+  destinations = [NSMutableDictionary dictionary];
+  selection = [NSMutableIndexSet indexSet];
+  reloads = [NSMutableIndexSet indexSet];
   [GSListAnimation finishForView: _tableView];
   animation = AUTORELEASE([[GSListAnimation alloc] initWithView: _tableView
     options: animatingDifferences ? _defaultRowAnimation : 0]);
@@ -1238,8 +1305,11 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
       selected = AUTORELEASE([[_tableView selectedRowIndexes] copy]);
     }
   old = AUTORELEASE(RETAIN(_rowMapping));
-  ASSIGNCOPY(_snapshot, snapshot);
-  [_snapshot _clearReloads];
+  @synchronized (self)
+    {
+      ASSIGNCOPY(_snapshot, snapshot);
+      [_snapshot _clearReloads];
+    }
   [self _rebuildIndexLookup];
   [self _refreshRows];
 
@@ -1327,7 +1397,10 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 
 - (NSDiffableDataSourceSnapshot *) snapshot
 {
-  return AUTORELEASE([_snapshot copy]);
+  @synchronized (self)
+    {
+      return AUTORELEASE([_snapshot copy]);
+    }
 }
 
 - (NSIndexPath *) indexPathForItemIdentifier: (id)itemIdentifier
@@ -1347,7 +1420,8 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 
 - (id) itemIdentifierForRow: (NSInteger)row
 {
-  if (row < 0 || row >= [_rowMapping->identifiers count] || [self _gsIsHeaderRow: row])
+  if (row < 0 || (NSUInteger)row >= [_rowMapping->identifiers count]
+      || [self _gsIsHeaderRow: row])
     {
       return nil;
     }
@@ -1357,12 +1431,13 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 - (NSInteger) rowForItemIdentifier: (id)itemIdentifier
 {
   NSNumber *row = [_rowMapping->itemRows objectForKey: itemIdentifier];
-  return row == nil ? NSNotFound : [row integerValue];
+
+  return row == nil ? (NSInteger)NSNotFound : [row integerValue];
 }
 
 - (id) sectionIdentifierForRow: (NSInteger)row
 {
-  if (row < 0 || row >= [_rowMapping->sections count])
+  if (row < 0 || (NSUInteger)row >= [_rowMapping->sections count])
     {
       return nil;
     }
@@ -1372,7 +1447,8 @@ cancelPrefetchingForItemsAtIndexPaths: (NSArray *)indexPaths
 - (NSInteger) rowForSectionIdentifier: (id)sectionIdentifier
 {
   NSNumber *row = [_rowMapping->sectionRows objectForKey: sectionIdentifier];
-  return row == nil ? NSNotFound : [row integerValue];
+
+  return row == nil ? (NSInteger)NSNotFound : [row integerValue];
 }
 
 - (NSInteger) numberOfRowsInTableView: (NSTableView *)tableView
@@ -1408,6 +1484,9 @@ objectValueForTableColumn: (NSTableColumn *)tableColumn
 		   row: (NSInteger)rowIndex
 {
   id identifier = [self itemIdentifierForRow: rowIndex];
+  NSView *view;
+  NSTextField *textField;
+
   if ([self _gsIsHeaderRow: rowIndex])
     {
       id section = [self sectionIdentifierForRow: rowIndex];
@@ -1419,16 +1498,17 @@ objectValueForTableColumn: (NSTableColumn *)tableColumn
       return nil;
     }
 
-  NSView *view = [_delegate tableView: tableView
-                          viewForIdentifier: identifier
-                                tableColumn: tableColumn row: rowIndex];
+  view = [_delegate tableView: tableView
+            viewForIdentifier: identifier
+                  tableColumn: tableColumn
+                          row: rowIndex];
   if (view != nil)
     {
       return view;
     }
 
-  // Fallback to a simple text field if no provider is supplied.
-  NSTextField *textField = [[NSTextField alloc] init];
+  /* Supply a text field when the provider returns no view. */
+  textField = [[NSTextField alloc] init];
   [textField setEditable: NO];
   [textField setBordered: NO];
   [textField setBackgroundColor: [NSColor clearColor]];

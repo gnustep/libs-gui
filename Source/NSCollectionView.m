@@ -41,6 +41,8 @@
 #import "AppKit/NSCollectionViewItem.h"
 #import "AppKit/NSCollectionViewLayout.h"
 #import "AppKit/NSCollectionViewGridLayout.h"
+#import "AppKit/NSCollectionViewFlowLayout.h"
+#import <GNUstepBase/GSBlocks.h>
 #import "AppKit/NSColor.h"
 #import "AppKit/NSEvent.h"
 #import "AppKit/NSGraphics.h"
@@ -78,9 +80,78 @@ APPKIT_DECLARE NSCollectionViewSupplementaryElementKind GSNoSupplementaryElement
  */
 static NSString *_placeholderItem = nil;
 
+/* A batch uses old coordinates for removals and reloads and final
+   coordinates for insertions. Moves reserve a position on each side. */
+@interface GSCollectionBatch : NSObject <GSListAnimationDelegate>
+{
+@public
+  NSMutableIndexSet *removedSections;
+  NSMutableIndexSet *insertedSections;
+  NSMutableIndexSet *reloadSections;
+  NSMutableDictionary *sectionMoves;
+  NSMutableSet *removed;
+  NSMutableSet *inserted;
+  NSMutableSet *reloads;
+  NSMutableDictionary *moves;
+  GSCollectionViewCompletionHandlerBlock completion;
+}
+@end
+
+@implementation GSCollectionBatch
+
+- (id) init
+{
+  self = [super init];
+  if (self != nil)
+    {
+      removedSections = [NSMutableIndexSet new];
+      insertedSections = [NSMutableIndexSet new];
+      reloadSections = [NSMutableIndexSet new];
+      sectionMoves = [NSMutableDictionary new];
+      removed = [NSMutableSet new];
+      inserted = [NSMutableSet new];
+      reloads = [NSMutableSet new];
+      moves = [NSMutableDictionary new];
+    }
+  return self;
+}
+
+- (void) dealloc
+{
+  RELEASE(removedSections);
+  RELEASE(insertedSections);
+  RELEASE(reloadSections);
+  RELEASE(sectionMoves);
+  RELEASE(removed);
+  RELEASE(inserted);
+  RELEASE(reloads);
+  RELEASE(moves);
+  if (completion != NULL)
+    {
+      Block_release(completion);
+    }
+  [super dealloc];
+}
+
+- (void) _gsListAnimationDidFinish
+{
+  CALL_BLOCK(completion, YES);
+}
+
+- (void) _gsListAnimationDidStop
+{
+  CALL_BLOCK(completion, NO);
+}
+@end
+
+/* Only populated during the synchronous updates callback. */
+static NSMapTable *collectionBatches;
+
 @interface NSCollectionView (CollectionViewInternalPrivate)
 
-- (void) _gsRemapItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation;
+- (void) _gsRemapItems: (NSDictionary *)oldPaths
+              sections: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation;
 - (void) _initDefaults;
 - (void) _resetItemSize;
 - (void) _removeItemsViews;
@@ -351,8 +422,8 @@ static NSString *_placeholderItem = nil;
   _indexPathsToItems = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
 
   // Registered nib/class
-  _registeredNibs = RETAIN([NSMapTable weakToStrongObjectsMapTable]);
-  _registeredClasses = RETAIN([NSMapTable weakToStrongObjectsMapTable]);
+  _registeredNibs = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
+  _registeredClasses = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
 
   _allowReload = YES;
 }
@@ -1545,34 +1616,51 @@ static NSString *_placeholderItem = nil;
 {
   NSMutableSet *result = [NSMutableSet setWithCapacity: [_visibleItems count]];
 
-  FOR_IN(NSCollectionViewItem*, item, _visibleItems)
+  FOR_IN(NSCollectionViewItem *, item, _visibleItems)
     {
       NSIndexPath *p = [_itemsToIndexPaths objectForKey: item];
       [result addObject: p];
     }
   END_FOR_IN(_visibleItems);
 
-  return [result copy];
+  return AUTORELEASE([result copy]);
 }
 
 - (NSArray *) visibleSupplementaryViewsOfKind: (NSCollectionViewSupplementaryElementKind)elementKind
 {
-  return [_visibleSupplementaryViews objectForKey: elementKind];
+  NSSet *visible =
+    [self indexPathsForVisibleSupplementaryElementsOfKind: elementKind];
+  NSArray *paths = [[visible allObjects]
+    sortedArrayUsingSelector: @selector(compare:)];
+  NSMutableArray *views = [NSMutableArray arrayWithCapacity: [paths count]];
+
+  FOR_IN(NSIndexPath *, path, paths)
+    {
+      [views addObject: [self supplementaryViewForElementKind: elementKind
+                                                 atIndexPath: path]];
+    }
+  END_FOR_IN(paths);
+  return views;
 }
 
 - (NSSet *) indexPathsForVisibleSupplementaryElementsOfKind: (NSCollectionViewSupplementaryElementKind)elementKind
 {
-  NSArray *views = [self visibleSupplementaryViewsOfKind: elementKind];
-  NSMutableSet *indxs = [NSMutableSet setWithCapacity: [views count]];
+  NSDictionary *byPath = [_visibleSupplementaryViews objectForKey: elementKind];
+  NSMutableSet *result = [NSMutableSet set];
+  NSArray *paths = [byPath allKeys];
+  NSRect visible = [self visibleRect];
 
-  FOR_IN(id, item, views)
+  FOR_IN(NSIndexPath *, path, paths)
     {
-      NSIndexPath *p = [self indexPathForItem: item];
-      [indxs addObject: p];
-    }
-  END_FOR_IN(views);
+      NSView *view = [byPath objectForKey: path];
 
-  return [indxs copy];
+      if (![view isHidden] && NSIntersectsRect([view frame], visible))
+        {
+          [result addObject: path];
+        }
+    }
+  END_FOR_IN(paths);
+  return result;
 }
 
 - (NSIndexPath *) indexPathForItem: (NSCollectionViewItem *)item
@@ -1618,7 +1706,8 @@ static NSString *_placeholderItem = nil;
 - (NSView *) supplementaryViewForElementKind: (NSCollectionViewSupplementaryElementKind)elementKind
 				 atIndexPath: (NSIndexPath *)indexPath
 {
-  return nil;
+  return [[_visibleSupplementaryViews objectForKey: elementKind]
+    objectForKey: indexPath];
 }
 
 - (void) scrollToItemsAtIndexPaths: (NSSet *)indexPaths
@@ -1709,7 +1798,41 @@ static NSString *_placeholderItem = nil;
 			  withIdentifier: (NSUserInterfaceItemIdentifier)identifier
 			    forIndexPath: (NSIndexPath *)indexPath
 {
-  return nil;
+  Class cls = [[_registeredClasses objectForKey: elementKind]
+    objectForKey: identifier];
+  NSNib *nib = [[_registeredNibs objectForKey: elementKind]
+    objectForKey: identifier];
+  NSView *view = nil;
+
+  if (cls != Nil && [cls isSubclassOfClass: [NSView class]])
+    {
+      view = AUTORELEASE([[cls alloc] initWithFrame: NSZeroRect]);
+    }
+  else if (nib != nil)
+    {
+      NSArray *objects = nil;
+
+      if ([nib instantiateWithOwner: nil topLevelObjects: &objects])
+        {
+          FOR_IN(id, object, objects)
+            {
+              if ([object isKindOfClass: [NSView class]])
+                {
+                  view = object;
+                  break;
+                }
+            }
+          END_FOR_IN(objects);
+        }
+    }
+  if (view == nil)
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"No supplementary view for %@ with identifier %@",
+                           elementKind, identifier];
+    }
+  [view setIdentifier: identifier];
+  return view;
 }
 
 - (void) registerClass: (Class)itemClass
@@ -1742,7 +1865,15 @@ static NSString *_placeholderItem = nil;
 			     forKey: kind];
     }
 
-  [t setObject: viewClass forKey: AUTORELEASE([identifier copy])];
+  if (viewClass == Nil)
+    {
+      [t removeObjectForKey: identifier];
+    }
+  else
+    {
+      [[_registeredNibs objectForKey: kind] removeObjectForKey: identifier];
+      [t setObject: viewClass forKey: AUTORELEASE([identifier copy])];
+    }
 }
 
 - (void) registerNib: (NSNib *)nib
@@ -1759,7 +1890,15 @@ static NSString *_placeholderItem = nil;
 			  forKey: kind];
     }
 
-  [t setObject: nib forKey: AUTORELEASE([identifier copy])];
+  if (nib == nil)
+    {
+      [t removeObjectForKey: identifier];
+    }
+  else
+    {
+      [[_registeredClasses objectForKey: kind] removeObjectForKey: identifier];
+      [t setObject: nib forKey: AUTORELEASE([identifier copy])];
+    }
 }
 
 /* Providing the collection view's data */
@@ -1851,6 +1990,8 @@ static NSString *_placeholderItem = nil;
   if (item != nil)
     {
       NSView *v = [item view];
+      _GSCollectionViewItemTrackingView *tv = nil;
+      NSArray *children;
 
       if (v == nil)
 	{
@@ -1858,8 +1999,7 @@ static NSString *_placeholderItem = nil;
 	  return;
 	}
 
-      _GSCollectionViewItemTrackingView *tv = nil;
-      NSArray *children = [v subviews];
+      children = [v subviews];
 
       FOR_IN(NSView *, child, children)
         {
@@ -1915,22 +2055,135 @@ static NSString *_placeholderItem = nil;
     }
 }
 
+- (void) _loadSupplementaryKind: (NSString *)kind section: (NSUInteger)section
+{
+  NSIndexPath *path = [NSIndexPath indexPathForItem: 0 inSection: section];
+  NSCollectionViewLayoutAttributes *attrs;
+  NSMutableDictionary *byPath;
+  NSView *view;
+  BOOL isNew;
+
+  if (![_dataSource respondsToSelector:
+       @selector(collectionView:viewForSupplementaryElementOfKind:atIndexPath:)])
+    {
+      return;
+    }
+  attrs = [self layoutAttributesForSupplementaryElementOfKind: kind
+                                                atIndexPath: path];
+  if (attrs == nil || [attrs isHidden] || NSIsEmptyRect([attrs frame]))
+    {
+      return;
+    }
+  view = [self supplementaryViewForElementKind: kind atIndexPath: path];
+  isNew = (view == nil);
+  if (isNew)
+    {
+      view = [_dataSource collectionView: self
+        viewForSupplementaryElementOfKind: kind atIndexPath: path];
+    }
+  if (view == nil)
+    {
+      return;
+    }
+  byPath = [_visibleSupplementaryViews objectForKey: kind];
+  if (byPath == nil)
+    {
+      byPath = [NSMutableDictionary dictionary];
+      [_visibleSupplementaryViews setObject: byPath forKey: kind];
+    }
+  [byPath setObject: view forKey: path];
+  [view setFrame: [attrs frame]];
+  [view setAlphaValue: [attrs alpha]];
+  if ([view respondsToSelector: @selector(applyLayoutAttributes:)])
+    {
+      [(id)view applyLayoutAttributes: attrs];
+    }
+  if (!isNew)
+    {
+      return;
+    }
+  if ([_delegate respondsToSelector:
+       @selector(collectionView:willDisplaySupplementaryView:forElementKind:atIndexPath:)])
+    {
+      [_delegate collectionView: self willDisplaySupplementaryView: view
+                  forElementKind: kind atIndexPath: path];
+    }
+  [self addSubview: view];
+}
+
+/* Re-key existing section views as a group, including empty sections. */
+- (void) _remapSupplementaryViews: (NSDictionary *)destinations
+{
+  NSMutableDictionary *kept = [NSMutableDictionary dictionary];
+  NSArray *kinds = [_visibleSupplementaryViews allKeys];
+
+  FOR_IN(NSString *, kind, kinds)
+    {
+      NSDictionary *byPath = [_visibleSupplementaryViews objectForKey: kind];
+      NSArray *paths = [byPath allKeys];
+      NSMutableDictionary *next = [NSMutableDictionary dictionary];
+
+      FOR_IN(NSIndexPath *, path, paths)
+        {
+          NSView *view = [byPath objectForKey: path];
+          NSNumber *section = [destinations objectForKey:
+            [NSNumber numberWithInteger: [path section]]];
+
+          if (section != nil)
+            {
+              NSIndexPath *newPath = [NSIndexPath indexPathForItem: 0
+                inSection: [section unsignedIntegerValue]];
+              NSCollectionViewLayoutAttributes *attrs;
+
+              attrs = [self
+                layoutAttributesForSupplementaryElementOfKind: kind
+                                                  atIndexPath: newPath];
+
+              if (attrs && ![attrs isHidden] && !NSIsEmptyRect([attrs frame]))
+                {
+                  [next setObject: view forKey: newPath];
+                  continue;
+                }
+            }
+          [view removeFromSuperview];
+          if ([_delegate respondsToSelector:
+            @selector(collectionView:didEndDisplayingSupplementaryView:forElementOfKind:atIndexPath:)])
+            {
+              [_delegate collectionView: self
+                didEndDisplayingSupplementaryView: view
+                       forElementOfKind: kind atIndexPath: path];
+            }
+        }
+      END_FOR_IN(paths);
+      if ([next count])
+        {
+          [kept setObject: next forKey: kind];
+        }
+    }
+  END_FOR_IN(kinds);
+  [_visibleSupplementaryViews setDictionary: kept];
+}
+
 - (void) _loadSectionAtIndex: (NSUInteger)cs
 {
-  NSInteger ni = [self numberOfItemsInSection: cs];
-  NSDebugLog(@"NSCollectionView _loadSectionAtIndex:%lu numberOfItems=%ld", (unsigned long)cs, (long)ni);
-  NSInteger ci = 0;
+  NSInteger count = [self numberOfItemsInSection: cs];
+  NSInteger item;
 
-  for (ci = 0; ci < ni; ci++)
+  [self _loadSupplementaryKind: NSCollectionElementKindSectionHeader
+                       section: cs];
+  for (item = 0; item < count; item++)
     {
-      NSIndexPath *path = [NSIndexPath indexPathForItem: ci inSection: cs];
+      NSIndexPath *path = [NSIndexPath indexPathForItem: item inSection: cs];
+
       [self _loadItemAtIndexPath: path];
     }
+  [self _loadSupplementaryKind: NSCollectionElementKindSectionFooter
+                       section: cs];
 }
 
 - (void) _clearMaps
 {
-  // Remove objects from set/dict/maps
+  [self _remapSupplementaryViews: nil];
   [_visibleItems removeAllObjects];
   [_itemsToIndexPaths removeAllObjects];
   [_indexPathsToItems removeAllObjects];
@@ -1938,16 +2191,6 @@ static NSString *_placeholderItem = nil;
 
   [self setSubviews: [NSArray array]];
   [_collectionViewLayout prepareLayout];
-
-  // destroy maps...
-  DESTROY(_indexPathsToItems);
-  DESTROY(_itemsToIndexPaths);
-  DESTROY(_itemsToAttributes);
-
-  // reallocate the maps...
-  _itemsToAttributes = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
-  _itemsToIndexPaths = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
-  _indexPathsToItems = RETAIN([NSMapTable strongToStrongObjectsMapTable]);
 }
 
 - (void) _updateParentViewFrame
@@ -1990,60 +2233,60 @@ static NSString *_placeholderItem = nil;
 
 - (void) reloadData
 {
+  NSInteger count;
+  BOOL notify;
+
   [GSListAnimation finishForView: self];
-  if (_allowReload)
+  if (_allowReload == NO)
     {
-      NSInteger ns = [self numberOfSections];
-      NSDebugLog(@"NSCollectionView reloadData: numberOfSections=%ld, dataSource=%@, layout=%@",
-	    (long)ns, _dataSource, _collectionViewLayout);
-
-      if (ns == 0)
-	{
-          /* Applying an empty snapshot must also discard the previous views. */
-          if ([_indexPathsToItems count] != 0)
-            {
-              _allowReload = NO;
-              [self _clearMaps];
-              _allowReload = YES;
-            }
-	  return;
-	}
-
-      NSInteger cs = 0;
-      NSSize s = _itemSize;
-      CGFloat h = s.height;
-      CGFloat proposedHeight = ns * h;
-      id sv = [self superview];
-      NSRect newRect = [sv frame];
-      BOOL f = [self postsFrameChangedNotifications];
-
-      if (proposedHeight < newRect.size.height)
-	{
-	  proposedHeight = newRect.size.height;
-	}
-
-      _allowReload = NO;
-      [self setPostsFrameChangedNotifications: NO]; // prevent recursion...
-      [self _clearMaps];
-      newRect.size.height = proposedHeight;
-      [self setFrame: newRect];
-      for (cs = 0; cs < ns; cs++)
-	{
-	  [self _loadSectionAtIndex: cs];
-	}
-      [self _updateParentViewFrame];
-      [self setPostsFrameChangedNotifications: f]; // reset
-      _allowReload = YES;
+      return;
     }
-  else
+  count = [self numberOfSections];
+  if (count == 0 && [_indexPathsToItems count] == 0
+      && [_visibleSupplementaryViews count] == 0)
     {
-      NSDebugLog(@"Reload disabled");
+      return;
     }
+
+  /* A provider may raise while loading a section. Permit subsequent
+     reloads and restore the caller's notification setting in either case. */
+  notify = [self postsFrameChangedNotifications];
+  _allowReload = NO;
+  NS_DURING
+    if (count > 0)
+      {
+        NSView *parent = [self superview];
+        NSRect frame = parent ? [parent bounds] : [self frame];
+
+        [self setPostsFrameChangedNotifications: NO];
+        frame.size.height = MAX(count * _itemSize.height, frame.size.height);
+        [self setFrame: frame];
+      }
+    [self _clearMaps];
+    if (count > 0)
+      {
+        NSInteger section;
+
+        for (section = 0; section < count; section++)
+          {
+            [self _loadSectionAtIndex: section];
+          }
+        [self _updateParentViewFrame];
+      }
+  NS_HANDLER
+    [self setPostsFrameChangedNotifications: notify];
+    _allowReload = YES;
+    [localException raise];
+  NS_ENDHANDLER
+  [self setPostsFrameChangedNotifications: notify];
+  _allowReload = YES;
 }
 
 /* oldPaths maps final positions to their pre-update positions. Rebuild
    both maps before requesting new items so swaps cannot overwrite a peer. */
-- (void) _gsUpdateItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation
+- (void) _gsUpdateItems: (NSDictionary *)oldPaths
+              sections: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation
 {
   if (!_allowReload)
     {
@@ -2051,7 +2294,7 @@ static NSString *_placeholderItem = nil;
     }
   _allowReload = NO;
   NS_DURING
-    [self _gsRemapItems: oldPaths animation: animation];
+    [self _gsRemapItems: oldPaths sections: destinations animation: animation];
   NS_HANDLER
     _allowReload = YES;
     [localException raise];
@@ -2059,7 +2302,9 @@ static NSString *_placeholderItem = nil;
   _allowReload = YES;
 }
 
-- (void) _gsRemapItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation
+- (void) _gsRemapItems: (NSDictionary *)oldPaths
+              sections: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation
 {
   NSMapTable *previous = _indexPathsToItems;
   NSArray *paths = [oldPaths allKeys];
@@ -2098,6 +2343,7 @@ static NSString *_placeholderItem = nil;
   END_FOR_IN(oldItems);
   RELEASE(previous);
   [_collectionViewLayout prepareLayout];
+  [self _remapSupplementaryViews: destinations];
   for (section = 0; section < count; section++)
     {
       [self _loadSectionAtIndex: section];
@@ -2110,40 +2356,181 @@ static NSString *_placeholderItem = nil;
   END_FOR_IN(_visibleItems);
 }
 
-- (void) reloadSections: (NSIndexSet *)sections
+- (GSCollectionBatch *) _currentBatch
 {
-  NSMutableSet *paths = [NSMutableSet set];
-  NSArray *keys = [[_indexPathsToItems keyEnumerator] allObjects];
+  GSCollectionBatch *batch = [collectionBatches objectForKey: self];
 
-  FOR_IN(NSIndexPath *, path, keys)
+  return batch ? batch : AUTORELEASE([GSCollectionBatch new]);
+}
+
+/* Build a simultaneous mapping before touching the live views. An item
+   may move across sections even when both sections also change indexes. */
+- (void) _commitBatch: (GSCollectionBatch *)batch
+{
+  NSMutableDictionary *keep = [NSMutableDictionary dictionary];
+  NSMutableDictionary *destinations = [NSMutableDictionary dictionary];
+  NSMutableSet *selection = [NSMutableSet set];
+  NSMutableDictionary *remaining = [NSMutableDictionary dictionary];
+  NSArray *oldPaths;
+  NSMutableSet *sources;
+  NSSet *targets;
+  NSInteger count;
+  NSInteger oldCount;
+  NSUInteger nextSection = 0;
+  NSUInteger section;
+  GSListAnimation *animation;
+
+  if ([collectionBatches objectForKey: self] != nil)
     {
-      if ([sections containsIndex: [path section]])
+      return;
+    }
+  [GSListAnimation finishForView: self];
+  count = [self numberOfSections];
+  oldCount = count + (NSInteger)[batch->removedSections count]
+    - (NSInteger)[batch->insertedSections count];
+  if (count < 0 || oldCount < 0
+      || ([batch->reloadSections count] > 0
+          && [batch->reloadSections lastIndex] >= (NSUInteger)oldCount)
+      || ([batch->removedSections count] > 0
+          && [batch->removedSections lastIndex] >= (NSUInteger)oldCount)
+      || ([batch->insertedSections count] > 0
+          && [batch->insertedSections lastIndex] >= (NSUInteger)count))
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Invalid section indexes in collection update"];
+    }
+
+  sources = [NSMutableSet setWithSet: batch->removed];
+  [sources unionSet: batch->reloads];
+  FOR_IN(NSIndexPath *, source, sources)
+    {
+      if ([source length] != 2
+          || [_indexPathsToItems objectForKey: source] == nil)
         {
-          [paths addObject: path];
+          [NSException raise: NSInternalInconsistencyException
+                      format: @"Invalid collection update source %@", source];
         }
     }
-  END_FOR_IN(keys);
-  [self reloadItemsAtIndexPaths: paths];
+  END_FOR_IN(sources);
+  targets = batch->inserted;
+  FOR_IN(NSIndexPath *, target, targets)
+    {
+      if ([target length] != 2 || [target section] < 0
+          || [target section] >= count || [target item] < 0
+          || [target item] >= [self numberOfItemsInSection: [target section]])
+        {
+          [NSException raise: NSInternalInconsistencyException
+                      format: @"Invalid item destination %@", target];
+        }
+    }
+  END_FOR_IN(targets);
+
+  oldPaths = [[[_indexPathsToItems keyEnumerator] allObjects]
+    sortedArrayUsingSelector: @selector(compare:)];
+  FOR_IN(NSIndexPath *, path, oldPaths)
+    {
+      NSNumber *key = [NSNumber numberWithInteger: [path section]];
+      NSMutableArray *items = [remaining objectForKey: key];
+
+      if (![batch->removed containsObject: path])
+        {
+          if (items == nil)
+            {
+              items = [NSMutableArray array];
+              [remaining setObject: items forKey: key];
+            }
+          [items addObject: path];
+        }
+    }
+  END_FOR_IN(oldPaths);
+
+  for (section = 0; section < (NSUInteger)count; section++)
+    {
+      NSNumber *key = [NSNumber numberWithUnsignedInteger: section];
+      NSNumber *previous = [batch->sectionMoves objectForKey: key];
+      NSInteger itemCount = [self numberOfItemsInSection: section];
+      NSArray *survivors;
+      NSUInteger nextItem = 0;
+      NSInteger item;
+
+      if (![batch->insertedSections containsIndex: section])
+        {
+          while ([batch->removedSections containsIndex: nextSection])
+            {
+              nextSection++;
+            }
+          previous = [NSNumber numberWithUnsignedInteger: nextSection++];
+        }
+      if (previous != nil
+          && ![batch->reloadSections containsIndex:
+            [previous unsignedIntegerValue]])
+        {
+          [destinations setObject: key forKey: previous];
+        }
+      survivors = previous ? [remaining objectForKey: previous] : nil;
+      for (item = 0; item < itemCount; item++)
+        {
+          NSIndexPath *path =
+            [NSIndexPath indexPathForItem: item inSection: section];
+          NSIndexPath *old = [batch->moves objectForKey: path];
+
+          if (previous != nil && ![batch->inserted containsObject: path])
+            {
+              if (nextItem >= [survivors count])
+                {
+                  [NSException raise: NSInternalInconsistencyException
+                              format: @"Missing insertion in section %lu",
+                                (unsigned long)section];
+                }
+              old = [survivors objectAtIndex: nextItem++];
+            }
+          if (old == nil)
+            {
+              continue;
+            }
+          if ([_selectionIndexPaths containsObject: old])
+            {
+              [selection addObject: path];
+            }
+          if (![batch->reloads containsObject: old]
+              && ![batch->reloadSections containsIndex: [old section]])
+            {
+              [keep setObject: old forKey: path];
+            }
+        }
+      if (nextItem != [survivors count])
+        {
+          [NSException raise: NSInternalInconsistencyException
+                      format: @"Missing deletion in section %lu",
+                        (unsigned long)section];
+        }
+    }
+  animation = AUTORELEASE([[GSListAnimation alloc] initWithView: self
+    options: NSTableViewAnimationEffectFade]);
+  [self _gsUpdateItems: keep sections: destinations animation: animation];
+  [self setSelectionIndexPaths: selection];
+  FOR_IN(NSIndexPath *, selected, selection)
+    {
+      [[self itemAtIndexPath: selected] setSelected: YES];
+    }
+  END_FOR_IN(selection);
+  [animation startWithDelegate: batch];
+}
+
+- (void) reloadSections: (NSIndexSet *)sections
+{
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  [batch->reloadSections addIndexes: sections];
+  [self _commitBatch: batch];
 }
 
 - (void) reloadItemsAtIndexPaths: (NSSet *)indexPaths
 {
-  NSMutableDictionary *keep = [NSMutableDictionary dictionary];
-  NSArray *keys = [[_indexPathsToItems keyEnumerator] allObjects];
-  GSListAnimation *animation;
+  GSCollectionBatch *batch = [self _currentBatch];
 
-  [GSListAnimation finishForView: self];
-  animation = AUTORELEASE([[GSListAnimation alloc] initWithView: self options: 0]);
-  FOR_IN(NSIndexPath *, path, keys)
-    {
-      if (![indexPaths containsObject: path])
-        {
-          [keep setObject: path forKey: path];
-        }
-    }
-  END_FOR_IN(keys);
-  [self _gsUpdateItems: keep animation: animation];
-  [animation startWithDelegate: nil];
+  [batch->reloads unionSet: indexPaths];
+  [self _commitBatch: batch];
 }
 
 /* Prefetching Collection View Cells and Data */
@@ -2192,30 +2579,71 @@ static NSString *_placeholderItem = nil;
 
 - (void) insertItemsAtIndexPaths: (NSSet *)indexPaths
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  [batch->inserted unionSet: indexPaths];
+  [self _commitBatch: batch];
 }
 
 - (void) moveItemAtIndexPath: (NSIndexPath *)indexPath
 		 toIndexPath: (NSIndexPath *)newIndexPath
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  if ([batch->removed containsObject: indexPath]
+      || [batch->inserted containsObject: newIndexPath])
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Conflicting moves in collection update"];
+    }
+  [batch->removed addObject: indexPath];
+  [batch->inserted addObject: newIndexPath];
+  [batch->moves setObject: indexPath forKey: newIndexPath];
+  [self _commitBatch: batch];
 }
 
 - (void) deleteItemsAtIndexPaths: (NSSet *)indexPaths
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  [batch->removed unionSet: indexPaths];
+  [self _commitBatch: batch];
 }
 
 /* Inserting, Moving, Deleting and Collapsing Sections */
 
 - (void) insertSections: (NSIndexSet *)sections
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  [batch->insertedSections addIndexes: sections];
+  [self _commitBatch: batch];
 }
 
 - (void) moveSection: (NSInteger)section
 	   toSection: (NSInteger)newSection
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  if ([batch->removedSections containsIndex: section]
+      || [batch->insertedSections containsIndex: newSection])
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Conflicting moves in collection update"];
+    }
+  [batch->removedSections addIndex: section];
+  [batch->insertedSections addIndex: newSection];
+  [batch->sectionMoves setObject: [NSNumber numberWithInteger: section]
+                         forKey: [NSNumber numberWithInteger: newSection]];
+  [self _commitBatch: batch];
 }
 
 - (void) deleteSections: (NSIndexSet *)sections
 {
+  GSCollectionBatch *batch = [self _currentBatch];
+
+  [batch->removedSections addIndexes: sections];
+  [self _commitBatch: batch];
 }
 
 // 10.12 method...
@@ -2316,6 +2744,30 @@ static NSString *_placeholderItem = nil;
 - (void) performBatchUpdates: (GSCollectionViewPerformBatchUpdatesBlock) updates
 	   completionHandler: (GSCollectionViewCompletionHandlerBlock) completionHandler
 {
+  GSCollectionBatch *batch = AUTORELEASE([GSCollectionBatch new]);
+
+  if (collectionBatches == nil)
+    {
+      collectionBatches = RETAIN([NSMapTable weakToStrongObjectsMapTable]);
+    }
+  if ([collectionBatches objectForKey: self] != nil)
+    {
+      [NSException raise: NSInternalInconsistencyException
+                  format: @"Nested collection updates are not supported"];
+    }
+  if (completionHandler != NULL)
+    {
+      batch->completion = Block_copy(completionHandler);
+    }
+  [collectionBatches setObject: batch forKey: self];
+  NS_DURING
+    CALL_BLOCK_NO_ARGS(updates);
+  NS_HANDLER
+    [collectionBatches removeObjectForKey: self];
+    [localException raise];
+  NS_ENDHANDLER
+  [collectionBatches removeObjectForKey: self];
+  [self _commitBatch: batch];
 }
 
 @end

@@ -3,8 +3,12 @@
 
 @class NSTimer, NSMapTable;
 
-@protocol GSListAnimationDelegate
+@protocol GSListAnimationDelegate <NSObject>
 - (void) _gsListAnimationDidFinish;
+#if GS_PROTOCOLS_HAVE_OPTIONAL
+@optional
+#endif
+- (void) _gsListAnimationDidStop;
 @end
 
 /* Record the original frames before changing the model. The views in the
@@ -28,11 +32,14 @@
 @end
 
 @interface NSCollectionView (GSListUpdates)
-- (void) _gsUpdateItems: (NSDictionary *)oldPaths animation: (GSListAnimation *)animation;
+- (void) _gsUpdateItems: (NSDictionary *)oldPaths
+              sections: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation;
 @end
 
 @interface NSTableView (GSListUpdates)
-- (void) _gsUpdateRows: (NSDictionary *)destinations animation: (GSListAnimation *)animation;
+- (void) _gsUpdateRows: (NSDictionary *)destinations
+             animation: (GSListAnimation *)animation;
 @end
 
 @interface NSCollectionViewDiffableDataSource (GSListUpdates) <GSListAnimationDelegate>
