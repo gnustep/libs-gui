@@ -425,7 +425,15 @@ GSSetDragTypes(NSView* obj, NSArray *types)
 	      superviewsVisibleRect = [self convertRect: [_super_view _geometricVisibleRect]
 					       fromView: _super_view];
 
-	      _visibleRect = NSIntersectionRect(superviewsVisibleRect, _bounds);
+	      if (_draws_outside_bounds)
+	        {
+	          _visibleRect = superviewsVisibleRect;
+	        }
+	      else
+	        {
+	          _visibleRect = NSIntersectionRect(superviewsVisibleRect,
+	                                            _bounds);
+	        }
 	    }
 	  else
 	    {
@@ -571,6 +579,23 @@ GSSetDragTypes(NSView* obj, NSArray *types)
   return frame;
 }
 
+- (NSRect) _drawingExtend
+{
+  if (_draws_outside_bounds && _super_view != nil)
+    {
+      return [_super_view _geometricVisibleRect];
+    }
+  return [self _frameExtend];
+}
+
+- (NSRect) _drawingBounds
+{
+  if (_draws_outside_bounds)
+    {
+      return NSUnionRect(_bounds, [self _geometricVisibleRect]);
+    }
+  return _bounds;
+}
 
 - (NSString*) _subtreeDescriptionWithPrefix: (NSString*)prefix
 {
@@ -992,7 +1017,8 @@ GSSetDragTypes(NSView* obj, NSArray *types)
 
   while (next != nil)
     {
-      if ([current isOpaque] == YES)
+      if ([current isOpaque] == YES
+        && current->_draws_outside_bounds == 0)
 	{
 	  break;
 	}
@@ -1055,6 +1081,10 @@ GSSetDragTypes(NSView* obj, NSArray *types)
 	  [_window makeFirstResponder: _window];
 	  break;
 	}
+    }
+  if (aView->_draws_outside_bounds)
+    {
+      [self setNeedsDisplayInRect: [aView _drawingExtend]];
     }
   [self willRemoveSubview: aView];
   aView->_super_view = nil;
@@ -1273,6 +1303,10 @@ static NSSize _computeScale(NSSize fs, NSSize bs)
 {
   _frame = frameRect;
   _autoresizingFrameError = NSZeroRect;
+  if (_draws_outside_bounds)
+    {
+      [_super_view setNeedsDisplayInRect: [self _drawingExtend]];
+    }
 }
 
 - (void) setFrame: (NSRect)frameRect
@@ -2360,7 +2394,8 @@ static void autoresize(CGFloat oldContainerSize,
        */
       // Normally the second test is not needed, it can differ only
       // when the view is loaded from a NIB file.
-      if (_is_rotated_from_base && (_boundsMatrix != nil))
+      if (_is_rotated_from_base && (_boundsMatrix != nil)
+        && _draws_outside_bounds == 0)
         {
           // When the view is rotated, we clip to the frame.
           NSAffineTransform *matrix;
@@ -2375,6 +2410,28 @@ static void autoresize(CGFloat oldContainerSize,
           [bp transformUsingAffineTransform: matrix];
           [bp addClip];
           RELEASE(matrix);
+        }
+      else if (_draws_outside_bounds && _is_rotated_from_base
+        && _super_view != nil)
+        {
+          NSRect visible = [_super_view _geometricVisibleRect];
+          NSBezierPath *bp = [NSBezierPath bezierPath];
+
+          [bp moveToPoint: [self convertPoint: visible.origin
+                                     fromView: _super_view]];
+          [bp lineToPoint: [self convertPoint:
+            NSMakePoint(NSMaxX(visible), NSMinY(visible))
+                                     fromView: _super_view]];
+          [bp lineToPoint: [self convertPoint:
+            NSMakePoint(NSMaxX(visible), NSMaxY(visible))
+                                     fromView: _super_view]];
+          [bp lineToPoint: [self convertPoint:
+            NSMakePoint(NSMinX(visible), NSMaxY(visible))
+                                     fromView: _super_view]];
+          [bp closePath];
+          [bp addClip];
+          DPSrectclip(ctxt, NSMinX(rect), NSMinY(rect),
+                      NSWidth(rect), NSHeight(rect));
         }
       else
         { 
@@ -2609,7 +2666,7 @@ static void autoresize(CGFloat oldContainerSize,
 {
   if (_rFlags.needs_display == YES)
     {
-      if ([self isOpaque] == YES)
+      if ([self isOpaque] == YES && _draws_outside_bounds == 0)
         {
           [self displayIfNeededInRectIgnoringOpacity: aRect];
         }
@@ -2652,7 +2709,7 @@ static void autoresize(CGFloat oldContainerSize,
             {
               if (subview->_rFlags.needs_display)
                 {
-                  NSRect subviewFrame = [subview _frameExtend];
+                  NSRect subviewFrame = [subview _drawingExtend];
                   NSRect isect;
               
                   isect = NSIntersectionRect(aRect, subviewFrame);
@@ -2697,7 +2754,7 @@ static void autoresize(CGFloat oldContainerSize,
  */
 - (void) displayRect: (NSRect)aRect
 {
-  if ([self isOpaque] == YES)
+  if ([self isOpaque] == YES && _draws_outside_bounds == 0)
     {
       [self displayRectIgnoringOpacity: aRect];
     }
@@ -2785,7 +2842,7 @@ static void autoresize(CGFloat oldContainerSize,
           for (i = 0; i < count; ++i)
             {
               NSView *subview = array[i];
-              NSRect subviewFrame = [subview _frameExtend];
+              NSRect subviewFrame = [subview _drawingExtend];
               NSRect isect;
               
               /*
@@ -2895,6 +2952,24 @@ static void autoresize(CGFloat oldContainerSize,
   return YES;
 }
 
+- (BOOL) clipsToBounds
+{
+  return _draws_outside_bounds == 0;
+}
+
+- (void) setClipsToBounds: (BOOL)flag
+{
+  if (flag == [self clipsToBounds])
+    {
+      return;
+    }
+  [_super_view setNeedsDisplayInRect: [self _drawingExtend]];
+  _draws_outside_bounds = (flag == NO);
+  [self _invalidateCoordinates];
+  [_super_view setNeedsDisplayInRect: [self _drawingExtend]];
+  [self setNeedsDisplay: YES];
+}
+
 - (BOOL) needsToDrawRect: (NSRect)aRect
 {
   const NSRect *rects;
@@ -2972,7 +3047,7 @@ in the main thread.
 
   if (flag)
     {
-      [self setNeedsDisplayInRect: _bounds];
+      [self setNeedsDisplayInRect: [self _drawingBounds]];
     }
   else
     {
@@ -3022,7 +3097,7 @@ in the main thread.
    *	if the result is the same as the old _invalidRect - if it isn't then
    *	set the new _invalidRect.
    */
-  invalidRect = NSIntersectionRect(invalidRect, _bounds);
+  invalidRect = NSIntersectionRect(invalidRect, [self _drawingBounds]);
   invalidRect = NSUnionRect(_invalidRect, invalidRect);
   if (NSEqualRects(invalidRect, _invalidRect) == NO)
     {
