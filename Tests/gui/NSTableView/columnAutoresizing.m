@@ -381,6 +381,86 @@ main(int argc, const char **argv)
 
       for (style = 1; style <= 5; style++)
 	{
+	  CGFloat	sizes[4][2] = {
+	    {150, 400.25}, {150, 400.5}, {100, 401}, {100, 399.25}
+	  };
+	  BOOL		sized[4] = { NO, YES, NO, YES };
+
+	  spacing = 5;
+	  for (i = 0; i < 2; i++)
+	    {
+	      scroll = scrollOf(style, 400, 150, 150, 150);
+	      if (i == 0)
+		{
+		  [columnOf(scroll, 0) setWidth: 128];
+		  [columnOf(scroll, 1) setWidth: 128];
+		  [columnOf(scroll, 2) setWidth: 129];
+		}
+	      else
+		{
+		  NSTableView	*table = [scroll documentView];
+		  CGFloat	widths[3] = { 128, 128, 129 };
+		  int		j;
+
+		  while ([[table tableColumns] count] > 0)
+		    [table removeTableColumn: [[table tableColumns] lastObject]];
+		  for (j = 0; j < 3; j++)
+		    {
+		      NSString		*ident;
+		      NSTableColumn	*column;
+
+		      ident = [NSString stringWithFormat: @"%d", j];
+		      column = AUTORELEASE([[NSTableColumn alloc]
+			initWithIdentifier: ident]);
+		      [column setMinWidth: 10.0];
+		      [column setMaxWidth: 1000.0];
+		      [column setWidth: widths[j]];
+		      [table addTableColumn: column];
+		    }
+		}
+	      [scroll setFrameSize: NSMakeSize(350, 200)];
+	      PASS(widthsAre(scroll, 128, 128, 129),
+		"%s: columns that overflowed when placed and are then %s to end"
+		" at the edge keep their widths in a narrower view"
+		" (%.2f %.2f %.2f)", names[style], i == 0 ? "sized" : "replaced",
+		WIDTHS(scroll));
+	    }
+
+	  for (i = 0; i < 2; i++)
+	    {
+	      scroll = scrollOf(style, 400, 100 + 50 * i, 100 + 50 * i,
+		100 + 50 * i);
+	      [columnOf(scroll, 0) setWidth: 128];
+	      [columnOf(scroll, 1) setWidth: 128];
+	      [columnOf(scroll, 2) setWidth: 129];
+	      [scroll setFrameSize: NSMakeSize(400, 300)];
+	      PASS(widthsAre(scroll, 128, 128, 129),
+		"%s: columns %s when placed and then sized to end at the edge"
+		" keep their widths in a taller view (%.2f %.2f %.2f)",
+		names[style], i == 0 ? "short of the edge" : "overflowing",
+		WIDTHS(scroll));
+	    }
+
+	  for (i = 0; i < 4; i++)
+	    {
+	      CGFloat	w = sizes[i][0];
+
+	      scroll = scrollOf(style, 400, w, w, w);
+	      [columnOf(scroll, 0) setWidth: 128];
+	      [columnOf(scroll, 1) setWidth: 128];
+	      [columnOf(scroll, 2) setWidth: 129];
+	      [scroll setFrameSize: NSMakeSize(sizes[i][1], 200)];
+	      PASS(widthsAre(scroll, 128, 128, 129) != sized[i],
+		"%s: columns %s when placed and ending at 400 are %s in %.2f"
+		" (%.2f %.2f %.2f)", names[style],
+		w > 128 ? "overflowing" : "short of the edge",
+		sized[i] ? "sized" : "kept", sizes[i][1], WIDTHS(scroll));
+	    }
+	  spacing = 0;
+	}
+
+      for (style = 1; style <= 5; style++)
+	{
 	  scroll = scrollOf(style % 5 + 1, 300, 50, 60, 70);
 	  [[scroll documentView] setColumnAutoresizingStyle: style];
 	  PASS(widthsAre(scroll, 50, 60, 70),

@@ -4620,11 +4620,6 @@ This method is deprecated, use -columnIndexesInRect:. */
 {
   _columnAutoresizingStyle = style;
   _columnAutoresizingStyleSet = YES;
-  if (_super_view != nil)
-    {
-      _superview_width = [self convertRect: [_super_view bounds]
-				  fromView: _super_view].size.width;
-    }
 }
 
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta
@@ -4887,11 +4882,6 @@ This method is deprecated, use -columnIndexesInRect:. */
 - (void) viewDidMoveToSuperview
 {
   [super viewDidMoveToSuperview];
-  if (_super_view != nil && _columnAutoresizingStyleSet)
-    {
-      _superview_width = [self convertRect: [_super_view bounds]
-				  fromView: _super_view].size.width;
-    }
   /* The width depends on the clip view, which is only known now.  Don't tile
      without a superview: when the table is being deallocated, its data source
      and delegate may be gone already. */
@@ -6345,12 +6335,11 @@ This method is deprecated, use -columnIndexesInRect:. */
                                        fromView: _super_view].size.width;
       CGFloat end = [self _spacedColumnsEnd];
 
-      _superview_width = visible_width;
       if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing
 	  && (_columnsReachedVisibleWidth
 	      || (_columnsOverflowedWhenPlaced
-		  ? end < visible_width + 0.5
-		  : end > visible_width - 0.5)))
+		  ? visible_width - end >= 0.5
+		  : end - visible_width > 0.5)))
 	{
 	  [self _resizeColumnsToFitWidth: visible_width];
 	}
