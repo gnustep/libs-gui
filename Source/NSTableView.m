@@ -1962,6 +1962,7 @@ static void computeNewSelection
 - (void) _resizeColumns: (NSArray *)columns uniformlyBy: (CGFloat)delta;
 - (void) _roundColumns: (NSArray *)columns toWidth: (CGFloat)width;
 - (CGFloat) _columnsEnd;
+- (CGFloat) _spacedColumnsEnd;
 - (void) _noteColumnsReachingVisibleWidth;
 - (void) _setSelectingColumns: (BOOL)flag;
 - (BOOL) _editNextEditableCellAfterRow: (NSInteger)row
@@ -4729,14 +4730,10 @@ This method is deprecated, use -columnIndexesInRect:. */
     + [[_tableColumns objectAtIndex: _numberOfColumns - 1] width];
 }
 
-- (void) _noteColumnsReachingVisibleWidth
+- (CGFloat) _spacedColumnsEnd
 {
   CGFloat end = 0;
-  CGFloat width;
   NSUInteger i;
-
-  if (_super_view == nil)
-    return;
 
   for (i = 0; i < _numberOfColumns; i++)
     {
@@ -4746,9 +4743,20 @@ This method is deprecated, use -columnIndexesInRect:. */
       if (![column isHidden])
         end += _intercellSpacing.width;
     }
+  return end;
+}
+
+- (void) _noteColumnsReachingVisibleWidth
+{
+  CGFloat width;
+
+  if (_super_view == nil)
+    return;
+
   width = [self convertRect: [_super_view bounds]
 		   fromView: _super_view].size.width;
-  if (fabs(end - width) < 0.5 || fabs([self _columnsEnd] - width) < 0.5)
+  if (fabs([self _spacedColumnsEnd] - width) < 0.5
+      || fabs([self _columnsEnd] - width) < 0.5)
     {
       _columnsReachedVisibleWidth = YES;
     }
@@ -6331,7 +6339,7 @@ This method is deprecated, use -columnIndexesInRect:. */
       CGFloat visible_width = [self convertRect: [_super_view bounds]
                                        fromView: _super_view].size.width;
       CGFloat old_width = _superview_width;
-      CGFloat end = [self _columnsEnd];
+      CGFloat end = [self _spacedColumnsEnd];
 
       _superview_width = visible_width;
       if (_columnAutoresizingStyle != NSTableViewNoColumnAutoresizing

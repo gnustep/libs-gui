@@ -277,6 +277,32 @@ main(int argc, const char **argv)
 	    " follow a wider view (%.2f %.2f %.2f, end %.2f in %.2f)",
 	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
 	    visibleOf(scroll));
+
+	  spacing = 17;
+	  scroll = scrollOf(style, 400, 177, 120, 55);
+	  spacing = 0;
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(402, 200)];
+	  PASS(widthsAre(scroll, 177, 120, 55),
+	    "%s: columns past the edge with their intercell spacing keep their"
+	    " width short of that end (%.2f %.2f %.2f)", names[style],
+	    WIDTHS(scroll));
+	  [scroll setFrameSize: NSMakeSize(600, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: and fill a width past it (%.2f %.2f %.2f, end %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
+	    visibleOf(scroll));
+
+	  spacing = 17;
+	  scroll = scrollOf(style, 400, 171, 120, 55);
+	  spacing = 0;
+	  table = [scroll documentView];
+	  [scroll setFrameSize: NSMakeSize(377, 200)];
+	  PASS(fabs(NSMaxX([table rectOfColumn: 2]) - visibleOf(scroll)) < 0.01,
+	    "%s: columns short of the edge with their intercell spacing fit a"
+	    " width below that end (%.2f %.2f %.2f, end %.2f in %.2f)",
+	    names[style], WIDTHS(scroll), NSMaxX([table rectOfColumn: 2]),
+	    visibleOf(scroll));
 	}
 
       for (style = 1; style <= 5; style++)
