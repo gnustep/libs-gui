@@ -49,6 +49,7 @@
 #import "NSBitmapImageRep+GIF.h"
 #import "NSBitmapImageRep+JPEG.h"
 #import "NSBitmapImageRep+PNG.h"
+#import "NSBitmapImageRep+WebP.h"
 #import "NSBitmapImageRep+PNM.h"
 #import "NSBitmapImageRep+ICNS.h"
 #import "NSBitmapImageRepPrivate.h"
@@ -103,6 +104,13 @@
     return YES;
 #endif
 
+#if HAVE_LIBWEBP
+  if ([self _bitmapIsWebP: data])
+    {
+      return YES;
+    }
+#endif
+
   if ([self _bitmapIsICNS: data])
     return YES;
 
@@ -131,6 +139,9 @@
 #endif
 #if HAVE_LIBPNG
 	@"png",
+#endif
+#if HAVE_LIBWEBP
+        @"webp",
 #endif
 	@"icns",
 	nil];
@@ -234,6 +245,13 @@
       return a;
     }
 
+#if HAVE_LIBWEBP
+  if ([self _bitmapIsWebP: imageData])
+    {
+      return [self _imageRepsWithWebPData: imageData firstOnly: NO];
+    }
+#endif
+
   if ([self _bitmapIsICNS: imageData])
     {
       return [self _imageRepsWithICNSData: imageData];
@@ -275,6 +293,17 @@
   if ([class _bitmapIsGIF: imageData])
     return [self _initBitmapFromGIF: imageData
 		       errorMessage: NULL];
+
+#if HAVE_LIBWEBP
+  if ([class _bitmapIsWebP: imageData])
+    {
+      NSArray *frames = [class _imageRepsWithWebPData: imageData
+                                             firstOnly: YES];
+
+      RELEASE(self);
+      return RETAIN([frames firstObject]);
+    }
+#endif
 
   if ([class _bitmapIsICNS: imageData])
     return [self _initBitmapFromICNS: imageData];
@@ -1565,18 +1594,24 @@ _set_bit_value(unsigned char *base, long msb_off, int bit_width,
 
 /** <p> Returns a data object in the selected format with multiple images.</p>
   <p> See Also: -setProperty:withValue: for the options supported in the properties.</p>
-  <p> FIXME: returns only the first image in the array, and only works for
-  NSBitmapImageRep or subclasses thereof. </p>
+  <p>For GSWebPFileType, multiple equal-sized bitmaps form an animation.
+  Each bitmap supplies its own NSImageCurrentFrameDuration in seconds.
+  NSImageLoopCount comes from the properties or the first bitmap.
+  Formats other than TIFF and WebP use only the first bitmap.</p>
 */
 + (NSData *)representationOfImageRepsInArray:(NSArray *)imageReps 
 				   usingType:(NSBitmapImageFileType)storageType
 				  properties:(NSDictionary *)properties
 {
-  // Partial implementation only returns data for the first imageRep in the array
-  // and only works for NSBitmapImageRep or subclasses thereof. 
-  //FIXME: This only outputs one of the ImageReps
   NSEnumerator *enumerator = [imageReps objectEnumerator];
   NSImageRep *rep;
+
+#if HAVE_LIBWEBP
+  if (storageType == GSWebPFileType && [imageReps count] > 1)
+    {
+      return [self _webPAnimationWithFrames: imageReps properties: properties];
+    }
+#endif
 
   if (storageType == NSTIFFFileType)
     {
@@ -1659,6 +1694,13 @@ _set_bit_value(unsigned char *base, long msb_off, int bit_width,
     case NSPNGFileType:
       return [self _PNGRepresentationWithProperties: __properties];
     
+    case GSWebPFileType:
+#if HAVE_LIBWEBP
+      return [self _webPRepresentationWithProperties: __properties];
+#else
+      return nil;
+#endif
+
     case NSJPEG2000FileType:
       NSLog(@"JPEG2000 representation is not yet implemented");
       return nil;
@@ -1779,8 +1821,8 @@ _set_bit_value(unsigned char *base, long msb_off, int bit_width,
     <term> NSImageCompressionMethod </term>
     <desc> NSNumber; automatically set when reading TIFF data; writing TIFF data </desc>
     <term> NSImageCompressionFactor </term>
-    <desc> NSNumber 0.0 to 1.0; writing JPEG data 
-    (GNUstep extension: JPEG-compressed TIFFs too) </desc>
+    <desc> NSNumber 0.0 to 1.0 for JPEG, JPEG-compressed TIFF and WebP.
+    WebP uses lossless compression when omitted or set to 1.0. </desc>
     <term> NSImageProgressive </term>
     <desc> NSNumber boolean; automatically set when reading JPEG data; writing JPEG data.
     Note: progressive display is not supported in GNUstep at this time. </desc>
@@ -1791,14 +1833,14 @@ _set_bit_value(unsigned char *base, long msb_off, int bit_width,
     <term> NSImageRGBColorTable </term>
     <desc> NSData; automatically set when reading GIF data; writing GIF data </desc>
     <term> NSImageFrameCount </term>
-    <desc> NSNumber integer; automatically set when reading animated GIF data.
-    Not currently implemented. </desc>
+    <desc> Total number of frames in an animated WebP. </desc>
     <term> NSImageCurrentFrame </term>
-    <desc> NSNumber integer; only for animated GIF files. Not currently implemented. </desc>
+    <desc> Zero-based index of the decoded frame. </desc>
     <term> NSImageCurrentFrameDuration </term>
-    <desc> NSNumber float; automatically set when reading animated GIF data </desc>
+    <desc> Duration of the current frame. For WebP, the unit is seconds.
+    The default when writing an animation is 0.1 seconds per frame. </desc>
     <term> NSImageLoopCount </term>
-    <desc> NSNumber integer; automatically set when reading animated GIF data </desc>
+    <desc> WebP animation loop count. Zero means repeat indefinitely. </desc>
     <term> NSImageDitherTranparency </term>
     <desc> NSNumber boolean; only for writing GIF data. Not currently supported. </desc>
   </deflist>

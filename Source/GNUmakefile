@@ -64,6 +64,7 @@ NSBitmapImageRep+GIF.m \
 NSBitmapImageRep+ICNS.m \
 NSBitmapImageRep+JPEG.m \
 NSBitmapImageRep+PNG.m \
+NSBitmapImageRep+WebP.m \
 NSBitmapImageRep+PNM.m \
 NSBox.m \
 NSBrowser.m \

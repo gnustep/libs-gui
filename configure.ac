@@ -395,6 +395,22 @@ fi
 fi
 
 #--------------------------------------------------------------------
+# Native WebP support, including animated images
+#--------------------------------------------------------------------
+AC_ARG_ENABLE([webp],
+  [AS_HELP_STRING([--disable-webp], [disable native WebP support])],,
+  [enable_webp=auto])
+AS_IF([test "x$enable_webp" != xno], [
+  PKG_CHECK_MODULES([WEBP],
+    [libwebpdemux >= 0.6.0 libwebpmux >= 0.6.0 libwebp >= 0.6.0],
+    [GRAPHIC_CFLAGS="$WEBP_CFLAGS $GRAPHIC_CFLAGS"
+     GRAPHIC_LFLAGS="$WEBP_LIBS $GRAPHIC_LFLAGS"
+     AC_DEFINE([HAVE_LIBWEBP], [1], [Define to 1 for native WebP support.])],
+    [AS_IF([test "x$enable_webp" = xyes],
+       [AC_MSG_ERROR([WebP requires libwebp, libwebpdemux and libwebpmux])])])
+])
+
+#--------------------------------------------------------------------
 # Find additional image libs
 #--------------------------------------------------------------------
 AC_ARG_ENABLE(ungif,
