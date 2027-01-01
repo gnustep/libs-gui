@@ -33,6 +33,10 @@ Other external libraries that you should have installed include:
 @item jpeg (RECOMMENDED)
 @item png (RECOMMENDED)
 @item gif or ungif (OPTIONAL)
+@item libwebp, libwebpdemux and libwebpmux (OPTIONAL, version 0.6.0 or
+later).  These libraries are detected together with pkg-config.
+Use @code{--disable-webp} to omit native WebP support or
+@code{--enable-webp} to require it.
 @item aspell (OPTIONAL)
 @item cups (OPTIONAL)
 @item audiofile (OPTIONAL)

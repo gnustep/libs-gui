@@ -21,6 +21,10 @@ GNUstep Base version 1.15.0 or greater is required.
    • jpeg (RECOMMENDED)
    • png (RECOMMENDED)
    • gif or ungif (OPTIONAL)
+   • libwebp, libwebpdemux and libwebpmux (OPTIONAL, version 0.6.0 or
+     later).  These libraries are detected together with pkg-config.
+     Use ‘--disable-webp’ to omit native WebP support or ‘--enable-webp’
+     to require it.
    • aspell (OPTIONAL)
    • cups (OPTIONAL)
    • audiofile (OPTIONAL)

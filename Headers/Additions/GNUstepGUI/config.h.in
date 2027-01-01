@@ -69,6 +69,9 @@
 /* Define to 1 if you have the 'ungif' library (-lungif). */
 #undef HAVE_LIBUNGIF
 
+/* Define to 1 for native WebP support. */
+#undef HAVE_LIBWEBP
+
 /* Define to 1 if you have the 'z' library (-lz). */
 #undef HAVE_LIBZ
 
