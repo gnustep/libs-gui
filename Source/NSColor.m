@@ -40,6 +40,7 @@
 
 #import "AppKit/NSBezierPath.h"
 #import "AppKit/NSColor.h"
+#import "GSAssetCatalog.h"
 #import "AppKit/NSColorList.h"
 #import "AppKit/NSColorSpace.h"
 #import "AppKit/NSPasteboard.h"
@@ -282,6 +283,18 @@ systemColorWithName(NSString *name)
   // FIXME
   return [self colorWithCalibratedWhite: white
                                   alpha: alpha];
+}
+
++ (NSColor *) colorNamed: (NSString *)name
+{
+  return [self colorNamed: name bundle: nil];
+}
+
++ (NSColor *) colorNamed: (NSString *)name bundle: (NSBundle *)bundle
+{
+  if (bundle == nil)
+    bundle = [NSBundle mainBundle];
+  return [GSAssetCatalog colorNamed: name inBundle: bundle];
 }
 
 /**
